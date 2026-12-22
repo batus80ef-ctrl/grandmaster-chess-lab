@@ -11,6 +11,38 @@
     constructor() {
       this.ctx = null;
       this.enabled = true;
+      this._boundUnlock = false;
+      this._bindUnlock();
+    }
+
+    _bindUnlock() {
+      if (this._boundUnlock || typeof global.addEventListener !== 'function') return;
+      this._boundUnlock = true;
+      const unlockHandler = () => {
+        const ctx = this.unlock();
+        if (ctx && ctx.state === 'running') {
+          global.removeEventListener('pointerdown', unlockHandler, true);
+          global.removeEventListener('touchstart', unlockHandler, true);
+        }
+      };
+      global.addEventListener('pointerdown', unlockHandler, { capture: true, passive: true });
+      global.addEventListener('touchstart', unlockHandler, { capture: true, passive: true });
+    }
+
+    unlock() {
+      try {
+        if (!this.ctx) {
+          const AudioCtx = global.AudioContext || global.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      } catch (_) {
+        return null;
+      }
     }
 
     _ensureCtx() {

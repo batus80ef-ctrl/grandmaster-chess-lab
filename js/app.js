@@ -7,6 +7,7 @@
 
   const { ChessRules, OpeningExplorer, StockfishBridge, SoundEngine, ChessScene3D, ChessHUD, NativeBridge, skillToElo } = global;
   const CAREER_KEY = 'gm_chess_lab_career_v1';
+  const PLAYER_NAME_KEY = 'gm_chess_lab_player_name';
   const THEMES = [
     { key: 'salon', label: 'SALON', toast: 'Tema: Grandmaster Salonu' },
     { key: 'marble', label: 'MERMER', toast: 'Tema: Mermer Stüdyo' },
@@ -71,6 +72,8 @@
       this._sessionId = 0;
       this._aiMoveTimer = null;
       this._puzzleResetTimer = null;
+      this._isPaused = false;
+      this.playerName = this._loadPlayerName();
 
       this._init();
     }
@@ -148,6 +151,7 @@
         onExitPuzzle: () => this._exitPuzzle(),
         onOpenCareer: () => this._openCareerModal(),
         onClearCareer: () => this._clearCareerStats(),
+        onSavePlayerName: (name) => this._savePlayerName(name),
         onPromotionPick: (piece) => this._completePromotion(piece),
         onCancelPromotion: () => { this.pendingPromotion = null; },
         onConfirmExit: () => NativeBridge?.exitApp(),
@@ -187,6 +191,10 @@
           if (e.key === 'Escape') {
             this.hud.hidePgnImportModal();
             this.hud.hideCareerModal();
+            if (document.activeElement?.id === 'welcome-name-input') {
+              this.hud.hideWelcomeNameModal();
+              this._savePlayerName(document.activeElement.value);
+            }
           }
           return;
         }
@@ -216,6 +224,21 @@
       // Clock ticker
       setInterval(() => this._tickClocks(), 200);
 
+      // Apply saved player name or prompt on first launch
+      this.hud.setPlayerName(this.playerName);
+      if (!this._hasSavedPlayerName()) {
+        this.hud.showWelcomeNameModal();
+      }
+
+      // Screen Wake Lock & Background Clock Auto-Pause
+      NativeBridge?.requestWakeLock();
+      NativeBridge?.registerAppStateChange((state) => {
+        this._handleAppActiveChange(state ? state.isActive !== false : true);
+      });
+      document.addEventListener('visibilitychange', () => {
+        this._handleAppActiveChange(!document.hidden);
+      });
+
       // Android hardware back button handling (Capacitor App plugin)
       NativeBridge?.registerBackButton(() => {
         if (this.hud.closeTopOpenModal()) return;
@@ -240,6 +263,54 @@
           onStatus: (msg) => this._showToast(msg)
         });
       }, 2600);
+    }
+
+    _hasSavedPlayerName() {
+      try {
+        return localStorage.getItem(PLAYER_NAME_KEY) !== null;
+      } catch (_) {
+        return true;
+      }
+    }
+
+    _loadPlayerName() {
+      try {
+        const raw = localStorage.getItem(PLAYER_NAME_KEY);
+        const clean = (raw || '').trim().slice(0, 20);
+        return clean || 'OYUNCU';
+      } catch (_) {
+        return 'OYUNCU';
+      }
+    }
+
+    _savePlayerName(rawName) {
+      const clean = (rawName || '').trim().slice(0, 20) || 'OYUNCU';
+      this.playerName = clean;
+      try {
+        localStorage.setItem(PLAYER_NAME_KEY, clean);
+      } catch (_) {}
+      this.hud.setPlayerName(clean);
+      this._showToast(`Oyuncu adı: ${clean}`);
+    }
+
+    _handleAppActiveChange(isActive) {
+      if (!isActive) {
+        this._isPaused = true;
+        return;
+      }
+      NativeBridge?.requestWakeLock();
+      if (this._isPaused) {
+        this._isPaused = false;
+        this.lastTickMs = performance.now();
+        const activeTimedMatch =
+          !this.game.result &&
+          !this.isImportedPgn &&
+          !this.puzzleState &&
+          (this.game.getPlyCount() > 0 || this.aiBattle);
+        if (activeTimedMatch) {
+          this._showToast('⏸ Oyun duraklatıldıktan sonra devam ediyor');
+        }
+      }
     }
 
     _clearTransientTimers() {
@@ -859,7 +930,7 @@
           NativeBridge?.hapticMove();
         } else if (move.castling) {
           this.sound.playCastle();
-          NativeBridge?.hapticMove();
+          NativeBridge?.hapticCastle();
         } else if (move.capture) {
           this.sound.playCapture();
           NativeBridge?.hapticCapture();
@@ -1189,6 +1260,10 @@
 
     _tickClocks() {
       const now = performance.now();
+      if (this._isPaused) {
+        this.lastTickMs = now;
+        return;
+      }
       const dt = (now - this.lastTickMs) / 1000;
       this.lastTickMs = now;
 
@@ -1232,9 +1307,10 @@
 
     _exportPGN() {
       const elo = skillToElo(this.skillLevel);
+      const humanLabel = `${this.playerName || 'OYUNCU'} (Candidate Master)`;
       const pgn = this.game.exportPGN({
-        whiteName: this.aiBattle ? `STOCKFISH AI (${elo})` : (this.humanColor === 'w' ? 'BATU (Candidate Master)' : `STOCKFISH AI (${elo})`),
-        blackName: this.aiBattle ? `STOCKFISH AI (${elo})` : (this.humanColor === 'b' ? 'BATU (Candidate Master)' : `STOCKFISH AI (${elo})`)
+        whiteName: this.aiBattle ? `STOCKFISH AI (${elo})` : (this.humanColor === 'w' ? humanLabel : `STOCKFISH AI (${elo})`),
+        blackName: this.aiBattle ? `STOCKFISH AI (${elo})` : (this.humanColor === 'b' ? humanLabel : `STOCKFISH AI (${elo})`)
       });
       this.hud.downloadFile(`grandmaster-lab-v51-${Date.now()}.pgn`, pgn, 'application/x-chess-pgn');
       this._showToast('Resmi PGN Turnuva Raporu indirildi');

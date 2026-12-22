@@ -141,7 +141,7 @@
           <div class="avatar-badge human-avatar mob-avatar" id="mob-user-avatar"></div>
           <div class="mob-player-meta">
             <div class="mob-name-row">
-              <span class="mob-player-name" id="mob-user-name">BATU</span>
+              <span class="mob-player-name" id="mob-user-name">OYUNCU</span>
               <span class="career-chip" id="mob-user-career-chip">📊</span>
               <span class="ai-spinner hidden" id="mob-user-spinner" aria-label="Düşünüyor"></span>
             </div>
@@ -439,7 +439,7 @@
             </div>
             <div class="player-meta">
               <div class="player-name-row">
-                <span class="player-name" id="name-white">BATU</span>
+                <span class="player-name" id="name-white">OYUNCU</span>
                 <span class="player-side-tag" id="side-tag-white">(Beyaz)</span>
                 <span class="career-chip" id="career-chip-white">📊 Kariyer</span>
                 <span class="ai-spinner hidden" id="ai-thinking-spinner-w" aria-label="Düşünüyor"></span>
@@ -609,8 +609,15 @@
   <div id="career-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel career-card">
       <div class="modal-head">
-        <h3>BATU • KARİYER İSTATİSTİĞİ</h3>
+        <h3 id="career-modal-title">OYUNCU • KARİYER İSTATİSTİĞİ</h3>
         <button class="close-btn" id="btn-close-career">✕</button>
+      </div>
+      <div class="career-name-bar">
+        <button type="button" class="mini-btn cyan" id="btn-edit-player-name">✏️ İsim Değiştir</button>
+        <div class="career-name-edit-row hidden" id="career-name-edit-row">
+          <input type="text" id="career-name-input" class="welcome-input" maxlength="20" placeholder="Adınızı girin..." autocomplete="name" />
+          <button type="button" class="mini-btn cyan" id="btn-save-player-name">Kaydet</button>
+        </div>
       </div>
       <div class="career-kpi-grid">
         <div class="acc-box">
@@ -634,6 +641,18 @@
       <div class="gameover-actions" style="margin-top: 12px;">
         <button class="glass-btn danger" id="btn-clear-career">İstatistikleri Sıfırla</button>
         <button class="glass-btn" id="btn-close-career-2">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WELCOME PLAYER NAME MODAL (First Launch) -->
+  <div id="welcome-name-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel welcome-card">
+      <h3>GRANDMASTER CHESS LAB</h3>
+      <p class="modal-sub" style="text-align: center;">Turnuva profiliniz için adınızı girin (boş bırakılırsa OYUNCU olarak başlar).</p>
+      <input type="text" id="welcome-name-input" class="welcome-input" maxlength="20" placeholder="Adınızı Girin" autocomplete="name" />
+      <div class="gameover-actions" style="margin-top: 12px;">
+        <button type="button" class="glass-btn cyan-glow" id="btn-welcome-start">♟ Oyuna Başla</button>
       </div>
     </div>
   </div>

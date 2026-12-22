@@ -8,6 +8,7 @@
 
   const RELEASES_LATEST_API = 'https://api.github.com/repos/batus80ef-ctrl/grandmaster-chess-lab/releases/latest';
   const OTA_STAGED_KEY = 'gm_chess_lab_ota_staged_build';
+  let wakeLockSentinel = null;
 
   function getCapacitorPlugins() {
     return global.Capacitor && global.Capacitor.Plugins ? global.Capacitor.Plugins : null;
@@ -75,13 +76,53 @@
       return impact('MEDIUM', 34);
     },
 
+    hapticCastle() {
+      return impact('MEDIUM', 32);
+    },
+
     hapticCheck() {
-      return notify('WARNING', [24, 36, 36]);
+      return notify('WARNING', [28, 40, 40]);
     },
 
     hapticCheckmate(isWin = true) {
       impact('HEAVY', 55);
-      return notify(isWin ? 'SUCCESS' : 'ERROR', [40, 45, 75]);
+      return notify(isWin ? 'SUCCESS' : 'ERROR', [45, 50, 80]);
+    },
+
+    async requestWakeLock() {
+      try {
+        if (!global.navigator || !global.navigator.wakeLock || typeof global.navigator.wakeLock.request !== 'function') {
+          return false;
+        }
+        if (wakeLockSentinel && !wakeLockSentinel.released) return true;
+        wakeLockSentinel = await global.navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener?.('release', () => {
+          wakeLockSentinel = null;
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+
+    releaseWakeLock() {
+      try {
+        if (wakeLockSentinel && typeof wakeLockSentinel.release === 'function') {
+          wakeLockSentinel.release().catch(() => {});
+        }
+        wakeLockSentinel = null;
+      } catch (_) {}
+    },
+
+    registerAppStateChange(handler) {
+      if (typeof handler !== 'function') return null;
+      try {
+        const plugins = getCapacitorPlugins();
+        if (plugins && plugins.App && typeof plugins.App.addListener === 'function') {
+          return plugins.App.addListener('appStateChange', handler);
+        }
+      } catch (_) {}
+      return null;
     },
 
     registerBackButton(handler) {

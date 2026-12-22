@@ -1642,6 +1642,52 @@ kbd {
   text-align: left;
 }
 
+.career-card h3,
+.welcome-card h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.career-name-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.career-name-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.welcome-card {
+  max-width: 390px;
+}
+
+.welcome-input {
+  width: 100%;
+  background: var(--recess-bg);
+  border: 1px solid rgba(224, 180, 84, 0.35);
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  user-select: text;
+}
+
+.welcome-input:focus {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px rgba(224, 180, 84, 0.2);
+}
+
 .career-kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1951,7 +1997,9 @@ kbd {
   }
 
   .mob-view-btn {
-    font-size: 10px;
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 10.5px;
     color: var(--gold-bright);
     border-color: rgba(224, 180, 84, 0.45);
   }
@@ -2270,6 +2318,29 @@ kbd {
 
   .cockpit-drawer-shell .right-panel .notation-container {
     min-height: 190px;
+  }
+
+  .cockpit-drawer-shell .notation-head,
+  .cockpit-drawer-shell .notation-row {
+    grid-template-columns: 24px 1fr 1fr 44px 36px;
+    padding: 5px 6px;
+    gap: 2px;
+  }
+
+  .cockpit-drawer-shell .move-cell {
+    flex-wrap: wrap;
+    gap: 3px;
+    font-size: 11px;
+  }
+
+  .cockpit-drawer-shell .mq-badge {
+    font-size: 9px;
+    padding: 2px 4px;
+  }
+
+  .cockpit-drawer-shell .retry-btn {
+    font-size: 8.5px;
+    padding: 2px 5px;
   }
 
   .mob-analysis-summary {

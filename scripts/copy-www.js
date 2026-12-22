@@ -28,7 +28,7 @@ for (const item of ['index.html', 'css', 'js', 'vendor']) {
   }
 }
 
-const buildNum = Math.max(1, parseInt(process.env.GITHUB_RUN_NUMBER || '1', 10) || 1);
+const buildNum = Math.max(1, parseInt(process.env.GITHUB_RUN_NUMBER || '6', 10) || 6);
 const versionStr = `1.0.${buildNum}`;
 
 const metaJs = `/**\n * Build metadata stamped during CI build.\n */\nwindow.APP_META = {\n  version: '${versionStr}',\n  build: ${buildNum}\n};\n`;

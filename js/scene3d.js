@@ -951,7 +951,7 @@
 
       this.camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 120);
       const fit = this._computeFitScale(w, h);
-      this.camera.position.set(0, 9.4 * fit, 10.8 * fit);
+      this.camera.position.set(0, (this.isMobile ? 11.6 : 9.4) * fit, (this.isMobile ? 8.4 : 10.8) * fit);
 
       try {
         this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1573,12 +1573,12 @@
       // Selection warm golden-amber outer ring + soft warm inner square tint
       this.selectHaloMesh = new THREE.Group();
       const selRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.40, 0.47, 48),
+        new THREE.RingGeometry(this.isMobile ? 0.37 : 0.40, this.isMobile ? 0.48 : 0.47, 48),
         new THREE.MeshBasicMaterial({
-          color: 0xe8b954,
+          color: this.isMobile ? 0xf2c96b : 0xe8b954,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.88
+          opacity: this.isMobile ? 0.96 : 0.88
         })
       );
       selRing.rotation.x = -Math.PI / 2;
@@ -1590,7 +1590,7 @@
           color: 0xd9a13b,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.12,
+          opacity: this.isMobile ? 0.20 : 0.12,
           depthWrite: false
         })
       );
@@ -1603,26 +1603,26 @@
       this.scene.add(this.selectHaloMesh);
 
       // Shared Geometries & Materials for Legal Move & Capture Rings (zero per-click allocation)
-      this.legalDotOuterGeo = new THREE.RingGeometry(0.11, 0.22, 32);
-      this.legalDotInnerGeo = new THREE.CircleGeometry(0.11, 24);
+      this.legalDotOuterGeo = new THREE.RingGeometry(this.isMobile ? 0.12 : 0.11, this.isMobile ? 0.25 : 0.22, 32);
+      this.legalDotInnerGeo = new THREE.CircleGeometry(this.isMobile ? 0.13 : 0.11, 24);
       this.legalDarkBackingMat = new THREE.MeshBasicMaterial({
         color: 0x1c140e,
         transparent: true,
-        opacity: 0.62,
+        opacity: this.isMobile ? 0.72 : 0.62,
         side: THREE.DoubleSide
       });
       this.legalCyanMat = new THREE.MeshBasicMaterial({
-        color: 0xe5b85c,
+        color: this.isMobile ? 0xf2c96b : 0xe5b85c,
         transparent: true,
-        opacity: 0.86,
+        opacity: this.isMobile ? 0.96 : 0.86,
         side: THREE.DoubleSide
       });
-      this.captureRingGeo = new THREE.RingGeometry(0.40, 0.48, 40);
+      this.captureRingGeo = new THREE.RingGeometry(this.isMobile ? 0.37 : 0.40, this.isMobile ? 0.49 : 0.48, 40);
       this.captureBracketGeo = new THREE.PlaneGeometry(0.13, 0.042);
       this.captureRedMat = new THREE.MeshBasicMaterial({
-        color: 0xc93b47,
+        color: this.isMobile ? 0xe04856 : 0xc93b47,
         transparent: true,
-        opacity: 0.90,
+        opacity: this.isMobile ? 0.96 : 0.90,
         side: THREE.DoubleSide
       });
 
@@ -2364,7 +2364,7 @@
         this.controls.minPolarAngle = 0.0;
         this.controls.enableRotate = false;
       } else {
-        targetPos = new THREE.Vector3(0, 9.4 * fit, 10.8 * fit * sign);
+        targetPos = new THREE.Vector3(0, (this.isMobile ? 11.6 : 9.4) * fit, (this.isMobile ? 8.4 : 10.8) * fit * sign);
         this.controls.minPolarAngle = 0.12;
         this.controls.enableRotate = true;
       }

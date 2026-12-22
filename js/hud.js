@@ -109,11 +109,19 @@
       this.elPgnImportErr = document.getElementById('pgn-import-error');
 
       this.elCareerModal = document.getElementById('career-modal');
+      this.elCareerModalTitle = document.getElementById('career-modal-title');
+      this.elBtnEditPlayerName = document.getElementById('btn-edit-player-name');
+      this.elCareerNameEditRow = document.getElementById('career-name-edit-row');
+      this.elCareerNameInput = document.getElementById('career-name-input');
       this.elCareerTotal = document.getElementById('career-total');
       this.elCareerWinrate = document.getElementById('career-winrate');
       this.elCareerAvgAcc = document.getElementById('career-avg-acc');
       this.elCareerWdl = document.getElementById('career-wdl');
       this.elCareerList = document.getElementById('career-history-list');
+
+      this.elWelcomeModal = document.getElementById('welcome-name-modal');
+      this.elWelcomeNameInput = document.getElementById('welcome-name-input');
+      this._playerName = 'OYUNCU';
 
       // Mobile Cockpit & Bottom Sheet Elements
       this._boardFlipped = false;
@@ -223,9 +231,44 @@
         this.cb.onImportPGN?.(text);
       });
 
-      // Career Modal
+      // Career Modal & Dynamic Player Name Editing
       document.getElementById('btn-close-career')?.addEventListener('click', () => this.hideCareerModal());
       document.getElementById('btn-close-career-2')?.addEventListener('click', () => this.hideCareerModal());
+      this.elBtnEditPlayerName?.addEventListener('click', () => {
+        if (!this.elCareerNameEditRow) return;
+        const willShow = this.elCareerNameEditRow.classList.contains('hidden');
+        this.elCareerNameEditRow.classList.toggle('hidden', !willShow);
+        if (willShow && this.elCareerNameInput) {
+          this.elCareerNameInput.value = this._playerName === 'OYUNCU' ? '' : this._playerName;
+          setTimeout(() => this.elCareerNameInput?.focus(), 30);
+        }
+      });
+      const saveCareerName = () => {
+        const val = this.elCareerNameInput ? this.elCareerNameInput.value : '';
+        this.cb.onSavePlayerName?.(val);
+        this.elCareerNameEditRow?.classList.add('hidden');
+      };
+      document.getElementById('btn-save-player-name')?.addEventListener('click', saveCareerName);
+      this.elCareerNameInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveCareerName();
+        }
+      });
+
+      // Welcome First-Launch Name Modal
+      const finishWelcome = () => {
+        const val = this.elWelcomeNameInput ? this.elWelcomeNameInput.value : '';
+        this.hideWelcomeNameModal();
+        this.cb.onSavePlayerName?.(val);
+      };
+      document.getElementById('btn-welcome-start')?.addEventListener('click', finishWelcome);
+      this.elWelcomeNameInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finishWelcome();
+        }
+      });
       // Two-click confirmation for destructive actions (Clear Career & Resign)
       this.elClearCareerBtn?.addEventListener('click', () => {
         if (this.elClearCareerBtn.classList.contains('confirm-armed')) {
@@ -467,7 +510,7 @@
             avatarEl.title = 'Türkiye';
             avatarEl.innerHTML = FLAG_SVG;
           }
-          if (nameEl) nameEl.textContent = 'BATU';
+          if (nameEl) nameEl.textContent = this._playerName || 'OYUNCU';
           if (ratingEl) ratingEl.textContent = 'Candidate Master • TR';
           if (chipEl) chipEl.classList.remove('hidden');
           if (cardEl) {
@@ -730,8 +773,36 @@
       this.elPgnImportErr.classList.remove('hidden');
     }
 
+    setPlayerName(name) {
+      const clean = (name || '').trim().slice(0, 20) || 'OYUNCU';
+      this._playerName = clean;
+      if (this.elCareerModalTitle) {
+        this.elCareerModalTitle.textContent = `${clean.toUpperCase()} • KARİYER İSTATİSTİĞİ`;
+      }
+      if (!this._isAiBattle && !this._isPgnMode) {
+        const humanNameEl = this._humanColor === 'b' ? this.elNameBlack : this.elNameWhite;
+        if (humanNameEl) humanNameEl.textContent = clean;
+      }
+      this._syncMobilePlayerBars();
+    }
+
+    showWelcomeNameModal() {
+      if (!this.elWelcomeModal) return;
+      if (this.elWelcomeNameInput) this.elWelcomeNameInput.value = '';
+      this.elWelcomeModal.classList.remove('hidden');
+      setTimeout(() => this.elWelcomeNameInput?.focus(), 60);
+    }
+
+    hideWelcomeNameModal() {
+      this.elWelcomeModal?.classList.add('hidden');
+    }
+
     showCareerModal(stats) {
       if (!this.elCareerModal) return;
+      this.elCareerNameEditRow?.classList.add('hidden');
+      if (this.elCareerModalTitle) {
+        this.elCareerModalTitle.textContent = `${(this._playerName || 'OYUNCU').toUpperCase()} • KARİYER İSTATİSTİĞİ`;
+      }
       this.elCareerTotal.textContent = String(stats.total);
       this.elCareerWinrate.textContent = `${stats.winRate.toFixed(0)}%`;
       this.elCareerAvgAcc.textContent = `${stats.avgAccuracy.toFixed(1)}%`;
@@ -997,6 +1068,11 @@
     }
 
     closeTopOpenModal() {
+      if (this.elWelcomeModal && !this.elWelcomeModal.classList.contains('hidden')) {
+        this.hideWelcomeNameModal();
+        this.cb.onSavePlayerName?.(this.elWelcomeNameInput ? this.elWelcomeNameInput.value : '');
+        return true;
+      }
       const order = [
         this.elExitConfirmModal,
         this.elMenuModal,
