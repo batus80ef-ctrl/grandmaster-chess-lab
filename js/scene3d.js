@@ -952,6 +952,8 @@
       this.heatmapMeshes = [];
       this.threatMeshes = [];
       this.threatMat = null;
+      this.pawnStructMeshes = [];
+      this.pawnStructMats = null;
       this.shaderUniforms = [];
 
       this.legalIndicators = [];
@@ -1903,35 +1905,53 @@
       this.pieceMeshes.delete(move.from);
       this.hoveredSq = -1;
 
-      let capSq = move.to;
-      if (move.enPassant) {
-        capSq = ((move.from >> 3) << 3) | (move.to & 7);
+      let castlingRookFrom = -1;
+      let castlingRookTo = -1;
+      let castlingRookEntry = null;
+      if (move.castling) {
+        castlingRookFrom = typeof move.rookFrom === 'number'
+          ? move.rookFrom
+          : (move.castling === 'K' ? 63 : move.castling === 'Q' ? 56 : move.castling === 'k' ? 7 : 0);
+        castlingRookTo = typeof move.rookTo === 'number'
+          ? move.rookTo
+          : (move.castling === 'K' ? 61 : move.castling === 'Q' ? 59 : move.castling === 'k' ? 5 : 3);
+        castlingRookEntry = this.pieceMeshes.get(castlingRookFrom) || null;
+        if (castlingRookEntry) {
+          this.pieceMeshes.delete(castlingRookFrom);
+        }
       }
-      const capturedEntry = this.pieceMeshes.get(capSq);
-      if (capturedEntry) {
-        this.pieceMeshes.delete(capSq);
-        const capIsW = capturedEntry.piece === capturedEntry.piece.toUpperCase();
-        const capColor = capIsW ? 'w' : 'b';
-        const list = capIsW ? this.capturedMeshesWhite : this.capturedMeshesBlack;
-        list.push(capturedEntry.group);
-        const slotMap = this._layoutCapturedRack(capColor, capturedEntry.group);
-        const targetPos = slotMap.get(capturedEntry.group) || new THREE.Vector3(capIsW ? 5.9 : -5.9, -0.08, 0);
 
-        const capWorld = sqToWorld(capSq);
-        this._spawnCaptureShards(capWorld.x, 0.48, capWorld.z, capIsW ? 0xebe4d8 : 0x3b2d26);
-        this.animations.push({
-          group: capturedEntry.group,
-          start: capturedEntry.group.position.clone(),
-          end: targetPos,
-          startScale: 1.0,
-          endScale: 0.74,
-          arcHeight: 2.35,
-          duration: 0.5,
-          elapsed: 0,
-          onComplete: () => {
-            if (!this._showSideRacks) capturedEntry.group.visible = false;
-          }
-        });
+      if (!move.castling) {
+        let capSq = move.to;
+        if (move.enPassant) {
+          capSq = ((move.from >> 3) << 3) | (move.to & 7);
+        }
+        const capturedEntry = this.pieceMeshes.get(capSq);
+        if (capturedEntry) {
+          this.pieceMeshes.delete(capSq);
+          const capIsW = capturedEntry.piece === capturedEntry.piece.toUpperCase();
+          const capColor = capIsW ? 'w' : 'b';
+          const list = capIsW ? this.capturedMeshesWhite : this.capturedMeshesBlack;
+          list.push(capturedEntry.group);
+          const slotMap = this._layoutCapturedRack(capColor, capturedEntry.group);
+          const targetPos = slotMap.get(capturedEntry.group) || new THREE.Vector3(capIsW ? 5.9 : -5.9, -0.08, 0);
+
+          const capWorld = sqToWorld(capSq);
+          this._spawnCaptureShards(capWorld.x, 0.48, capWorld.z, capIsW ? 0xebe4d8 : 0x3b2d26);
+          this.animations.push({
+            group: capturedEntry.group,
+            start: capturedEntry.group.position.clone(),
+            end: targetPos,
+            startScale: 1.0,
+            endScale: 0.74,
+            arcHeight: 2.35,
+            duration: 0.5,
+            elapsed: 0,
+            onComplete: () => {
+              if (!this._showSideRacks) capturedEntry.group.visible = false;
+            }
+          });
+        }
       }
 
       const targetWorld = sqToWorld(move.to);
@@ -1965,29 +1985,18 @@
         }
       });
 
-      if (move.castling) {
-        let rFrom = -1;
-        let rTo = -1;
-        if (move.castling === 'K') { rFrom = 63; rTo = 61; }
-        else if (move.castling === 'Q') { rFrom = 56; rTo = 59; }
-        else if (move.castling === 'k') { rFrom = 7; rTo = 5; }
-        else if (move.castling === 'q') { rFrom = 0; rTo = 3; }
-
-        const rookEntry = this.pieceMeshes.get(rFrom);
-        if (rookEntry) {
-          this.pieceMeshes.delete(rFrom);
-          rookEntry.sq = rTo;
-          this.pieceMeshes.set(rTo, rookEntry);
-          const rw = sqToWorld(rTo);
-          this.animations.push({
-            group: rookEntry.group,
-            start: rookEntry.group.position.clone(),
-            end: new THREE.Vector3(rw.x, 0.1, rw.z),
-            arcHeight: 0.6,
-            duration: 0.38,
-            elapsed: 0
-          });
-        }
+      if (move.castling && castlingRookEntry && castlingRookTo >= 0) {
+        castlingRookEntry.sq = castlingRookTo;
+        this.pieceMeshes.set(castlingRookTo, castlingRookEntry);
+        const rw = sqToWorld(castlingRookTo);
+        this.animations.push({
+          group: castlingRookEntry.group,
+          start: castlingRookEntry.group.position.clone(),
+          end: new THREE.Vector3(rw.x, 0.1, rw.z),
+          arcHeight: 0.6,
+          duration: 0.38,
+          elapsed: 0
+        });
       }
     }
 
@@ -2162,6 +2171,67 @@
           m.visible = false;
         }
       }
+    }
+
+    setPieceActivityHeatmap(heatData, visible) {
+      this.heatmapVisible = !!visible;
+      if (!visible || !heatData || !heatData.counts || heatData.maxVal <= 0) {
+        for (let sq = 0; sq < 64; sq++) {
+          this.heatmapMeshes[sq].visible = false;
+        }
+        return;
+      }
+      const { counts, maxVal } = heatData;
+      for (let sq = 0; sq < 64; sq++) {
+        const val = counts[sq];
+        const m = this.heatmapMeshes[sq];
+        const norm = val / maxVal;
+        if (norm > 0.08) {
+          if (norm > 0.68) m.material.color.setHex(0xef4444);
+          else if (norm > 0.36) m.material.color.setHex(0xf59e0b);
+          else m.material.color.setHex(0x06b6d4);
+          m.material.opacity = 0.14 + norm * 0.44;
+          m.visible = true;
+        } else {
+          m.visible = false;
+        }
+      }
+    }
+
+    setPawnStructure(markers = [], visible = false) {
+      for (const m of this.pawnStructMeshes) {
+        this.indicatorGroup.remove(m);
+        if (m.geometry) m.geometry.dispose();
+      }
+      this.pawnStructMeshes = [];
+      if (!visible || !Array.isArray(markers) || markers.length === 0) return;
+
+      if (!this.pawnStructMats) {
+        const makeMat = (hex) => new THREE.MeshBasicMaterial({
+          color: hex,
+          transparent: true,
+          opacity: 0.88,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        this.pawnStructMats = {
+          passed: makeMat(0x22c55e),
+          isolated: makeMat(0xf59e0b),
+          doubled: makeMat(0xa855f7)
+        };
+      }
+      const geo = new THREE.RingGeometry(0.50, 0.61, 4);
+      for (const mk of markers) {
+        if (mk.sq < 0 || mk.sq > 63) continue;
+        const mat = this.pawnStructMats[mk.primaryTag] || this.pawnStructMats.isolated;
+        const frame = new THREE.Mesh(geo.clone(), mat);
+        const w = sqToWorld(mk.sq);
+        frame.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
+        frame.position.set(w.x, 0.117, w.z);
+        this.indicatorGroup.add(frame);
+        this.pawnStructMeshes.push(frame);
+      }
+      geo.dispose();
     }
 
     _buildAnimatedHolographicArrow(fromSq, toSq, colorHex, arcHeight = 0.85, opacity = 0.65, radius = 0.026) {
@@ -2735,6 +2805,13 @@
       }
       this.threatMeshes = [];
       if (this.threatMat) this.threatMat.dispose();
+      for (const m of this.pawnStructMeshes) {
+        if (m.geometry) m.geometry.dispose();
+      }
+      this.pawnStructMeshes = [];
+      if (this.pawnStructMats) {
+        Object.values(this.pawnStructMats).forEach((mt) => mt?.dispose?.());
+      }
       if (this._rafId) cancelAnimationFrame(this._rafId);
       const dom = this.renderer?.domElement;
       if (dom) {

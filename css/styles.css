@@ -2726,6 +2726,7 @@ body.zen-mode #btn-zen-mode {
   html,
   body {
     width: 100%;
+    max-width: 100vw;
     min-height: 100dvh;
     height: 100dvh;
     overflow: hidden;
@@ -3159,6 +3160,9 @@ body.zen-mode #btn-zen-mode {
     left: 0;
     right: 0;
     bottom: 0;
+    width: 100%;
+    max-width: 100vw;
+    box-sizing: border-box;
     z-index: 45;
     height: min(82dvh, 680px);
     display: flex;
@@ -3250,6 +3254,9 @@ body.zen-mode #btn-zen-mode {
   .cockpit-drawer-body {
     flex: 1;
     min-height: 0;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -3260,6 +3267,9 @@ body.zen-mode #btn-zen-mode {
     grid-column: unset;
     grid-row: unset;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     flex: 1;
     min-height: 0;
     border: none;
@@ -3268,10 +3278,41 @@ body.zen-mode #btn-zen-mode {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
-    padding: 10px 12px 14px;
+    padding: 10px 10px 14px;
     overflow-y: auto;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     gap: 8px;
+  }
+
+  .cockpit-drawer-shell .panel-section,
+  .cockpit-drawer-shell .modes-hub-section,
+  .cockpit-drawer-shell .toggles-section {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .cockpit-drawer-shell .time-grid,
+  .cockpit-drawer-shell .actions-grid,
+  .cockpit-drawer-shell .scenarios-list,
+  .cockpit-drawer-shell .toggles-grid,
+  .cockpit-drawer-shell .hub-modes-grid,
+  .cockpit-drawer-shell .backup-actions-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cockpit-drawer-shell .side-grid,
+  .cockpit-drawer-shell .theme-picker-grid,
+  .cockpit-drawer-shell .handicap-grid,
+  .cockpit-drawer-shell .mob-sheet-pgn-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cockpit-drawer-shell .hub-mode-wide {
+    grid-column: 1 / -1;
+    white-space: normal;
+    line-height: 1.25;
   }
 
   .cockpit-drawer-shell .left-panel::before,
@@ -3371,7 +3412,10 @@ body.zen-mode #btn-zen-mode {
   .cockpit-drawer-shell .bot-profile-btn,
   .cockpit-drawer-shell .theme-pick-btn,
   .cockpit-drawer-shell .piece-style-btn,
-  .cockpit-drawer-shell .hub-mode-btn {
+  .cockpit-drawer-shell .hub-mode-btn,
+  .cockpit-drawer-shell .handicap-btn {
+    min-width: 0;
+    max-width: 100%;
     min-height: 44px;
     font-size: 11px;
   }
@@ -3538,5 +3582,270 @@ body.zen-mode #btn-zen-mode {
 
   .shortcuts-box {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   v2.1.0 GRANDMASTER PRO MAX: HANDICAP, ENDGAMES, SANDBOX, HEATMAP, BADGES, TOURNAMENT
+   ========================================================================== */
+.handicap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.handicap-btn {
+  cursor: pointer;
+  min-height: 34px;
+  padding: 4px 5px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.handicap-btn.active {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, rgba(224, 180, 84, 0.24), rgba(110, 74, 20, 0.16));
+  color: #fef3c7;
+}
+
+.hub-mode-wide {
+  grid-column: 1 / -1;
+}
+
+.backup-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.history-banner-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.endgame-goal-banner {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  font-size: 11px;
+  color: #e0f2fe;
+}
+
+.endgame-goal-text {
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.piece-heatmap-pill {
+  top: auto;
+  bottom: 14px;
+  left: 12px;
+  z-index: 22;
+  gap: 6px;
+}
+
+.heatmap-select {
+  min-height: 28px !important;
+  min-width: 116px !important;
+  font-size: 10px !important;
+}
+
+.career-badges-wrap {
+  margin: 10px 0 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(10, 14, 18, 0.72);
+  border: 1px solid rgba(224, 180, 84, 0.25);
+  text-align: left;
+}
+
+.career-badges-head,
+.tourn-section-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.career-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 165px;
+  overflow-y: auto;
+}
+
+.badge-tile {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.48;
+}
+
+.badge-tile.unlocked {
+  opacity: 1;
+  border-color: rgba(224, 180, 84, 0.6);
+  background: linear-gradient(135deg, rgba(224, 180, 84, 0.18), rgba(16, 185, 129, 0.08));
+}
+
+.badge-tile-ico {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.badge-tile-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.badge-tile-desc {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.tournament-card {
+  max-width: 560px;
+  width: 95vw;
+}
+
+.tourn-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tourn-setup-actions {
+  margin-bottom: 10px;
+}
+
+.tourn-setup-actions .glass-btn {
+  width: 100%;
+}
+
+.tourn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(8, 12, 16, 0.72);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tourn-table th,
+.tourn-table td {
+  padding: 5px 6px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tourn-table th:nth-child(2),
+.tourn-table td:nth-child(2) {
+  text-align: left;
+  font-family: var(--font-ui);
+  font-weight: 700;
+}
+
+.tourn-fixtures {
+  max-height: 220px;
+}
+
+.tourn-fixture-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11.5px;
+}
+
+.tourn-fixture-names {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.tourn-fixture-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tourn-res-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .cockpit-drawer-shell .handicap-btn,
+  #endgames-modal .glass-btn,
+  #tournament-modal .glass-btn,
+  #tournament-modal .mini-btn {
+    min-height: 44px;
+  }
+
+  .career-badges-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .piece-heatmap-pill {
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    max-width: calc(100vw - 12px);
+    box-sizing: border-box;
+    justify-content: space-between;
+  }
+
+  .endgame-goal-banner {
+    top: 32px;
+    left: 6px;
+    right: 6px;
+    transform: none;
+    max-width: calc(100vw - 12px);
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    font-size: 10px;
+  }
+
+  .tournament-card {
+    width: calc(100vw - 24px) !important;
+    max-width: min(410px, calc(100vw - 24px)) !important;
   }
 }

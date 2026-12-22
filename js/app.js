@@ -8,8 +8,9 @@
   const {
     ChessRules, OpeningExplorer, StockfishBridge, SoundEngine,
     ChessScene3D, ChessHUD, NativeBridge, PeerMultiplayer,
-    TacticalPuzzles, MasterGamesLibrary, TurkishVoiceAnnouncer,
-    VoiceCommandRecognizer, matchTurkishSpokenMove, MatchShareCard, skillToElo
+    TacticalPuzzles, EndgameTrainer, AchievementsSystem, MiniTournament,
+    MasterGamesLibrary, TurkishVoiceAnnouncer, VoiceCommandRecognizer,
+    matchTurkishSpokenMove, MatchShareCard, skillToElo
   } = global;
   const CAREER_KEY = 'gm_chess_lab_career_v1';
   const PLAYER_NAME_KEY = 'gm_chess_lab_player_name';
@@ -109,8 +110,19 @@
       this.latestMultiPvLines = [];
       this.showBestArrow = false;
       this.heatmapOn = false;
+      this.pieceHeatmapFilter = 'control';
+      this.pawnStructureOn = false;
       this.threatRadarOn = false;
       this.zenMode = false;
+      this.isChess960 = false;
+      this.chess960Id = null;
+      this._onlineMatchConfig = null;
+      this.handicap = 'none';
+      this.handicapTarget = 'ai';
+      this.activeEndgameDrill = null;
+      this.sandboxSnapshot = null;
+      this.sandboxAiOn = false;
+      this.activeTournamentMatchId = null;
       this.rushState = null;
       this.puzzleState = null;
       this.puzzleFilter = 'all';
@@ -177,6 +189,9 @@
           setSelection: () => {},
           setCheckSquare: () => {},
           setHeatmap: () => {},
+          setPieceActivityHeatmap: () => {},
+          setPawnStructure: () => {},
+          setThreatRadar: () => {},
           setArrows: () => {},
           setShowBestArrow: () => {},
           setTheme: () => {},
@@ -204,6 +219,7 @@
         onToggleHeatmap: () => {
           this.heatmapOn = !this.heatmapOn;
           this.hud.updateHeatmapToggle(this.heatmapOn);
+          this.hud.setPieceHeatmapPill(this.heatmapOn, this.pieceHeatmapFilter);
           this._refreshHeatmap();
         },
         onExportCSV: () => this._exportCSV(),
@@ -231,7 +247,13 @@
         },
         onOnlineHost: () => {
           if (!this.mp) return;
-          this.mp.hostRoom({ playerName: this.playerName, baseMinutes: this.baseMinutes });
+          this.mp.hostRoom({
+            playerName: this.playerName,
+            baseMinutes: this.baseMinutes,
+            chess960: this.isChess960,
+            startFen: this.isChess960 ? (this.game.history[0]?.fen || ChessRules.START_FEN) : null,
+            chess960Id: this.chess960Id
+          });
         },
         onOnlineJoin: (code) => {
           if (!this.mp) return;
@@ -300,6 +322,50 @@
         },
         onStartPuzzleRush: () => this._startPuzzleRush(),
         onShareMatchCard: () => this._shareMatchCard(),
+        onSelectHandicap: (key) => {
+          this.handicap = key || 'none';
+          this.hud.setHandicapState(this.handicap, this.handicapTarget);
+          this._startScenario(this.scenario === 'chess960' ? 'chess960' : 'classic');
+        },
+        onToggleHandicapTarget: () => {
+          this.handicapTarget = this.handicapTarget === 'ai' ? 'human' : 'ai';
+          this.hud.setHandicapState(this.handicap, this.handicapTarget);
+          if (this.handicap !== 'none') {
+            this._startScenario(this.scenario === 'chess960' ? 'chess960' : 'classic');
+          } else {
+            this._showToast(this.handicapTarget === 'ai' ? 'Handikap hedefi: Rakip' : 'Handikap hedefi: Oyuncu');
+          }
+        },
+        onOpenEndgamesModal: () => {
+          this.hud.showEndgamesModal(EndgameTrainer ? EndgameTrainer.getAll() : []);
+        },
+        onSelectEndgameDrill: (id) => this._startEndgameDrill(id),
+        onEnterSandbox: () => this._enterSandbox(),
+        onToggleSandboxAi: () => this._toggleSandboxAi(),
+        onSandboxUndo: () => this._sandboxUndo(),
+        onExitSandbox: () => this._exitSandbox(),
+        onTogglePawnStructure: () => {
+          this.pawnStructureOn = !this.pawnStructureOn;
+          this.hud.updatePawnStructureToggle(this.pawnStructureOn);
+          this._refreshPawnStructure();
+          this._showToast(this.pawnStructureOn ? '♟ Piyon Yapısı Açık (Yeşil: Geçer, Turuncu: İzole, Mor: Duble)' : 'Piyon Yapısı Kapalı');
+        },
+        onOpenPieceHeatmap: (mode) => this._activatePieceHeatmap(mode || 'all'),
+        onChangeHeatmapFilter: (mode) => this._activatePieceHeatmap(mode || 'control'),
+        onCloseHeatmapPill: () => {
+          this.heatmapOn = false;
+          this.pieceHeatmapFilter = 'control';
+          this.hud.updateHeatmapToggle(false);
+          this.hud.setPieceHeatmapPill(false);
+          this._refreshHeatmap();
+        },
+        onOpenTournamentModal: () => this._openTournamentModal(),
+        onCreateTournament: (names) => this._createTournament(names),
+        onTournamentPlayMatch: (matchId) => this._playTournamentMatch(matchId),
+        onTournamentSetResult: (matchId, res) => this._setTournamentMatchResult(matchId, res),
+        onRecordTournamentMatch: () => this._recordCurrentMatchToTournament(),
+        onExportBackup: () => this._exportBackupJson(),
+        onImportBackupFile: (file) => this._importBackupJsonFile(file),
         onSkillChange: (lvl) => this._setSkill(lvl),
         onTimeControlChange: (mins) => this._setTimeControl(mins),
         onAddTime: (secs) => this._addTime(secs),
@@ -318,7 +384,13 @@
         onPromotionPick: (piece) => this._completePromotion(piece),
         onCancelPromotion: () => { this.pendingPromotion = null; },
         onConfirmExit: () => NativeBridge?.exitApp(),
-        onNewGame: () => this._startScenario(this.scenario),
+        onNewGame: () => {
+          if (this.scenario === 'endgame_drill' && this.activeEndgameDrill) {
+            this._startEndgameDrill(this.activeEndgameDrill.id);
+          } else {
+            this._startScenario(this.scenario === 'online' || this.scenario === 'custom_fen' ? 'classic' : this.scenario);
+          }
+        },
         onReviewMistakes: () => this._reviewMistakes(),
         onJumpCriticalMistake: () => this._jumpToCriticalMoment(),
         onBlunderUndo: () => this._undoFromBlunder(),
@@ -647,7 +719,7 @@
       this._showToast(`+${seconds / 60} dakika eklendi`);
     }
 
-    _startScenario(scen) {
+    _startScenario(scen, opts = {}) {
       if (scen !== 'online' && this.onlineMode) {
         this.onlineMode = false;
         this.mp?.disconnect(true);
@@ -662,6 +734,16 @@
       this.hud.setAiThinking(false);
       this.puzzleState = null;
       this.masterGameState = null;
+      this.sandboxSnapshot = null;
+      this.sandboxAiOn = false;
+      this.hud.setSandboxBanner(false);
+      if (!opts.keepEndgameDrill) {
+        this.activeEndgameDrill = null;
+        this.hud.setEndgameGoalBanner(false);
+      }
+      if (!opts.keepTournamentMatch) {
+        this.activeTournamentMatchId = null;
+      }
       this.hud.setMasterPlaybackBar(false);
       this.hud.setPuzzleBanner(false);
       this.scene3d.setShowBestArrow(this.showBestArrow);
@@ -676,6 +758,10 @@
 
       let fen = ChessRules.START_FEN;
       this.passPlay = false;
+      this.isChess960 = false;
+      this.chess960Id = null;
+      this._onlineMatchConfig = null;
+
       if (scen === 'blitz') {
         this.aiBattle = false;
         this.scenarioLabel = 'BLITZ TOURNEY';
@@ -684,6 +770,16 @@
         this.aiBattle = false;
         this.scenarioLabel = 'TOURNAMENT MODE';
         this._setTimeControl(10);
+      } else if (scen === 'chess960') {
+        this.aiBattle = false;
+        this.isChess960 = true;
+        const gen = ChessRules.generateChess960();
+        this.chess960Id = gen.displayId;
+        fen = gen.fen;
+        this.scenarioLabel = `CHESS960 ${gen.displayId}`;
+        this._setTimeControl(10);
+        this._unlockAchievement('chess960_explorer');
+        this._showToast(`🎲 Chess960 ${gen.displayId} • ${gen.backRank} başladı!`);
       } else if (scen === 'endgame') {
         this.aiBattle = false;
         const drill = ChessRules.ENDGAME_DRILLS[this.endgameIndex];
@@ -699,9 +795,32 @@
       } else if (scen === 'pass_play') {
         this.aiBattle = false;
         this.passPlay = true;
-        this.scenarioLabel = 'PASS & PLAY (2 KİŞİ)';
+        this.scenarioLabel = opts.passPlayLabel || 'PASS & PLAY (2 KİŞİ)';
         this._setTimeControl(10);
-        this._showToast('👥 2 Kişilik Mod: Aynı telefonda karşılıklı oyun!');
+        if (!opts.silentToast) {
+          this._showToast('👥 2 Kişilik Mod: Aynı telefonda karşılıklı oyun!');
+        }
+      }
+
+      // Apply optional Handicap / Odds (except Endgame, AI Battle, and Mini Tournament league games)
+      if (this.handicap !== 'none' && !this.aiBattle && !opts.keepTournamentMatch && scen !== 'endgame') {
+        const weakenSide = this.handicapTarget === 'human'
+          ? (this.passPlay ? 'w' : this.humanColor)
+          : (this.passPlay ? 'b' : (this.humanColor === 'w' ? 'b' : 'w'));
+        if (this.handicap === 'time_odds') {
+          if (weakenSide === 'b') {
+            this.whiteSeconds = 600;
+            this.blackSeconds = 180;
+          } else {
+            this.whiteSeconds = 180;
+            this.blackSeconds = 600;
+          }
+          this.hud.updateTurnAndClocks('w', this.whiteSeconds, this.blackSeconds);
+        } else {
+          fen = ChessRules.applyHandicapToFEN(fen, this.handicap, weakenSide);
+        }
+        const hLabels = { no_queen: 'Vezirsiz', no_rook: 'Kalesiz', no_knight: 'Atsız', time_odds: 'Süre (10v3 Dk)' };
+        this.scenarioLabel += ` • ${hLabels[this.handicap] || 'Handikap'}`;
       }
 
       this.game.reset(fen);
@@ -711,7 +830,7 @@
       const wantFlip = !this.aiBattle && !this.passPlay && this.humanColor === 'b';
       this.scene3d.setFlipped(wantFlip);
       this.hud.setBoardFlipped(wantFlip);
-      this.hud.updatePassPlayRotateOption(this.passPlay, this.passPlayAutoRotate);
+      this.hud.updatePassPlayRotateOption(this.passPlay && !opts.disablePassRotate, this.passPlayAutoRotate && !opts.disablePassRotate);
       document.querySelectorAll('.scenario-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.scenario === scen);
       });
@@ -723,7 +842,7 @@
         scenarioLabel: this.scenarioLabel
       });
       if (this.passPlay) {
-        this.hud.setPassPlayPlayers('1. Oyuncu (Beyaz)', '2. Oyuncu (Siyah)');
+        this.hud.setPassPlayPlayers(opts.whiteName || '1. Oyuncu (Beyaz)', opts.blackName || '2. Oyuncu (Siyah)');
       } else {
         this.hud.updatePlayersForMode(this.aiBattle, skillToElo(this.skillLevel), this.humanColor);
       }
@@ -750,6 +869,7 @@
       this.hud.setAiThinking(false);
       this.puzzleState = null;
       this.masterGameState = null;
+      this._clearVariantModes({ resetTournament: true });
       this.hud.setMasterPlaybackBar(false);
       this.hud.setPuzzleBanner(false);
       this.aiBattle = false;
@@ -797,6 +917,7 @@
         forMove: false,
         movetime: 1100,
         multiPv: 3,
+        chess960: this.isChess960,
         onInfo: (info, infoFen) => {
           if (sessId !== this._sessionId) return;
           const cur = this.game.history[this.viewingPly];
@@ -843,13 +964,30 @@
       this.scene3d.setSelection(-1, []);
       this._refreshCheckHighlight(topEntry.state);
       this._refreshHeatmap();
+      this._refreshPawnStructure();
       this._refreshThreatRadar();
       this._refreshArrows();
       this.hud.updateTurnAndClocks(this.game.getTurn(), this.whiteSeconds, this.blackSeconds);
       this.hud.updateEvaluation(topEntry.evalCp, topEntry.evalMate);
       this.hud.updateCapturedStrips(topEntry.capturedWhite, topEntry.capturedBlack);
-      this.hud.updateOpening(OpeningExplorer.identifyOpening(this.game.history.slice(0, this.viewingPly + 1)));
+      this._updateVariantOpeningBadge(this.game.history.slice(0, this.viewingPly + 1));
       this.hud.updateNotationAndChart(this.game, this.viewingPly);
+    }
+
+    _updateVariantOpeningBadge(historySlice) {
+      if (this.isChess960 && this.chess960Id) {
+        this.hud.updateOpening({ name: `Chess960 (Fischer Random)`, eco: this.chess960Id });
+        return;
+      }
+      if (this.activeEndgameDrill) {
+        this.hud.updateOpening({ name: `🎓 ${this.activeEndgameDrill.title}`, eco: this.activeEndgameDrill.difficulty });
+        return;
+      }
+      if (this.sandboxSnapshot) {
+        this.hud.updateOpening({ name: '🧪 Deneme Modu (Sandbox)', eco: 'WHAT-IF' });
+        return;
+      }
+      this.hud.updateOpening(OpeningExplorer.identifyOpening(historySlice));
     }
 
     _refreshThreatRadar() {
@@ -865,8 +1003,28 @@
     _refreshHeatmap() {
       const state = this.puzzleState ? this.puzzleState.game.state : this.game.history[this.viewingPly]?.state;
       if (!state) return;
-      const control = this.heatmapOn ? ChessRules.computeSquareControl(state.board) : null;
-      this.scene3d.setHeatmap(control, this.heatmapOn);
+      if (!this.heatmapOn) {
+        this.scene3d.setHeatmap(null, false);
+        return;
+      }
+      if (this.pieceHeatmapFilter && this.pieceHeatmapFilter !== 'control' && typeof ChessRules.computePieceActivityHeatmap === 'function') {
+        const hist = this.puzzleState ? this.puzzleState.game.history : this.game.history;
+        const heatData = ChessRules.computePieceActivityHeatmap(hist, this.pieceHeatmapFilter);
+        this.scene3d.setPieceActivityHeatmap(heatData, true);
+      } else {
+        const control = ChessRules.computeSquareControl(state.board);
+        this.scene3d.setHeatmap(control, true);
+      }
+    }
+
+    _refreshPawnStructure() {
+      const state = this.puzzleState ? this.puzzleState.game.state : this.game.history[this.viewingPly]?.state;
+      if (!state || !this.pawnStructureOn || typeof ChessRules.analyzePawnStructure !== 'function') {
+        this.scene3d.setPawnStructure([], false);
+        return;
+      }
+      const markers = ChessRules.analyzePawnStructure(state.board);
+      this.scene3d.setPawnStructure(markers, true);
     }
 
     _refreshCheckHighlight(state, isCheckmate = false) {
@@ -920,10 +1078,11 @@
           });
           this._refreshCheckHighlight(entry.state);
           this._refreshHeatmap();
+          this._refreshPawnStructure();
           this._refreshArrows();
           this.hud.updateEvaluation(entry.evalCp, entry.evalMate);
           this.hud.updateCapturedStrips(entry.capturedWhite, entry.capturedBlack);
-          this.hud.updateOpening(OpeningExplorer.identifyOpening(this.game.history.slice(0, clamped + 1)));
+          this._updateVariantOpeningBadge(this.game.history.slice(0, clamped + 1));
           this.hud.updateNotationAndChart(this.game, this.viewingPly);
           if (this.masterGameState) {
             this.hud.setMasterPlaybackBar(true, this.masterGameState.meta.title, this.masterGameState.playing, `${this.viewingPly}/${this.game.getPlyCount()}`);
@@ -1175,6 +1334,9 @@
         this.puzzleStats.bestStreak = Math.max(this.puzzleStats.bestStreak || 0, this.puzzleStats.streak);
         this.puzzleStats.solvedIds[this.puzzleState.id] = true;
         this._savePuzzleStats();
+        if (this.puzzleStats.streak >= 5) {
+          this._unlockAchievement('puzzle_streak_5');
+        }
         this.scene3d.setArrows(move, null);
         this.hud.setPuzzleBanner(
           true,
@@ -1330,15 +1492,26 @@
       if (!activeControlColor) return;
 
       if (this.selectedSq >= 0) {
-        const match = this.legalMovesForSelected.find((m) => m.to === sq);
+        const hasStepCollision = (targetSq) =>
+          this.legalMovesForSelected.some((o) => !o.castling && o.to === targetSq);
+        const match = this.legalMovesForSelected.find(
+          (m) => m.to === sq && m.to !== this.selectedSq && !(m.castling && hasStepCollision(sq))
+        );
         if (match) {
           if (match.promotion) {
             this.pendingPromotion = { from: this.selectedSq, to: sq };
             this.hud.showPromotionModal();
             return;
           }
-          this._commitMove(this.selectedSq, sq, null, false);
+          this._commitMove(this.selectedSq, sq, null, false, !!match.castling);
           return;
+        }
+        if (this.isChess960) {
+          const rookCastle = this.legalMovesForSelected.find((m) => m.castling && m.rookFrom === sq);
+          if (rookCastle) {
+            this._commitMove(rookCastle.from, rookCastle.to, null, false, true);
+            return;
+          }
         }
       }
 
@@ -1373,14 +1546,14 @@
       }
     }
 
-    _commitMove(fromSq, toSq, promotion, isRemote = false) {
+    _commitMove(fromSq, toSq, promotion, isRemote = false, preferCastling = false) {
       const preEntry = this.game.history[this.game.history.length - 1];
       const preCp = preEntry ? preEntry.evalCp : 20;
       const preBest = this.latestBestMove;
       const mover = this.game.getTurn();
       const wasInspectingHistory = this.viewingPly !== this.game.getPlyCount();
 
-      const res = this.game.makeMove(fromSq, toSq, promotion);
+      const res = this.game.makeMove(fromSq, toSq, promotion, preferCastling);
       if (!res) return false;
 
       if (wasInspectingHistory && preEntry) {
@@ -1463,6 +1636,7 @@
           from: move.from,
           to: move.to,
           promotion: move.promotion,
+          preferCastling: !!move.castling,
           whiteSeconds: this.whiteSeconds,
           blackSeconds: this.blackSeconds
         });
@@ -1473,17 +1647,23 @@
       }
       this._refreshCheckHighlight(this.game.state, !!(res.gameOver && res.gameOver.status === 'checkmate'));
       this._refreshHeatmap();
+      this._refreshPawnStructure();
       this._refreshThreatRadar();
       this._refreshArrows();
       this.hud.updateTurnAndClocks(this.game.getTurn(), this.whiteSeconds, this.blackSeconds);
       this.hud.updateCapturedStrips(res.entry.capturedWhite, res.entry.capturedBlack);
-      this.hud.updateOpening(OpeningExplorer.identifyOpening(this.game.history));
+      this._updateVariantOpeningBadge(this.game.history);
       this.hud.updateNotationAndChart(this.game, this.viewingPly);
       this._saveAutosave();
       return true;
     }
 
     _finishGame(result) {
+      if (this.sandboxSnapshot) {
+        this.hud.setAiThinking(false);
+        this._showToast(`🧪 Deneme Modu Sonucu: ${result.reason}`);
+        return;
+      }
       this._clearAutosave();
       this.hud.hideBlunderBanner();
       this.hud.setAiThinking(false);
@@ -1502,10 +1682,34 @@
       const review = this._computeGameReview(result);
       this._lastGameReview = review;
       this._lastGameResult = result;
-      if (!this.passPlay && !this.onlineMode) {
+      if (!this.passPlay && !this.onlineMode && !this.activeEndgameDrill) {
         this._saveMatchToCareer(result, review);
       }
-      this.hud.showGameOverModal(result, review, this.game.history, { isOnline: this.onlineMode });
+
+      if (!this.aiBattle && !this.passPlay && !this.onlineSpectator && !this.activeEndgameDrill) {
+        if (isWin) this._unlockAchievement('first_win');
+        const humanStats = this.humanColor === 'w' ? review.white : review.black;
+        if (this.game.getPlyCount() >= 10) {
+          if ((humanStats?.counts?.blunder || 0) === 0) {
+            this._unlockAchievement('blunder_free');
+          }
+          if ((review.perf?.elo || 0) >= 1600) {
+            this._unlockAchievement('master_perf_1600');
+          }
+        }
+      }
+      if (this.activeEndgameDrill) {
+        const d = this.activeEndgameDrill;
+        const ok = d.goalType === 'draw'
+          ? (result.winner === 'draw' || result.winner === d.goalSide)
+          : result.winner === d.goalSide;
+        if (ok) this._unlockAchievement('endgame_student');
+      }
+
+      this.hud.showGameOverModal(result, review, this.game.history, {
+        isOnline: this.onlineMode,
+        isTournamentMatch: !!(this.activeTournamentMatchId && this.passPlay)
+      });
     }
 
     _computeGameReview(result = null) {
@@ -1624,7 +1828,7 @@
     // AUTOSAVE & RESUME UNFINISHED MATCH (localStorage)
     // =========================================================================
     _saveAutosave() {
-      if (this.game.result || this.aiBattle || this.passPlay || this.onlineMode || this.isImportedPgn || this.puzzleState) return;
+      if (this.game.result || this.aiBattle || this.passPlay || this.onlineMode || this.isImportedPgn || this.puzzleState || this.sandboxSnapshot || this.activeEndgameDrill) return;
       if (this.game.getPlyCount() < 1) return;
       try {
         const moves = [];
@@ -1655,6 +1859,8 @@
           scenario: this.scenario,
           botProfile: this.botProfile,
           skillLevel: this.skillLevel,
+          isChess960: this.isChess960,
+          chess960Id: this.chess960Id,
           timestamp: Date.now()
         };
         localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
@@ -1702,7 +1908,11 @@
       this.aiBattle = false;
 
       this.scenario = saved.scenario || 'classic';
-      this.scenarioLabel = this.scenario === 'blitz' ? 'BLITZ TOURNEY' : this.scenario === 'endgame' ? 'ENDGAME DRILL' : 'TOURNAMENT MODE';
+      this.isChess960 = !!saved.isChess960;
+      this.chess960Id = saved.chess960Id || null;
+      this.scenarioLabel = this.isChess960
+        ? `CHESS960 ${this.chess960Id || ''}`.trim()
+        : (saved.scenario === 'blitz' ? 'BLITZ TOURNEY' : saved.scenario === 'endgame' ? 'ENDGAME DRILL' : 'TOURNAMENT MODE');
       document.querySelectorAll('.scenario-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.scenario === this.scenario);
       });
@@ -1799,7 +2009,8 @@
         losses,
         winRate: total ? (wins / total) * 100 : 0,
         avgAccuracy: total ? accSum / total : 0,
-        matches
+        matches,
+        badges: AchievementsSystem ? AchievementsSystem.getAllWithStatus() : []
       });
     }
 
@@ -1812,13 +2023,15 @@
     }
 
     _triggerEngineTurnOrAnalysis() {
-      if (this.game.result || this.isImportedPgn || this.puzzleState) {
+      if (this.game.result || (this.isImportedPgn && !this.sandboxSnapshot) || this.puzzleState) {
         this.hud.setAiThinking(false);
         return;
       }
       const fen = this.game.getFEN();
       const turn = this.game.getTurn();
-      const isAiTurn = !this.passPlay && !this.onlineMode && (this.aiBattle || turn !== this.humanColor);
+      const isAiTurn = this.sandboxSnapshot
+        ? (this.sandboxAiOn && turn !== this.humanColor)
+        : (!this.passPlay && !this.onlineMode && (this.aiBattle || turn !== this.humanColor));
       const sessId = this._sessionId;
 
       if (isAiTurn) {
@@ -1830,6 +2043,7 @@
           skillLevel: this.skillLevel,
           movetime: thinkTime,
           multiPv: 3,
+          chess960: this.isChess960,
           onInfo: (info, infoFen) => {
             if (sessId !== this._sessionId) return;
             this._handleEngineInfo(info, infoFen);
@@ -1853,9 +2067,16 @@
                 doneFen === this.game.getFEN() &&
                 !this.game.result &&
                 !this.puzzleState &&
-                !this.isImportedPgn
+                !this.isImportedPgn &&
+                (!this.sandboxSnapshot || this.sandboxAiOn)
               ) {
-                this._commitMove(fromSq, toSq, promo);
+                const legalC = this.game.getAllLegalMoves();
+                const cm = legalC.find((m) => m.castling && m.from === fromSq && m.rookFrom === toSq);
+                if (cm) {
+                  this._commitMove(cm.from, cm.to, null, false, true);
+                } else {
+                  this._commitMove(fromSq, toSq, promo, false, false);
+                }
               }
             }, delay);
           }
@@ -1867,6 +2088,7 @@
           forMove: false,
           movetime: 1450,
           multiPv: 3,
+          chess960: this.isChess960,
           onInfo: (info, infoFen) => {
             if (sessId !== this._sessionId) return;
             this._handleEngineInfo(info, infoFen);
@@ -1966,7 +2188,7 @@
         return;
       }
       const plyCount = this.game.getPlyCount();
-      if (plyCount === 0 || this.isAnimating || this.isImportedPgn) return;
+      if (plyCount === 0 || this.isAnimating || (this.isImportedPgn && !this.sandboxSnapshot)) return;
 
       const curTurn = this.game.getTurn();
       if (!this.aiBattle && !this.passPlay) {
@@ -2015,25 +2237,11 @@
 
     _resignGame() {
       if (this.rushState && this.rushState.active) {
-        const dtRush = Math.max(0, (now - this.rushState.lastMs) / 1000);
-        this.rushState.lastMs = now;
-        this.rushState.timeLeft = Math.max(0, this.rushState.timeLeft - dtRush);
-        const ps = this.puzzleState;
-        this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${ps?.title || ''}`, {
-          isRush: true,
-          rushScore: this.rushState.score,
-          rushLives: this.rushState.lives,
-          rushSec: this.rushState.timeLeft,
-          hasHint: false,
-          showNext: false
-        });
-        if (this.rushState.timeLeft <= 0) {
-          this._finishPuzzleRush('3 dakikalık süre doldu!');
-        }
+        this._finishPuzzleRush('Sonlandırıldı');
         return;
       }
 
-      if (this.game.result || this.isImportedPgn || this.puzzleState) return;
+      if (this.game.result || this.isImportedPgn || this.puzzleState || this.sandboxSnapshot) return;
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
@@ -2051,25 +2259,11 @@
 
     _offerDraw() {
       if (this.rushState && this.rushState.active) {
-        const dtRush = Math.max(0, (now - this.rushState.lastMs) / 1000);
-        this.rushState.lastMs = now;
-        this.rushState.timeLeft = Math.max(0, this.rushState.timeLeft - dtRush);
-        const ps = this.puzzleState;
-        this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${ps?.title || ''}`, {
-          isRush: true,
-          rushScore: this.rushState.score,
-          rushLives: this.rushState.lives,
-          rushSec: this.rushState.timeLeft,
-          hasHint: false,
-          showNext: false
-        });
-        if (this.rushState.timeLeft <= 0) {
-          this._finishPuzzleRush('3 dakikalık süre doldu!');
-        }
+        this._showToast('⚡ Puzzle Rush sırasında beraberlik teklif edilemez');
         return;
       }
 
-      if (this.game.result || this.isImportedPgn || this.puzzleState) return;
+      if (this.game.result || this.isImportedPgn || this.puzzleState || this.sandboxSnapshot) return;
       if (this.onlineMode && this.mp?.isConnected()) {
         this.mp.sendDrawOffer();
         this._showToast('🌐 Rakibe beraberlik teklifi gönderildi');
@@ -2126,7 +2320,7 @@
         return;
       }
 
-      if (this.game.result || this.isImportedPgn || this.puzzleState) return;
+      if (this.game.result || this.isImportedPgn || this.puzzleState || this.sandboxSnapshot) return;
       if (this.game.getPlyCount() === 0 && !this.aiBattle) return;
 
       const turn = this.game.getTurn();
@@ -2244,6 +2438,8 @@
 
     _disconnectOnlineRoom() {
       this.onlineMode = false;
+      this.onlineSpectator = false;
+      this._onlineMatchConfig = null;
       this.mp?.disconnect(false);
       this.hud.updateOnlineStatusUI('idle', {});
       this._showToast('Online odadan ayrıldınız');
@@ -2274,8 +2470,19 @@
           return;
         }
         const myColor = this.mp?.myColor || 'w';
-        if (this.mp?.role === 'guest' && typeof msg.baseMinutes === 'number' && msg.baseMinutes > 0 && this.game.getPlyCount() === 0) {
-          this._setTimeControl(msg.baseMinutes);
+        if (this.mp?.role === 'guest' && this.game.getPlyCount() === 0) {
+          if (typeof msg.baseMinutes === 'number' && msg.baseMinutes > 0) {
+            this._setTimeControl(msg.baseMinutes);
+          }
+          if (msg.chess960 && msg.startFen) {
+            this.isChess960 = true;
+            this.chess960Id = msg.chess960Id || '#960';
+            this._onlineMatchConfig = { chess960: true, startFen: msg.startFen, chess960Id: this.chess960Id };
+            this.scenarioLabel = `ONLINE CHESS960 ${this.chess960Id}`;
+            this.game.reset(msg.startFen);
+            this._syncAllToCurrentGame();
+            this._showToast(`🎲 Online Chess960 ${this.chess960Id} senkronize edildi!`);
+          }
         }
         this.hud.setOnlinePlayers({
           myColor,
@@ -2297,7 +2504,7 @@
         const promo = msg.promotion || (msg.uci && msg.uci.length > 4 ? msg.uci[4].toLowerCase() : null);
         if (typeof msg.whiteSeconds === 'number') this.whiteSeconds = msg.whiteSeconds;
         if (typeof msg.blackSeconds === 'number') this.blackSeconds = msg.blackSeconds;
-        this._commitMove(fromSq, toSq, promo, true);
+        this._commitMove(fromSq, toSq, promo, true, !!msg.preferCastling);
       } else if (msg.type === 'resign') {
         if (!this.onlineMode || this.game.result) return;
         const oppColor = this.mp?.myColor === 'w' ? 'b' : 'w';
@@ -2341,6 +2548,7 @@
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
+      this._clearVariantModes({ keepChess960: true, resetTournament: true });
       this.puzzleState = null;
       this.masterGameState = null;
       this.hud.setMasterPlaybackBar(false);
@@ -2357,7 +2565,19 @@
 
       const myColor = this.onlineSpectator ? 'w' : (info.myColor || this.mp?.myColor || 'w');
       this.humanColor = myColor;
-      this.game.reset(ChessRules.START_FEN);
+      let onlineStartFen = ChessRules.START_FEN;
+      if (this.mp?.role === 'host' && this.isChess960) {
+        onlineStartFen = this.game.history[0]?.fen || ChessRules.START_FEN;
+        this._onlineMatchConfig = { chess960: true, startFen: onlineStartFen, chess960Id: this.chess960Id };
+      } else if (this.mp?.role === 'guest' && this._onlineMatchConfig?.chess960 && this._onlineMatchConfig.startFen) {
+        this.isChess960 = true;
+        this.chess960Id = this._onlineMatchConfig.chess960Id;
+        onlineStartFen = this._onlineMatchConfig.startFen;
+      } else {
+        this.isChess960 = false;
+        this.chess960Id = null;
+      }
+      this.game.reset(onlineStartFen);
       this.viewingPly = 0;
       this._setTimeControl(this.baseMinutes || 10);
       this.lastTickMs = performance.now();
@@ -2394,6 +2614,8 @@
       }
       return {
         startFen: this.game.history[0]?.fen || ChessRules.START_FEN,
+        chess960: this.isChess960,
+        chess960Id: this.chess960Id,
         moves,
         whiteSeconds: this.whiteSeconds,
         blackSeconds: this.blackSeconds,
@@ -2405,6 +2627,8 @@
 
     _applySpectatorSnapshot(snap) {
       if (!snap) return;
+      this.isChess960 = !!snap.chess960;
+      this.chess960Id = snap.chess960Id || null;
       this.game.reset(snap.startFen || ChessRules.START_FEN);
       if (Array.isArray(snap.moves)) {
         for (const uci of snap.moves) {
@@ -2416,6 +2640,7 @@
       this.viewingPly = this.game.getPlyCount();
       this.hud.setPassPlayPlayers(snap.whiteName || 'Beyaz', snap.blackName || 'Siyah');
       this._syncAllToCurrentGame();
+      this._triggerEngineTurnOrAnalysis();
       this._showToast(`👁 Canlı maç senkronize edildi (${this.viewingPly} hamle)`);
     }
 
@@ -2480,6 +2705,7 @@
       this.hud.setAiThinking(false);
       this.puzzleState = null;
       this.masterGameState = null;
+      this._clearVariantModes({ resetTournament: true });
       this.hud.setMasterPlaybackBar(false);
       this.hud.setPuzzleBanner(false);
       this.hud.hideGameOverModal();
@@ -2579,6 +2805,7 @@
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
+      this._clearVariantModes({ resetTournament: true });
       this.masterGameState = null;
       this.hud.setMasterPlaybackBar(false);
       this.hud.hideGameOverModal();
@@ -2799,10 +3026,12 @@
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
+      this._clearVariantModes({ resetTournament: true });
       this.masterGameState = null;
       this.hud.setMasterPlaybackBar(false);
       this.hud.hideGameOverModal();
       this.hud.hideBlunderBanner();
+      this.scene3d.resetAtmosphereAndCamera();
 
       this.rushState = {
         active: true,
@@ -2863,6 +3092,9 @@
       if (!this.puzzleState || !this.rushState?.active) return;
       this.puzzleState.solved = true;
       this.rushState.score += 1;
+      if (this.rushState.score >= 10) {
+        this._unlockAchievement('puzzle_rush_10');
+      }
       this.sound.playPromotion();
       NativeBridge?.hapticMove();
       this.scene3d.setArrows(move, null);
@@ -2902,6 +3134,7 @@
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
+      this._clearVariantModes({ resetTournament: true });
       this.masterGameState = null;
       this.hud.setMasterPlaybackBar(false);
       this.hud.hideGameOverModal();
@@ -2992,6 +3225,7 @@
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
+      this._clearVariantModes({ resetTournament: true });
       this.hud.setAiThinking(false);
       this.puzzleState = null;
       this.hud.setPuzzleBanner(false);
@@ -3071,6 +3305,374 @@
       const csv = this.game.exportCSV();
       this.hud.downloadFile(`grandmaster-lab-v51-analysis-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8');
       this._showToast('Hamle Analiz CSV dosyası indirildi');
+    }
+
+    // =========================================================================
+    // v2.1.0 PRO MAX: ENDGAME TRAINER, SANDBOX, HEATMAP, BADGES, TOURNAMENT, BACKUP
+    // =========================================================================
+    _clearVariantModes({ keepChess960 = false, resetTournament = false } = {}) {
+      if (!keepChess960) {
+        this.isChess960 = false;
+        this.chess960Id = null;
+      }
+      this.activeEndgameDrill = null;
+      this.hud.setEndgameGoalBanner(false);
+      this.sandboxSnapshot = null;
+      this.sandboxAiOn = false;
+      this.hud.setSandboxBanner(false);
+      if (resetTournament) {
+        this.activeTournamentMatchId = null;
+      }
+    }
+
+    _unlockAchievement(id) {
+      if (!AchievementsSystem) return;
+      AchievementsSystem.unlock(id, (badge) => {
+        this.sound.playPromotion();
+        NativeBridge?.hapticCheck();
+        this._showToast(`🏅 Yeni Rozet: ${badge.icon} ${badge.title}!`, 3200);
+      });
+    }
+
+    _startEndgameDrill(drillId) {
+      if (!EndgameTrainer) return;
+      const drill = EndgameTrainer.getById(drillId);
+      if (!drill) return;
+      if (this.onlineMode) {
+        this.onlineMode = false;
+        this.onlineSpectator = false;
+        this.mp?.disconnect(true);
+        this.hud.updateOnlineStatusUI('idle', {});
+      }
+      this._clearAutosave();
+      this.hud.hideBlunderBanner();
+      this.hud.hideGameOverModal();
+      this._sessionId++;
+      this.engine.stop();
+      this._clearTransientTimers();
+      this.puzzleState = null;
+      this.masterGameState = null;
+      this.sandboxSnapshot = null;
+      this.hud.setSandboxBanner(false);
+      this.hud.setMasterPlaybackBar(false);
+      this.hud.setPuzzleBanner(false);
+
+      this.isImportedPgn = false;
+      this.aiBattle = false;
+      this.passPlay = false;
+      this.isChess960 = false;
+      this.chess960Id = null;
+      this._onlineMatchConfig = null;
+      this.activeEndgameDrill = drill;
+      this.scenario = 'endgame_drill';
+      this.scenarioLabel = `EĞİTİM • ${drill.title}`;
+      this.humanColor = drill.goalSide || 'w';
+      this.sidePreference = this.humanColor;
+      this.hud.setSideActive(this.sidePreference);
+
+      this.game.reset(drill.fen);
+      this.viewingPly = 0;
+      this.selectedSq = -1;
+      this.legalMovesForSelected = [];
+      this.latestBestMove = null;
+      this.latestMultiPvLines = [];
+      this._setTimeControl(5);
+      this.lastTickMs = performance.now();
+
+      const flip = this.humanColor === 'b';
+      this.scene3d.setFlipped(flip);
+      this.hud.setBoardFlipped(flip);
+      this.hud.updatePlayersForMode(false, skillToElo(this.skillLevel), this.humanColor);
+      this.hud.updateEngineStatus({
+        mode: this.engine.engineMode,
+        skill: this.skillLevel,
+        elo: skillToElo(this.skillLevel),
+        scenarioLabel: this.scenarioLabel
+      });
+      this.hud.setEndgameGoalBanner(true, `🎓 ${drill.title}: ${drill.goal}`);
+      this.scene3d.resetAtmosphereAndCamera();
+      this._syncAllToCurrentGame();
+      this._triggerEngineTurnOrAnalysis();
+      this._showToast(`🎓 ${drill.title} yüklendi`);
+    }
+
+    _enterSandbox() {
+      if (this.onlineMode || this.puzzleState) {
+        this._showToast('Online veya Bulmaca modunda Deneme Modu açılamaz');
+        return;
+      }
+      if (this.sandboxSnapshot) {
+        this._showToast('Zaten Deneme Modu içindesiniz');
+        return;
+      }
+      const baseEntry = this.game.history[this.viewingPly] || this.game.history[this.game.history.length - 1];
+      if (!baseEntry) return;
+
+      this._sessionId++;
+      this.engine.stop();
+      this._clearTransientTimers();
+      this.hud.setAiThinking(false);
+      this.hud.hideBlunderBanner();
+
+      const savedMasterTimer = this.masterGameState?.timer || null;
+      if (savedMasterTimer) {
+        clearInterval(savedMasterTimer);
+        this.masterGameState.playing = false;
+      }
+
+      this.sandboxSnapshot = {
+        game: this.game,
+        viewingPly: this.viewingPly,
+        isImportedPgn: this.isImportedPgn,
+        masterGameState: this.masterGameState,
+        scenario: this.scenario,
+        scenarioLabel: this.scenarioLabel,
+        humanColor: this.humanColor,
+        aiBattle: this.aiBattle,
+        passPlay: this.passPlay,
+        passPlayAutoRotate: this.passPlayAutoRotate,
+        isChess960: this.isChess960,
+        chess960Id: this.chess960Id,
+        activeEndgameDrill: this.activeEndgameDrill
+      };
+
+      this.masterGameState = null;
+      this.hud.setMasterPlaybackBar(false);
+      this.hud.setEndgameGoalBanner(false);
+      this.isImportedPgn = false;
+      this.aiBattle = false;
+      this.sandboxAiOn = false;
+      this.passPlay = true;
+      this.passPlayAutoRotate = false;
+      this.humanColor = baseEntry.state.turn || 'w';
+      this.scenarioLabel = '🧪 DENEME MODU (SANDBOX)';
+
+      this.game = new ChessRules.ChessGame(baseEntry.fen);
+      this.viewingPly = 0;
+      this.selectedSq = -1;
+      this.legalMovesForSelected = [];
+      this.latestBestMove = null;
+      this.latestMultiPvLines = [];
+      this.scene3d.resetAtmosphereAndCamera();
+      this.hud.setSandboxBanner(true, this.sandboxAiOn, `🧪 DENEME MODU (${baseEntry.san ? baseEntry.san + ' sonrası' : 'Seçili Konum'})`);
+      this._syncAllToCurrentGame();
+      this._triggerEngineTurnOrAnalysis();
+      this._showToast('🧪 Deneme Modu açıldı: Ana maça dokunmadan hamle deneyebilirsiniz!');
+    }
+
+    _toggleSandboxAi() {
+      if (!this.sandboxSnapshot) return;
+      this.sandboxAiOn = !this.sandboxAiOn;
+      this.passPlay = !this.sandboxAiOn;
+      if (this.sandboxAiOn) {
+        this.humanColor = this.game.getTurn();
+        this._triggerEngineTurnOrAnalysis();
+        this._showToast('🤖 Deneme Modunda Stockfish yanıtlayacak');
+      } else {
+        this.engine.stop();
+        clearTimeout(this._aiMoveTimer);
+        this._aiMoveTimer = null;
+        this.hud.setAiThinking(false);
+        this._triggerEngineTurnOrAnalysis();
+        this._showToast('Deneme Modu: Her iki tarafı serbest oynayın');
+      }
+      this.hud.setSandboxBanner(true, this.sandboxAiOn);
+    }
+
+    _sandboxUndo() {
+      if (!this.sandboxSnapshot) return;
+      this._undoMove();
+    }
+
+    _exitSandbox() {
+      const snap = this.sandboxSnapshot;
+      if (!snap) return;
+      this.sandboxSnapshot = null;
+      this.sandboxAiOn = false;
+      this._sessionId++;
+      this.engine.stop();
+      this._clearTransientTimers();
+      this.hud.setAiThinking(false);
+      this.hud.setSandboxBanner(false);
+
+      this.game = snap.game;
+      this.viewingPly = snap.viewingPly;
+      this.isImportedPgn = snap.isImportedPgn;
+      this.masterGameState = snap.masterGameState;
+      this.scenario = snap.scenario;
+      this.scenarioLabel = snap.scenarioLabel;
+      this.humanColor = snap.humanColor;
+      this.aiBattle = snap.aiBattle;
+      this.passPlay = snap.passPlay;
+      this.passPlayAutoRotate = snap.passPlayAutoRotate;
+      this.isChess960 = snap.isChess960;
+      this.chess960Id = snap.chess960Id;
+      this.activeEndgameDrill = snap.activeEndgameDrill;
+
+      if (this.masterGameState) {
+        this.hud.setMasterPlaybackBar(true, this.masterGameState.meta.title, false, `${this.viewingPly}/${this.game.getPlyCount()}`);
+      }
+      if (this.activeEndgameDrill) {
+        this.hud.setEndgameGoalBanner(true, `🎓 ${this.activeEndgameDrill.title}: ${this.activeEndgameDrill.goal}`);
+      }
+      this.scene3d.resetAtmosphereAndCamera();
+      this._syncAllToCurrentGame();
+      if (this.isImportedPgn) {
+        this._analyzeCurrentViewedPosition();
+      } else if (!this.game.result) {
+        this._triggerEngineTurnOrAnalysis();
+      }
+      this._showToast('↩ Ana maça geri dönüldü');
+    }
+
+    _activatePieceHeatmap(mode = 'all') {
+      this.pieceHeatmapFilter = mode || 'all';
+      this.heatmapOn = true;
+      this.hud.updateHeatmapToggle(true);
+      this.hud.setPieceHeatmapPill(true, this.pieceHeatmapFilter);
+      this._refreshHeatmap();
+      this._showToast(mode === 'control' ? '❖ Kare Kontrol Isı Haritası aktif' : '🔥 Maç Taş Isı Haritası aktif');
+    }
+
+    _openTournamentModal() {
+      if (!MiniTournament) return;
+      let league = MiniTournament.loadLeague();
+      if (!league) {
+        league = MiniTournament.createLeague([this.playerName || '1. Oyuncu', '2. Oyuncu', '3. Oyuncu', '4. Oyuncu']);
+      }
+      this.hud.showTournamentModal(league, MiniTournament.computeStandings(league));
+    }
+
+    _createTournament(names) {
+      if (!MiniTournament) return;
+      const league = MiniTournament.createLeague(names);
+      this.hud.showTournamentModal(league, MiniTournament.computeStandings(league));
+      this._showToast('🏆 4 Kişilik Round-Robin Turnuva fikstürü oluşturuldu!');
+    }
+
+    _playTournamentMatch(matchId) {
+      if (!MiniTournament) return;
+      const league = MiniTournament.loadLeague();
+      const match = league?.matches?.find((m) => m.id === matchId);
+      if (!match) return;
+      const wName = `${league.players[match.wIdx] || 'Beyaz'} (Beyaz)`;
+      const bName = `${league.players[match.bIdx] || 'Siyah'} (Siyah)`;
+      this.activeTournamentMatchId = matchId;
+      this._startScenario('pass_play', {
+        keepTournamentMatch: true,
+        whiteName: wName,
+        blackName: bName,
+        passPlayLabel: `MİNİ TURNUVA • TUR ${match.round}`,
+        disablePassRotate: false,
+        silentToast: true
+      });
+      this._showToast(`🏆 Tur ${match.round}: ${league.players[match.wIdx]} vs ${league.players[match.bIdx]} başladı!`);
+    }
+
+    _setTournamentMatchResult(matchId, resStr) {
+      if (!MiniTournament) return;
+      const league = MiniTournament.recordMatchResult(matchId, resStr);
+      if (league) {
+        this.hud.showTournamentModal(league, MiniTournament.computeStandings(league));
+      }
+    }
+
+    _recordCurrentMatchToTournament() {
+      if (!MiniTournament || !this.activeTournamentMatchId || !this._lastGameResult) return;
+      const r = this._lastGameResult;
+      const resStr = r.winner === 'w' ? '1-0' : r.winner === 'b' ? '0-1' : '1/2-1/2';
+      const matchId = this.activeTournamentMatchId;
+      this.activeTournamentMatchId = null;
+      const league = MiniTournament.recordMatchResult(matchId, resStr);
+      if (league) {
+        this.hud.showTournamentModal(league, MiniTournament.computeStandings(league));
+        this._showToast(`🏆 Sonuç (${resStr}) turnuva tablosuna işlendi!`);
+      }
+    }
+
+    _exportBackupJson() {
+      try {
+        const payload = {
+          app: 'GrandmasterChessLab',
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          playerName: localStorage.getItem(PLAYER_NAME_KEY) || this.playerName || 'OYUNCU',
+          career: this._loadCareerMatches(),
+          mistakes: this._loadMistakes(),
+          puzzleStats: this._loadPuzzleStats(),
+          rushBest: this._loadRushBest(),
+          achievements: AchievementsSystem ? AchievementsSystem.exportRaw() : {},
+          tournament: MiniTournament ? MiniTournament.loadLeague() : null,
+          settings: {
+            theme: localStorage.getItem(THEME_KEY) || 'walnut',
+            pieceStyle: localStorage.getItem(PIECE_STYLE_KEY) || 'staunton',
+            cinematicMate: localStorage.getItem(CINEMATIC_KEY) || 'true',
+            voiceEnabled: localStorage.getItem('gm_chess_lab_voice_enabled') || 'true',
+            voiceUri: localStorage.getItem('gm_chess_lab_voice_uri') || 'auto'
+          }
+        };
+        const dateTag = new Date().toISOString().slice(0, 10);
+        this.hud.downloadFile(
+          `grandmaster-chess-backup-${dateTag}.json`,
+          JSON.stringify(payload, null, 2),
+          'application/json;charset=utf-8'
+        );
+        this._showToast('💾 Tüm veriler JSON olarak indirildi!');
+      } catch (err) {
+        this._showToast('Yedek oluşturulamadı');
+      }
+    }
+
+    async _importBackupJsonFile(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || data.app !== 'GrandmasterChessLab' || typeof data !== 'object') {
+          this._showToast('❌ Geçersiz yedek dosyası');
+          return;
+        }
+        if (typeof data.playerName === 'string' && data.playerName.trim()) {
+          this._savePlayerName(data.playerName);
+        }
+        if (Array.isArray(data.career)) {
+          localStorage.setItem(CAREER_KEY, JSON.stringify(data.career.slice(0, 50)));
+        }
+        if (Array.isArray(data.mistakes)) {
+          localStorage.setItem(MISTAKES_KEY, JSON.stringify(data.mistakes.slice(0, 50)));
+        }
+        if (data.puzzleStats && typeof data.puzzleStats === 'object') {
+          localStorage.setItem(PUZZLE_STATS_KEY, JSON.stringify(data.puzzleStats));
+          this.puzzleStats = this._loadPuzzleStats();
+        }
+        if (typeof data.rushBest === 'number') {
+          this._saveRushBest(data.rushBest);
+        }
+        if (data.achievements && AchievementsSystem) {
+          AchievementsSystem.importRaw(data.achievements);
+        }
+        if (data.tournament && MiniTournament) {
+          MiniTournament.saveLeague(data.tournament);
+        }
+        if (data.settings && typeof data.settings === 'object') {
+          if (data.settings.theme) this._selectTheme(data.settings.theme);
+          if (data.settings.pieceStyle) this._selectPieceStyle(data.settings.pieceStyle);
+          if (typeof data.settings.cinematicMate === 'string') {
+            localStorage.setItem(CINEMATIC_KEY, data.settings.cinematicMate);
+            this.cinematicMate = data.settings.cinematicMate !== 'false';
+            this.hud.setCinematicMateToggle(this.cinematicMate);
+          }
+          if (this.voice && typeof data.settings.voiceEnabled === 'string') {
+            this.voice.setEnabled(data.settings.voiceEnabled !== 'false');
+            this.hud.setVoiceToggle(this.voice.enabled);
+          }
+          if (this.voice && typeof data.settings.voiceUri === 'string') {
+            this.voice.setPreferredVoice(data.settings.voiceUri);
+          }
+        }
+        this._showToast('✅ Yedek başarıyla içe aktarıldı!');
+      } catch (_) {
+        this._showToast('❌ Yedek JSON dosyası okunamadı');
+      }
     }
   }
 

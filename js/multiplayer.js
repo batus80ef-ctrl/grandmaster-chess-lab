@@ -67,7 +67,7 @@
       });
     }
 
-    hostRoom({ playerName = 'OYUNCU', baseMinutes = 10 } = {}) {
+    hostRoom({ playerName = 'OYUNCU', baseMinutes = 10, chess960 = false, startFen = null, chess960Id = null } = {}) {
       if (typeof global.Peer !== 'function') {
         this._emitStatus('error', 'PeerJS modülü yüklenemedi.');
         return;
@@ -79,6 +79,7 @@
       this.myColor = 'w';
       this.myName = playerName || 'OYUNCU';
       this.baseMinutes = baseMinutes || 10;
+      this.hostMeta = { chess960: !!chess960, startFen: startFen || null, chess960Id: chess960Id || null };
       this._hostAttempts = 0;
       this._tryOpenHostPeer();
     }
@@ -208,7 +209,10 @@
           role: this.role,
           spectator: this.isSpectator,
           color: this.myColor,
-          baseMinutes: this.baseMinutes
+          baseMinutes: this.baseMinutes,
+          chess960: !!(this.hostMeta && this.hostMeta.chess960),
+          startFen: (this.hostMeta && this.hostMeta.startFen) || null,
+          chess960Id: (this.hostMeta && this.hostMeta.chess960Id) || null
         });
       });
 

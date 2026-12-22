@@ -266,6 +266,27 @@
       this.elMobSheetNps = document.getElementById('mob-sheet-nps');
       this.elMobSheetMultiPv = document.getElementById('mob-sheet-multipv');
       this.elExitConfirmModal = document.getElementById('exit-confirm-modal');
+
+      // v2.1.0 Pro Max Elements (Handicap, Endgames, Sandbox, Pawn Structure, Badges, Tournament, Backup)
+      this.handicapBtns = document.querySelectorAll('.handicap-btn');
+      this.elBtnHandicapTarget = document.getElementById('btn-handicap-target');
+      this.elPawnStructBtn = document.getElementById('btn-pawn-structure-toggle');
+      this.elPieceHeatmapPill = document.getElementById('piece-heatmap-pill');
+      this.elHeatmapFilterSelect = document.getElementById('heatmap-filter-select');
+      this.elSandboxBanner = document.getElementById('sandbox-banner');
+      this.elSandboxBannerText = document.getElementById('sandbox-banner-text');
+      this.elBtnSandboxAi = document.getElementById('btn-sandbox-ai');
+      this.elEndgameGoalBanner = document.getElementById('endgame-goal-banner');
+      this.elEndgameGoalText = document.getElementById('endgame-goal-text');
+      this.elEndgamesModal = document.getElementById('endgames-modal');
+      this.elEndgamesList = document.getElementById('endgames-list');
+      this.elTournamentModal = document.getElementById('tournament-modal');
+      this.elTournStandingsBody = document.getElementById('tournament-standings-body');
+      this.elTournFixturesList = document.getElementById('tournament-fixtures-list');
+      this.elGoRecordTournamentBtn = document.getElementById('go-record-tournament');
+      this.elCareerBadgesCount = document.getElementById('career-badges-count');
+      this.elCareerBadgesGrid = document.getElementById('career-badges-grid');
+      this.elBackupFileInput = document.getElementById('backup-file-input');
     }
 
     _bindEvents() {
@@ -370,6 +391,86 @@
         this.cb.onStartPuzzleRush?.();
       });
       document.getElementById('go-share-card')?.addEventListener('click', () => this.cb.onShareMatchCard?.());
+
+      // v2.1.0 Pro Max Listeners
+      this.handicapBtns?.forEach((btn) => {
+        btn.addEventListener('click', () => this.cb.onSelectHandicap?.(btn.dataset.handicap || 'none'));
+      });
+      this.elBtnHandicapTarget?.addEventListener('click', () => this.cb.onToggleHandicapTarget?.());
+      this.elPawnStructBtn?.addEventListener('click', () => this.cb.onTogglePawnStructure?.());
+      document.getElementById('btn-open-endgames')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.cb.onOpenEndgamesModal?.();
+      });
+      document.getElementById('menu-open-endgames')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onOpenEndgamesModal?.();
+      });
+      document.getElementById('btn-close-endgames')?.addEventListener('click', () => this.hideEndgamesModal());
+      document.getElementById('btn-endgame-list')?.addEventListener('click', () => this.cb.onOpenEndgamesModal?.());
+      document.getElementById('btn-endgame-exit')?.addEventListener('click', () => this.cb.onScenarioSelect?.('classic'));
+
+      document.getElementById('btn-enter-sandbox')?.addEventListener('click', () => this.cb.onEnterSandbox?.());
+      document.getElementById('btn-master-sandbox')?.addEventListener('click', () => this.cb.onEnterSandbox?.());
+      document.getElementById('go-sandbox-mode')?.addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onEnterSandbox?.();
+      });
+      this.elBtnSandboxAi?.addEventListener('click', () => this.cb.onToggleSandboxAi?.());
+      document.getElementById('btn-sandbox-undo')?.addEventListener('click', () => this.cb.onSandboxUndo?.());
+      document.getElementById('btn-sandbox-exit')?.addEventListener('click', () => this.cb.onExitSandbox?.());
+
+      document.getElementById('go-piece-heatmap')?.addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onOpenPieceHeatmap?.('all');
+      });
+      this.elHeatmapFilterSelect?.addEventListener('change', (e) => {
+        this.cb.onChangeHeatmapFilter?.(e.target.value);
+      });
+      document.getElementById('btn-close-heatmap-pill')?.addEventListener('click', () => {
+        this.cb.onCloseHeatmapPill?.();
+      });
+
+      document.getElementById('menu-chess960')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onScenarioSelect?.('chess960');
+      });
+      document.getElementById('btn-open-tournament')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.cb.onOpenTournamentModal?.();
+      });
+      document.getElementById('menu-open-tournament')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onOpenTournamentModal?.();
+      });
+      document.getElementById('btn-close-tournament')?.addEventListener('click', () => this.hideTournamentModal());
+      document.getElementById('btn-tourn-create')?.addEventListener('click', () => {
+        const names = [1, 2, 3, 4].map((idx) => {
+          const el = document.getElementById(`tourn-p${idx}`);
+          return el ? el.value : '';
+        });
+        this.cb.onCreateTournament?.(names);
+      });
+      this.elGoRecordTournamentBtn?.addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onRecordTournamentMatch?.();
+      });
+
+      document.getElementById('btn-backup-export')?.addEventListener('click', () => this.cb.onExportBackup?.());
+      document.getElementById('menu-backup-export')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onExportBackup?.();
+      });
+      document.getElementById('btn-backup-import')?.addEventListener('click', () => {
+        if (this.elBackupFileInput) {
+          this.elBackupFileInput.value = '';
+          this.elBackupFileInput.click();
+        }
+      });
+      this.elBackupFileInput?.addEventListener('change', (e) => {
+        const file = e.target?.files?.[0];
+        if (file) this.cb.onImportBackupFile?.(file);
+      });
       this.elBlunderUndoBtn?.addEventListener('click', () => {
         this.hideBlunderBanner();
         this.cb.onBlunderUndo?.();
@@ -631,10 +732,6 @@
       });
       document.getElementById('menu-flip-board').addEventListener('click', () => this.cb.onFlipBoard?.());
       document.getElementById('menu-toggle-arrow').addEventListener('click', () => this.cb.onToggleBestArrow?.());
-      document.getElementById('menu-next-endgame').addEventListener('click', () => {
-        this.toggleMenuModal(false);
-        this.cb.onNextEndgame?.();
-      });
 
       // Game over buttons
       document.getElementById('go-new-game').addEventListener('click', () => {
@@ -1314,6 +1411,165 @@
       }
     }
 
+    updatePawnStructureToggle(enabled) {
+      if (this.elPawnStructBtn) {
+        this.elPawnStructBtn.classList.toggle('is-on', !!enabled);
+        this.elPawnStructBtn.setAttribute('aria-pressed', String(!!enabled));
+      }
+    }
+
+    setHandicapState(handicapKey = 'none', target = 'ai') {
+      this.handicapBtns?.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.handicap === handicapKey);
+      });
+      if (this.elBtnHandicapTarget) {
+        this.elBtnHandicapTarget.dataset.target = target;
+        this.elBtnHandicapTarget.textContent = target === 'human' ? 'Oyuncuya Eksik' : 'Rakibe Eksik';
+      }
+    }
+
+    setSandboxBanner(active, aiEnabled = false, infoText = '') {
+      if (!this.elSandboxBanner) return;
+      this.elSandboxBanner.classList.toggle('hidden', !active);
+      if (infoText && this.elSandboxBannerText) {
+        this.elSandboxBannerText.textContent = infoText;
+      }
+      if (this.elBtnSandboxAi) {
+        this.elBtnSandboxAi.textContent = aiEnabled ? '🤖 SF Açık' : '🤖 SF Kapalı';
+        this.elBtnSandboxAi.classList.toggle('active', !!aiEnabled);
+      }
+    }
+
+    setEndgameGoalBanner(active, text = '') {
+      if (!this.elEndgameGoalBanner) return;
+      this.elEndgameGoalBanner.classList.toggle('hidden', !active);
+      if (text && this.elEndgameGoalText) {
+        this.elEndgameGoalText.textContent = text;
+      }
+    }
+
+    setPieceHeatmapPill(visible, mode = 'all') {
+      if (!this.elPieceHeatmapPill) return;
+      this.elPieceHeatmapPill.classList.toggle('hidden', !visible);
+      if (this.elHeatmapFilterSelect && mode) {
+        this.elHeatmapFilterSelect.value = mode;
+      }
+    }
+
+    showEndgamesModal(drills = []) {
+      if (!this.elEndgamesModal || !this.elEndgamesList) return;
+      this.elEndgamesList.innerHTML = '';
+      for (const d of drills) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'puzzle-list-item';
+
+        const top = document.createElement('div');
+        top.className = 'puzzle-item-top';
+        const title = document.createElement('span');
+        title.textContent = `🎓 ${d.title}`;
+        const pill = document.createElement('span');
+        const diffCls = d.difficulty === 'Kolay' ? 'diff-kolay' : d.difficulty === 'Orta' ? 'diff-orta' : 'diff-zor';
+        pill.className = `diff-pill ${diffCls}`;
+        pill.textContent = `${d.category} • ${d.difficulty}`;
+        top.append(title, pill);
+
+        const goal = document.createElement('div');
+        goal.className = 'master-card-summary';
+        goal.textContent = d.goal;
+
+        card.append(top, goal);
+        card.addEventListener('click', () => {
+          this.hideEndgamesModal();
+          this.cb.onSelectEndgameDrill?.(d.id);
+        });
+        this.elEndgamesList.appendChild(card);
+      }
+      this.elEndgamesModal.classList.remove('hidden');
+    }
+
+    hideEndgamesModal() {
+      this.elEndgamesModal?.classList.add('hidden');
+    }
+
+    showTournamentModal(league, standings = []) {
+      if (!this.elTournamentModal) return;
+      const players = league?.players || [this._playerName || '1. Oyuncu', '2. Oyuncu', '3. Oyuncu', '4. Oyuncu'];
+      for (let i = 0; i < 4; i++) {
+        const inp = document.getElementById(`tourn-p${i + 1}`);
+        if (inp) inp.value = players[i] || `${i + 1}. Oyuncu`;
+      }
+
+      if (this.elTournStandingsBody) {
+        this.elTournStandingsBody.innerHTML = '';
+        standings.forEach((row, idx) => {
+          const tr = document.createElement('tr');
+          const cRank = document.createElement('td'); cRank.textContent = String(idx + 1);
+          const cName = document.createElement('td'); cName.textContent = row.name;
+          const cP = document.createElement('td'); cP.textContent = String(row.played);
+          const cW = document.createElement('td'); cW.textContent = String(row.wins);
+          const cD = document.createElement('td'); cD.textContent = String(row.draws);
+          const cL = document.createElement('td'); cL.textContent = String(row.losses);
+          const cPts = document.createElement('td'); cPts.textContent = row.points % 1 === 0 ? String(row.points) : row.points.toFixed(1);
+          tr.append(cRank, cName, cP, cW, cD, cL, cPts);
+          this.elTournStandingsBody.appendChild(tr);
+        });
+      }
+
+      if (this.elTournFixturesList) {
+        this.elTournFixturesList.innerHTML = '';
+        for (const m of league?.matches || []) {
+          const row = document.createElement('div');
+          row.className = 'tourn-fixture-row';
+          const names = document.createElement('div');
+          names.className = 'tourn-fixture-names';
+          const wName = players[m.wIdx] || 'Beyaz';
+          const bName = players[m.bIdx] || 'Siyah';
+          names.textContent = `Tur ${m.round}: ${wName} (♔) vs ${bName} (♚)`;
+
+          const act = document.createElement('div');
+          act.className = 'tourn-fixture-actions';
+          if (m.result) {
+            const resPill = document.createElement('span');
+            resPill.className = 'tourn-res-pill';
+            resPill.textContent = m.result === '1/2-1/2' ? '½-½' : m.result;
+            const resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'mini-btn';
+            resetBtn.textContent = '↺';
+            resetBtn.title = 'Sonucu sıfırla';
+            resetBtn.addEventListener('click', () => this.cb.onTournamentSetResult?.(m.id, null));
+            act.append(resPill, resetBtn);
+          } else {
+            const playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = 'mini-btn cyan';
+            playBtn.textContent = '▶ Oyna';
+            playBtn.addEventListener('click', () => {
+              this.hideTournamentModal();
+              this.cb.onTournamentPlayMatch?.(m.id);
+            });
+            act.appendChild(playBtn);
+            for (const [lbl, val] of [['1-0', '1-0'], ['½', '1/2-1/2'], ['0-1', '0-1']]) {
+              const rb = document.createElement('button');
+              rb.type = 'button';
+              rb.className = 'mini-btn';
+              rb.textContent = lbl;
+              rb.addEventListener('click', () => this.cb.onTournamentSetResult?.(m.id, val));
+              act.appendChild(rb);
+            }
+          }
+          row.append(names, act);
+          this.elTournFixturesList.appendChild(row);
+        }
+      }
+      this.elTournamentModal.classList.remove('hidden');
+    }
+
+    hideTournamentModal() {
+      this.elTournamentModal?.classList.add('hidden');
+    }
+
     hideUpdateBanner() {
       this.elUpdateBanner?.classList.add('hidden');
     }
@@ -1597,6 +1853,32 @@
       this.elCareerAvgAcc.textContent = `${stats.avgAccuracy.toFixed(1)}%`;
       this.elCareerWdl.textContent = `${stats.wins} Galibiyet • ${stats.draws} Beraberlik • ${stats.losses} Mağlubiyet`;
 
+      if (this.elCareerBadgesGrid) {
+        const badges = stats.badges || [];
+        const unlockedCount = badges.filter((b) => b.unlocked).length;
+        if (this.elCareerBadgesCount) {
+          this.elCareerBadgesCount.textContent = `${unlockedCount}/${badges.length}`;
+        }
+        this.elCareerBadgesGrid.innerHTML = '';
+        for (const b of badges) {
+          const tile = document.createElement('div');
+          tile.className = `badge-tile${b.unlocked ? ' unlocked' : ''}`;
+          const ico = document.createElement('span');
+          ico.className = 'badge-tile-ico';
+          ico.textContent = b.icon;
+          const info = document.createElement('div');
+          const t = document.createElement('div');
+          t.className = 'badge-tile-title';
+          t.textContent = b.title;
+          const d = document.createElement('div');
+          d.className = 'badge-tile-desc';
+          d.textContent = b.desc;
+          info.append(t, d);
+          tile.append(ico, info);
+          this.elCareerBadgesGrid.appendChild(tile);
+        }
+      }
+
       this.elCareerList.innerHTML = '';
       if (stats.matches.length === 0) {
         const empty = document.createElement('div');
@@ -1865,6 +2147,8 @@
       }
       const order = [
         this.elExitConfirmModal,
+        this.elTournamentModal,
+        this.elEndgamesModal,
         this.elBoardEditorModal,
         this.elMistakesModal,
         this.elOnlineModal,
@@ -2014,6 +2298,9 @@
       }
       if (this.elGoRematchBtn) {
         this.elGoRematchBtn.classList.toggle('hidden', !opts.isOnline);
+      }
+      if (this.elGoRecordTournamentBtn) {
+        this.elGoRecordTournamentBtn.classList.toggle('hidden', !opts.isTournamentMatch);
       }
       this._renderGameOverEvalChart(history);
       this.elGameOverModal.classList.remove('hidden');

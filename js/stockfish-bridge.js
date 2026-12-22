@@ -214,7 +214,7 @@
         this._pendingSearch = opts;
         return 0;
       }
-      const { fen, forMove = false, skillLevel = null, movetime = 1100, multiPv = 3, onInfo, onBestMove } = opts;
+      const { fen, forMove = false, skillLevel = null, movetime = 1100, multiPv = 3, chess960 = false, onInfo, onBestMove } = opts;
       const mobile = isMobileDevice();
       const usedSkill = forMove ? (skillLevel !== null ? skillLevel : this.currentSkill) : 20;
 
@@ -271,6 +271,7 @@
           onBestMove
         };
 
+        this._send(`setoption name UCI_Chess960 value ${chess960 ? 'true' : 'false'}`);
         this._send(`setoption name MultiPV value ${activeMultiPv}`);
         this._send(`setoption name Skill Level value ${usedSkill}`);
         this._send(`position fen ${fen}`);

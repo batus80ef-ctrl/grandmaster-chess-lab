@@ -62,11 +62,57 @@
     return (r << 3) | c;
   }
 
+  function resolveCastlingRooks(board, castlingStr) {
+    const rooks = { wK: -1, wQ: -1, bK: -1, bQ: -1 };
+    const wKing = findKing(board, 'w');
+    const bKing = findKing(board, 'b');
+    const wKc = wKing >= 0 ? (wKing & 7) : 4;
+    const bKc = bKing >= 0 ? (bKing & 7) : 4;
+
+    if (castlingStr && castlingStr !== '-') {
+      for (let i = 0; i < castlingStr.length; i++) {
+        const ch = castlingStr[i];
+        if (ch === 'K') {
+          for (let c = 7; c > wKc; c--) {
+            if (board[(7 << 3) | c] === 'R') { rooks.wK = (7 << 3) | c; break; }
+          }
+        } else if (ch === 'Q') {
+          for (let c = 0; c < wKc; c++) {
+            if (board[(7 << 3) | c] === 'R') { rooks.wQ = (7 << 3) | c; break; }
+          }
+        } else if (ch === 'k') {
+          for (let c = 7; c > bKc; c--) {
+            if (board[c] === 'r') { rooks.bK = c; break; }
+          }
+        } else if (ch === 'q') {
+          for (let c = 0; c < bKc; c++) {
+            if (board[c] === 'r') { rooks.bQ = c; break; }
+          }
+        } else if (ch >= 'A' && ch <= 'H') {
+          const col = ch.charCodeAt(0) - 65;
+          const sq = (7 << 3) | col;
+          if (board[sq] === 'R') {
+            if (col > wKc) rooks.wK = sq;
+            else if (col < wKc) rooks.wQ = sq;
+          }
+        } else if (ch >= 'a' && ch <= 'h') {
+          const col = ch.charCodeAt(0) - 97;
+          if (board[col] === 'r') {
+            if (col > bKc) rooks.bK = col;
+            else if (col < bKc) rooks.bQ = col;
+          }
+        }
+      }
+    }
+    return rooks;
+  }
+
   function cloneState(st) {
     return {
       board: st.board.slice(),
       turn: st.turn,
       castling: { ...st.castling },
+      castlingRooks: st.castlingRooks ? { ...st.castlingRooks } : resolveCastlingRooks(st.board, ''),
       ep: st.ep,
       halfmove: st.halfmove,
       fullmove: st.fullmove
@@ -92,16 +138,70 @@
     }
     const turn = parts[1] === 'b' ? 'b' : 'w';
     const castlingStr = parts[2] || '-';
+    const castlingRooks = resolveCastlingRooks(board, castlingStr);
     const castling = {
-      wK: castlingStr.includes('K'),
-      wQ: castlingStr.includes('Q'),
-      bK: castlingStr.includes('k'),
-      bQ: castlingStr.includes('q')
+      wK: castlingRooks.wK >= 0,
+      wQ: castlingRooks.wQ >= 0,
+      bK: castlingRooks.bK >= 0,
+      bQ: castlingRooks.bQ >= 0
     };
     const ep = parts[3] && parts[3] !== '-' ? algToSq(parts[3]) : -1;
     const halfmove = parseInt(parts[4] || '0', 10) || 0;
     const fullmove = parseInt(parts[5] || '1', 10) || 1;
-    return { board, turn, castling, ep, halfmove, fullmove };
+    return { board, turn, castling, castlingRooks, ep, halfmove, fullmove };
+  }
+
+  function serializeCastling(st) {
+    const c = st.castling || {};
+    const b = st.board;
+    const rooks = st.castlingRooks || resolveCastlingRooks(b, 'KQkq');
+    const hasRight = c.wK || c.wQ || c.bK || c.bQ;
+    if (!hasRight) return '-';
+
+    let needShredder = false;
+    if (c.wK) {
+      if (rooks.wK !== 63) needShredder = true;
+      else {
+        for (let col = 0; col < 7; col++) {
+          // Standard 'K' already picks outermost rook on rank 1 if 63 is 'R'; only need Shredder if another rook is outside
+        }
+      }
+    }
+    if ((c.wK && rooks.wK >= 0 && rooks.wK !== 63) || (c.wQ && rooks.wQ >= 0 && rooks.wQ !== 56) ||
+        (c.bK && rooks.bK >= 0 && rooks.bK !== 7) || (c.bQ && rooks.bQ >= 0 && rooks.bQ !== 0)) {
+      needShredder = true;
+    }
+    if (!needShredder) {
+      const checkOuter = (rookSq, sideDir, rChar, kSq) => {
+        if (rookSq < 0 || kSq < 0) return false;
+        const r = rookSq >> 3;
+        const col = rookSq & 7;
+        for (let cc = col + sideDir; cc >= 0 && cc < 8; cc += sideDir) {
+          if (b[(r << 3) | cc] === rChar) return true;
+        }
+        return false;
+      };
+      const wK = findKing(b, 'w');
+      const bK = findKing(b, 'b');
+      if (c.wK && checkOuter(rooks.wK, 1, 'R', wK)) needShredder = true;
+      if (c.wQ && checkOuter(rooks.wQ, -1, 'R', wK)) needShredder = true;
+      if (c.bK && checkOuter(rooks.bK, 1, 'r', bK)) needShredder = true;
+      if (c.bQ && checkOuter(rooks.bQ, -1, 'r', bK)) needShredder = true;
+    }
+
+    let cast = '';
+    if (needShredder) {
+      if (c.wK && rooks.wK >= 0) cast += FILES[rooks.wK & 7].toUpperCase();
+      if (c.wQ && rooks.wQ >= 0) cast += FILES[rooks.wQ & 7].toUpperCase();
+      if (c.bK && rooks.bK >= 0) cast += FILES[rooks.bK & 7];
+      if (c.bQ && rooks.bQ >= 0) cast += FILES[rooks.bQ & 7];
+    } else {
+      if (c.wK) cast += 'K';
+      if (c.wQ) cast += 'Q';
+      if (c.bK) cast += 'k';
+      if (c.bQ) cast += 'q';
+    }
+    return cast || '-';
   }
 
   function stateToFEN(st) {
@@ -123,12 +223,7 @@
       if (empty > 0) fen += empty;
       if (r < 7) fen += '/';
     }
-    let cast = '';
-    if (st.castling.wK) cast += 'K';
-    if (st.castling.wQ) cast += 'Q';
-    if (st.castling.bK) cast += 'k';
-    if (st.castling.bQ) cast += 'q';
-    if (!cast) cast = '-';
+    const cast = serializeCastling(st);
     const epStr = st.ep >= 0 ? sqToAlg(st.ep) : '-';
     return `${fen} ${st.turn} ${cast} ${epStr} ${st.halfmove} ${st.fullmove}`;
   }
@@ -399,28 +494,46 @@
             }
           }
         }
-        // Castling
-        if (turn === 'w' && sq === 60) {
-          if (st.castling.wK && !board[61] && !board[62] && board[63] === 'R') {
-            if (!isSquareAttacked(board, 60, 'b') && !isSquareAttacked(board, 61, 'b') && !isSquareAttacked(board, 62, 'b')) {
-              moves.push({ from: 60, to: 62, piece: p, promotion: null, capture: null, castling: 'K' });
+        // Castling (Standard & Chess960 / X-FEN compliant)
+        const canCastle = (rookSq, kTarget, rTarget, rookChar, attacker) => {
+          if (rookSq < 0 || board[rookSq] !== rookChar) return false;
+          const kRank = turn === 'w' ? 7 : 0;
+          if ((sq >> 3) !== kRank || (rookSq >> 3) !== kRank) return false;
+          const lo = Math.min(sq, kTarget, rookSq, rTarget);
+          const hi = Math.max(sq, kTarget, rookSq, rTarget);
+          for (let s = lo; s <= hi; s++) {
+            const onKingPath = (s >= Math.min(sq, kTarget) && s <= Math.max(sq, kTarget));
+            const onRookPath = (s >= Math.min(rookSq, rTarget) && s <= Math.max(rookSq, rTarget));
+            if (onKingPath || onRookPath) {
+              if (board[s] && s !== sq && s !== rookSq) return false;
             }
           }
-          if (st.castling.wQ && !board[59] && !board[58] && !board[57] && board[56] === 'R') {
-            if (!isSquareAttacked(board, 60, 'b') && !isSquareAttacked(board, 59, 'b') && !isSquareAttacked(board, 58, 'b')) {
-              moves.push({ from: 60, to: 58, piece: p, promotion: null, capture: null, castling: 'Q' });
-            }
+          const kLo = Math.min(sq, kTarget);
+          const kHi = Math.max(sq, kTarget);
+          for (let s = kLo; s <= kHi; s++) {
+            if (isSquareAttacked(board, s, attacker)) return false;
           }
-        } else if (turn === 'b' && sq === 4) {
-          if (st.castling.bK && !board[5] && !board[6] && board[7] === 'r') {
-            if (!isSquareAttacked(board, 4, 'w') && !isSquareAttacked(board, 5, 'w') && !isSquareAttacked(board, 6, 'w')) {
-              moves.push({ from: 4, to: 6, piece: p, promotion: null, capture: null, castling: 'k' });
-            }
+          return true;
+        };
+
+        const rooks = st.castlingRooks || resolveCastlingRooks(board, 'KQkq');
+        if (turn === 'w' && (sq >> 3) === 7) {
+          const rK = rooks.wK >= 0 ? rooks.wK : 63;
+          const rQ = rooks.wQ >= 0 ? rooks.wQ : 56;
+          if (st.castling.wK && canCastle(rK, 62, 61, 'R', 'b')) {
+            moves.push({ from: sq, to: 62, piece: p, promotion: null, capture: null, castling: 'K', rookFrom: rK, rookTo: 61 });
           }
-          if (st.castling.bQ && !board[3] && !board[2] && !board[1] && board[0] === 'r') {
-            if (!isSquareAttacked(board, 4, 'w') && !isSquareAttacked(board, 3, 'w') && !isSquareAttacked(board, 2, 'w')) {
-              moves.push({ from: 4, to: 2, piece: p, promotion: null, capture: null, castling: 'q' });
-            }
+          if (st.castling.wQ && canCastle(rQ, 58, 59, 'R', 'b')) {
+            moves.push({ from: sq, to: 58, piece: p, promotion: null, capture: null, castling: 'Q', rookFrom: rQ, rookTo: 59 });
+          }
+        } else if (turn === 'b' && (sq >> 3) === 0) {
+          const rK = rooks.bK >= 0 ? rooks.bK : 7;
+          const rQ = rooks.bQ >= 0 ? rooks.bQ : 0;
+          if (st.castling.bK && canCastle(rK, 6, 5, 'r', 'w')) {
+            moves.push({ from: sq, to: 6, piece: p, promotion: null, capture: null, castling: 'k', rookFrom: rK, rookTo: 5 });
+          }
+          if (st.castling.bQ && canCastle(rQ, 2, 3, 'r', 'w')) {
+            moves.push({ from: sq, to: 2, piece: p, promotion: null, capture: null, castling: 'q', rookFrom: rQ, rookTo: 3 });
           }
         }
       }
@@ -434,36 +547,38 @@
     const movingPiece = move.piece;
     const color = st.turn;
 
-    board[move.from] = null;
-
-    if (move.enPassant) {
-      const capR = move.from >> 3;
-      const capC = move.to & 7;
-      board[(capR << 3) | capC] = null;
-    }
-
-    if (move.promotion) {
-      board[move.to] = color === 'w' ? move.promotion.toUpperCase() : move.promotion.toLowerCase();
-    } else {
+    if (move.castling) {
+      const defaults = {
+        K: { rFrom: 63, rTo: 61, rook: 'R' },
+        Q: { rFrom: 56, rTo: 59, rook: 'R' },
+        k: { rFrom: 7, rTo: 5, rook: 'r' },
+        q: { rFrom: 0, rTo: 3, rook: 'r' }
+      };
+      const def = defaults[move.castling];
+      const rFrom = typeof move.rookFrom === 'number' ? move.rookFrom : def.rFrom;
+      const rTo = typeof move.rookTo === 'number' ? move.rookTo : def.rTo;
+      board[move.from] = null;
+      board[rFrom] = null;
       board[move.to] = movingPiece;
+      board[rTo] = def.rook;
+    } else {
+      board[move.from] = null;
+
+      if (move.enPassant) {
+        const capR = move.from >> 3;
+        const capC = move.to & 7;
+        board[(capR << 3) | capC] = null;
+      }
+
+      if (move.promotion) {
+        board[move.to] = color === 'w' ? move.promotion.toUpperCase() : move.promotion.toLowerCase();
+      } else {
+        board[move.to] = movingPiece;
+      }
     }
 
-    // Castling rook movement
-    if (move.castling === 'K') {
-      board[61] = 'R';
-      board[63] = null;
-    } else if (move.castling === 'Q') {
-      board[59] = 'R';
-      board[56] = null;
-    } else if (move.castling === 'k') {
-      board[5] = 'r';
-      board[7] = null;
-    } else if (move.castling === 'q') {
-      board[3] = 'r';
-      board[0] = null;
-    }
-
-    // Update castling rights
+    // Update castling rights (handles standard and Chess960 rook coordinates)
+    const rooks = next.castlingRooks || { wK: 63, wQ: 56, bK: 7, bQ: 0 };
     if (movingPiece === 'K') {
       next.castling.wK = false;
       next.castling.wQ = false;
@@ -471,10 +586,10 @@
       next.castling.bK = false;
       next.castling.bQ = false;
     }
-    if (move.from === 63 || move.to === 63) next.castling.wK = false;
-    if (move.from === 56 || move.to === 56) next.castling.wQ = false;
-    if (move.from === 7 || move.to === 7) next.castling.bK = false;
-    if (move.from === 0 || move.to === 0) next.castling.bQ = false;
+    if (rooks.wK >= 0 && (move.from === rooks.wK || move.to === rooks.wK)) next.castling.wK = false;
+    if (rooks.wQ >= 0 && (move.from === rooks.wQ || move.to === rooks.wQ)) next.castling.wQ = false;
+    if (rooks.bK >= 0 && (move.from === rooks.bK || move.to === rooks.bK)) next.castling.bK = false;
+    if (rooks.bQ >= 0 && (move.from === rooks.bQ || move.to === rooks.bQ)) next.castling.bQ = false;
 
     // En passant square
     if (move.doublePush) {
@@ -599,7 +714,9 @@
     for (let i = 0; i < limit; i++) {
       const uci = pvTokens[i];
       const legal = generateLegalMoves(st);
-      const found = legal.find((m) => m.uci === uci);
+      const fromSq = uci && uci.length >= 4 ? algToSq(uci.slice(0, 2)) : -1;
+      const toSq = uci && uci.length >= 4 ? algToSq(uci.slice(2, 4)) : -1;
+      const found = legal.find((m) => m.uci === uci || (m.castling && m.from === fromSq && m.rookFrom === toSq));
       if (!found) break;
       const next = applyMoveToState(st, found);
       const san = formatSAN(st, found, legal, next);
@@ -666,7 +783,7 @@
       return findKing(this.state.board, color);
     }
 
-    makeMove(fromSq, toSq, promotion = null) {
+    makeMove(fromSq, toSq, promotion = null, preferCastling = false) {
       if (this.result) return null;
       const legal = generateLegalMoves(this.state);
       const candidates = legal.filter((m) => m.from === fromSq && m.to === toSq);
@@ -676,6 +793,10 @@
       if (candidates.some((m) => m.promotion)) {
         const p = (promotion || 'q').toLowerCase();
         chosen = candidates.find((m) => m.promotion === p) || candidates[0];
+      } else if (candidates.length > 1) {
+        chosen = preferCastling
+          ? (candidates.find((m) => m.castling) || candidates[0])
+          : (candidates.find((m) => !m.castling) || candidates[0]);
       }
 
       const nextState = applyMoveToState(this.state, chosen);
@@ -713,7 +834,15 @@
       const from = algToSq(uci.slice(0, 2));
       const to = algToSq(uci.slice(2, 4));
       const promo = uci.length > 4 ? uci[4].toLowerCase() : null;
-      return this.makeMove(from, to, promo);
+      const direct = this.makeMove(from, to, promo);
+      if (direct) return direct;
+      // Support Chess960 UCI castling format (kingSq + rookSq from Stockfish)
+      const legal = generateLegalMoves(this.state);
+      const cMatch = legal.find((m) => m.castling && m.from === from && m.rookFrom === to);
+      if (cMatch) {
+        return this.makeMove(cMatch.from, cMatch.to, null, true);
+      }
+      return null;
     }
 
     undo() {
@@ -979,7 +1108,9 @@
     if (!fen || !uci || uci.length < 4) return '';
     const st = parseFEN(fen);
     const legal = generateLegalMoves(st);
-    const move = legal.find((m) => m.uci === uci);
+    const fromSq = algToSq(uci.slice(0, 2));
+    const toSq = algToSq(uci.slice(2, 4));
+    const move = legal.find((m) => m.uci === uci || (m.castling && m.from === fromSq && m.rookFrom === toSq));
     if (!move) return '';
 
     const next = applyMoveToState(st, move);
@@ -1089,6 +1220,179 @@
     return formatSAN(st, move, all, applyMoveToState(st, move));
   }
 
+  /**
+   * Generate official Scharnagl Chess960 starting position (#001..#960).
+   * Opposite-colored bishops and King strictly between the two Rooks are guaranteed.
+   */
+  function generateChess960(spIndex = null) {
+    const KNIGHT_PAIRS = [
+      [0, 1], [0, 2], [0, 3], [0, 4], [1, 2],
+      [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]
+    ];
+    let n;
+    if (typeof spIndex === 'number' && spIndex >= 0 && spIndex < 960) {
+      n = Math.floor(spIndex);
+    } else {
+      do {
+        n = Math.floor(Math.random() * 960);
+      } while (n === 518); // skip standard chess so Chess960 feels distinct immediately
+    }
+
+    const rank = new Array(8).fill(null);
+    const b1 = n % 4;
+    rank[b1 * 2 + 1] = 'B';
+    const n2 = Math.floor(n / 4);
+    const b2 = n2 % 4;
+    rank[b2 * 2] = 'B';
+
+    const n3 = Math.floor(n2 / 4);
+    const q = n3 % 6;
+    const emptyAfterB = [];
+    for (let i = 0; i < 8; i++) if (!rank[i]) emptyAfterB.push(i);
+    rank[emptyAfterB[q]] = 'Q';
+
+    const n4 = Math.floor(n3 / 6);
+    const emptyAfterQ = emptyAfterB.filter((_, idx) => idx !== q);
+    const pair = KNIGHT_PAIRS[n4] || KNIGHT_PAIRS[0];
+    rank[emptyAfterQ[pair[0]]] = 'N';
+    rank[emptyAfterQ[pair[1]]] = 'N';
+
+    const remaining = emptyAfterQ.filter((_, idx) => idx !== pair[0] && idx !== pair[1]);
+    rank[remaining[0]] = 'R';
+    rank[remaining[1]] = 'K';
+    rank[remaining[2]] = 'R';
+
+    const whiteRow = rank.join('');
+    const blackRow = whiteRow.toLowerCase();
+    return {
+      spIndex: n,
+      displayId: `#${String(n + 1).padStart(3, '0')}`,
+      backRank: whiteRow,
+      fen: `${blackRow}/pppppppp/8/8/8/8/PPPPPPPP/${whiteRow} w KQkq - 0 1`
+    };
+  }
+
+  function applyHandicapToFEN(fen, handicapKey = 'none', sideToWeaken = 'b') {
+    if (!handicapKey || handicapKey === 'none' || handicapKey === 'time_odds') return fen;
+    const st = parseFEN(fen);
+    const isB = sideToWeaken === 'b';
+    const targetRow = isB ? 0 : 7;
+
+    const removeFirstPiece = (upperChar) => {
+      const ch = isB ? upperChar.toLowerCase() : upperChar.toUpperCase();
+      for (let c = 0; c < 8; c++) {
+        const sq = (targetRow << 3) | c;
+        if (st.board[sq] === ch) {
+          st.board[sq] = null;
+          return sq;
+        }
+      }
+      for (let sq = 0; sq < 64; sq++) {
+        if (st.board[sq] === ch) {
+          st.board[sq] = null;
+          return sq;
+        }
+      }
+      return -1;
+    };
+
+    if (handicapKey === 'no_queen') {
+      removeFirstPiece('Q');
+    } else if (handicapKey === 'no_rook') {
+      const removedSq = removeFirstPiece('R');
+      if (isB) {
+        if (st.castlingRooks?.bQ === removedSq || removedSq === 0) st.castling.bQ = false;
+        if (st.castlingRooks?.bK === removedSq || removedSq === 7) st.castling.bK = false;
+      } else {
+        if (st.castlingRooks?.wQ === removedSq || removedSq === 56) st.castling.wQ = false;
+        if (st.castlingRooks?.wK === removedSq || removedSq === 63) st.castling.wK = false;
+      }
+    } else if (handicapKey === 'no_knight') {
+      removeFirstPiece('N');
+    }
+    return stateToFEN(st);
+  }
+
+  function analyzePawnStructure(board) {
+    const fileWhite = Array.from({ length: 8 }, () => []);
+    const fileBlack = Array.from({ length: 8 }, () => []);
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      if (p === 'P') fileWhite[sq & 7].push(sq >> 3);
+      else if (p === 'p') fileBlack[sq & 7].push(sq >> 3);
+    }
+
+    const markers = [];
+    for (let sq = 0; sq < 64; sq++) {
+      const p = board[sq];
+      if (p !== 'P' && p !== 'p') continue;
+      const isW = p === 'P';
+      const r = sq >> 3;
+      const c = sq & 7;
+      const ownFiles = isW ? fileWhite : fileBlack;
+      const oppFiles = isW ? fileBlack : fileWhite;
+
+      const tags = [];
+      const hasLeft = c > 0 && ownFiles[c - 1].length > 0;
+      const hasRight = c < 7 && ownFiles[c + 1].length > 0;
+      if (!hasLeft && !hasRight) tags.push('isolated');
+      if (ownFiles[c].length >= 2) tags.push('doubled');
+
+      let passed = true;
+      for (let fc = Math.max(0, c - 1); fc <= Math.min(7, c + 1); fc++) {
+        for (const er of oppFiles[fc]) {
+          if ((isW && er < r) || (!isW && er > r)) {
+            passed = false;
+            break;
+          }
+        }
+        if (!passed) break;
+      }
+      if (passed) tags.push('passed');
+
+      if (tags.length > 0) {
+        const primaryTag = tags.includes('passed')
+          ? 'passed'
+          : tags.includes('isolated')
+            ? 'isolated'
+            : 'doubled';
+        markers.push({ sq, color: isW ? 'w' : 'b', tags, primaryTag });
+      }
+    }
+    return markers;
+  }
+
+  function computePieceActivityHeatmap(history = [], filter = 'all') {
+    const counts = new Float32Array(64);
+    const matchesPiece = (p) => {
+      if (!p) return false;
+      if (filter === 'all') return true;
+      if (filter === 'w') return isWhitePiece(p);
+      if (filter === 'b') return !isWhitePiece(p);
+      if (filter === 'Q') return p.toUpperCase() === 'Q';
+      return p === filter;
+    };
+
+    for (let i = 0; i < history.length; i++) {
+      const entry = history[i];
+      if (!entry || !entry.state?.board) continue;
+      if (i > 0 && entry.move && matchesPiece(entry.move.piece)) {
+        counts[entry.move.to] += 3.0;
+        counts[entry.move.from] += 1.0;
+      }
+      const b = entry.state.board;
+      for (let sq = 0; sq < 64; sq++) {
+        if (matchesPiece(b[sq])) counts[sq] += 0.28;
+      }
+    }
+
+    let maxVal = 0;
+    for (let sq = 0; sq < 64; sq++) {
+      if (counts[sq] > maxVal) maxVal = counts[sq];
+    }
+    return { counts, maxVal };
+  }
+
   global.ChessRules = {
     START_FEN,
     ENDGAME_DRILLS,
@@ -1097,6 +1401,10 @@
     ChessGame,
     parseFEN,
     stateToFEN,
+    generateChess960,
+    applyHandicapToFEN,
+    analyzePawnStructure,
+    computePieceActivityHeatmap,
     generateLegalMoves,
     applyMoveToState,
     inCheck,

@@ -203,8 +203,40 @@
           <button type="button" class="mini-btn cyan" id="btn-master-play" title="Oynat / Durdur">▶ Oynat</button>
           <button type="button" class="mini-btn" id="btn-master-next" title="Sonraki Hamle">▶</button>
           <button type="button" class="mini-btn" id="btn-master-last" title="Son">⏭</button>
+          <button type="button" class="mini-btn gold" id="btn-master-sandbox" title="Bu pozisyondan Deneme Modu başlat">🧪 Dene</button>
           <button type="button" class="mini-btn danger" id="btn-master-exit" title="Kütüphaneden Çık">✕</button>
         </div>
+      </div>
+
+      <div id="sandbox-banner" class="puzzle-banner glass-panel hidden" role="status">
+        <span class="sandbox-banner-text" id="sandbox-banner-text">🧪 DENEME MODU • Ana maça dokunulmaz</span>
+        <div class="puzzle-banner-actions">
+          <button type="button" class="mini-btn cyan" id="btn-sandbox-ai">🤖 SF Kapalı</button>
+          <button type="button" class="mini-btn" id="btn-sandbox-undo">↶ Geri</button>
+          <button type="button" class="mini-btn gold" id="btn-sandbox-exit">↩ Ana Maça Dön</button>
+        </div>
+      </div>
+
+      <div id="endgame-goal-banner" class="endgame-goal-banner glass-panel hidden" role="status">
+        <span class="endgame-goal-text" id="endgame-goal-text">🎓 Oyun Sonu Alıştırması</span>
+        <div class="puzzle-banner-actions">
+          <button type="button" class="mini-btn cyan" id="btn-endgame-list">📋 Seç</button>
+          <button type="button" class="mini-btn" id="btn-endgame-exit">✕</button>
+        </div>
+      </div>
+
+      <div id="piece-heatmap-pill" class="blindfold-pill piece-heatmap-pill glass-panel hidden">
+        <span>🔥 Isı Haritası:</span>
+        <select id="heatmap-filter-select" class="voice-select heatmap-select" aria-label="Isı Haritası Taş Filtresi">
+          <option value="control">Kare Kontrolü</option>
+          <option value="all">Tüm Taşlar</option>
+          <option value="w">Beyaz Taşlar</option>
+          <option value="b">Siyah Taşlar</option>
+          <option value="N">Beyaz Atlar</option>
+          <option value="n">Siyah Atlar</option>
+          <option value="Q">Vezirler</option>
+        </select>
+        <button type="button" class="blunder-dismiss-btn" id="btn-close-heatmap-pill" aria-label="Kapat">✕</button>
       </div>
 
       <div id="hud-toast" class="hud-toast glass-panel hidden"></div>
@@ -430,6 +462,21 @@
         </div>
       </section>
 
+      <!-- Handicap / Odds Selector -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span>HANDİKAP / AVANTAJ</span>
+          <button type="button" class="mini-btn cyan" id="btn-handicap-target" data-target="ai" title="Avantaj yönünü değiştir">Rakibe Eksik</button>
+        </div>
+        <div class="handicap-grid" id="handicap-grid">
+          <button type="button" class="handicap-btn active" data-handicap="none">Standart</button>
+          <button type="button" class="handicap-btn" data-handicap="no_queen">Vezirsiz</button>
+          <button type="button" class="handicap-btn" data-handicap="no_rook">Kalesiz</button>
+          <button type="button" class="handicap-btn" data-handicap="no_knight">Atsız</button>
+          <button type="button" class="handicap-btn" data-handicap="time_odds">3v10 Dk</button>
+        </div>
+      </section>
+
       <!-- Game Scenarios (2x2 Compact Grid + Master/Online Hub) -->
       <section class="panel-section modes-hub-section">
         <div class="section-header"><span>OYUN MODLARI &amp; KÜTÜPHANE</span></div>
@@ -440,12 +487,15 @@
           <button class="scenario-btn" data-scenario="ai_battle">🤖 AI Battle</button>
         </div>
         <div class="hub-modes-grid">
+          <button type="button" class="hub-mode-btn scenario-btn" data-scenario="chess960" id="btn-mode-chess960">🎲 Chess960</button>
+          <button type="button" class="hub-mode-btn" id="btn-open-endgames">🎓 Oyun Sonu</button>
           <button type="button" class="hub-mode-btn" id="btn-open-online">🌐 Online Oda</button>
           <button type="button" class="hub-mode-btn scenario-btn" data-scenario="pass_play" id="btn-mode-passplay">👥 2 Kişilik</button>
           <button type="button" class="hub-mode-btn" id="btn-open-puzzles">🧩 Bulmaca (32)</button>
           <button type="button" class="hub-mode-btn" id="btn-open-masters">🏛 Efsanevi Maçlar</button>
           <button type="button" class="hub-mode-btn" id="btn-open-board-editor">📐 Pozisyon Kur</button>
           <button type="button" class="hub-mode-btn" id="btn-open-mistakes">📓 Hata Defteri</button>
+          <button type="button" class="hub-mode-btn hub-mode-wide" id="btn-open-tournament">🏆 Mini Turnuva (4 Kişilik Çevrimdışı Lig)</button>
         </div>
         <button type="button" id="btn-passplay-rotate" class="hw-switch is-on passplay-rotate-switch hidden" aria-pressed="true">
           <span class="hw-switch-label">🔄 2 Kişi 180° Döndür</span>
@@ -485,6 +535,10 @@
             <span class="hw-switch-label">🎯 TEHDİT RADARI</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
           </button>
+          <button type="button" id="btn-pawn-structure-toggle" class="hw-switch" aria-pressed="false">
+            <span class="hw-switch-label">♟ PİYON YAPISI</span>
+            <span class="hw-track"><span class="hw-knob"></span></span>
+          </button>
           <button type="button" id="btn-blindfold-toggle" class="hw-switch" aria-pressed="false">
             <span class="hw-switch-label">🙈 KÖRLEME</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
@@ -508,6 +562,16 @@
             <option value="auto">Otomatik En Doğal Ses</option>
           </select>
           <button type="button" class="mini-btn cyan" id="btn-voice-test">🔊 Dene</button>
+        </div>
+      </section>
+
+      <!-- JSON Backup Export / Import -->
+      <section class="panel-section">
+        <div class="section-header"><span>VERİ YEDEKLEME (.JSON)</span></div>
+        <div class="backup-actions-row">
+          <button type="button" class="action-btn" id="btn-backup-export">💾 Yedek İndir</button>
+          <button type="button" class="action-btn" id="btn-backup-import">📂 Yedek Yükle</button>
+          <input type="file" id="backup-file-input" class="hidden" accept=".json,application/json" />
         </div>
       </section>
     </aside>
@@ -559,7 +623,10 @@
       <!-- History Review Banner (Hidden unless inspecting past move) -->
       <div class="history-banner hidden" id="history-banner">
         <span id="history-banner-text">GEÇMİŞ İNCELEME</span>
-        <button class="mini-btn cyan" id="btn-resume-live">CANLIYA DÖN</button>
+        <div class="history-banner-btns">
+          <button type="button" class="mini-btn gold" id="btn-enter-sandbox" title="Bu hamleden alternatif varyant dene">🧪 Deneme</button>
+          <button class="mini-btn cyan" id="btn-resume-live">CANLIYA DÖN</button>
+        </div>
       </div>
 
       <!-- Live Tournament Move Notation Table -->
@@ -682,6 +749,9 @@
       <div class="menu-grid">
         <button class="menu-action-btn" id="menu-open-online">🌐 Online Oda (P2P Multiplayer)</button>
         <button class="menu-action-btn" id="menu-pass-play">👥 Aynı Telefonda (2 Kişi Pass &amp; Play)</button>
+        <button class="menu-action-btn" id="menu-chess960">🎲 Chess960 (Fischer Random)</button>
+        <button class="menu-action-btn" id="menu-open-endgames">🎓 Oyun Sonu Eğitimi (Endgame)</button>
+        <button class="menu-action-btn" id="menu-open-tournament">🏆 Mini Turnuva (4 Kişilik Lig)</button>
         <button class="menu-action-btn" id="menu-open-puzzles">🧩 Çevrimdışı Taktik Bulmacalar (32)</button>
         <button class="menu-action-btn" id="menu-open-masters">🏛 Efsanevi Büyükusta Maçları (6)</button>
         <button class="menu-action-btn" id="menu-open-editor">📐 Pozisyon Kur (Board Editor)</button>
@@ -690,7 +760,7 @@
         <button class="menu-action-btn" id="menu-flip-board">⇅ Tahtayı Çevir (Bakış Açısı)</button>
         <button class="menu-action-btn" id="menu-toggle-arrow">👁 X-Ray Okları: <strong id="arrow-state-label">KAPALI</strong></button>
         <button class="menu-action-btn" id="menu-share-pgn">📤 PGN Paylaş / Kopyala</button>
-        <button class="menu-action-btn" id="menu-next-endgame">♟ Sıradaki Oyun Sonu Alıştırması</button>
+        <button class="menu-action-btn" id="menu-backup-export">💾 JSON Yedek İndir</button>
       </div>
       <div class="shortcuts-box">
         <div><kbd>V</kbd> 3D / 2D Kamera Geçişi</div>
@@ -754,8 +824,11 @@
 
       <div class="gameover-actions">
         <button class="glass-btn cyan-glow hidden" id="go-rematch">🔁 Rövanş İste</button>
+        <button class="glass-btn gold-glow hidden" id="go-record-tournament">🏆 Turnuva Tablosuna İşle</button>
         <button class="glass-btn gold-glow" id="go-share-card">🖼 Skor Kartını Paylaş / İndir</button>
         <button class="glass-btn gold-glow" id="go-critical-mistake">🎯 Kritik Hatayı Gör</button>
+        <button class="glass-btn cyan-glow" id="go-piece-heatmap">🔥 Isı Haritası</button>
+        <button class="glass-btn cyan-glow" id="go-sandbox-mode">🧪 Deneme Modu</button>
         <button class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele / Tekrar İzle</button>
         <button class="glass-btn cyan-glow" id="go-share-pgn">📤 PGN Paylaş</button>
         <button class="glass-btn gold-glow" id="go-download-pgn">PGN İndir</button>
@@ -829,6 +902,10 @@
         </div>
       </div>
       <div class="career-wdl" id="career-wdl">0 Galibiyet • 0 Beraberlik • 0 Mağlubiyet</div>
+      <div class="career-badges-wrap">
+        <div class="career-badges-head">🏅 BAŞARIMLAR &amp; ROZETLER (<span id="career-badges-count">0/7</span>)</div>
+        <div class="career-badges-grid" id="career-badges-grid"></div>
+      </div>
       <div class="career-history-wrap">
         <div class="career-history-head"><span>Sonuç</span><span>Açılış</span><span>Acc %</span><span>Tarih</span></div>
         <div class="career-history-list" id="career-history-list"></div>
@@ -1013,6 +1090,46 @@
     </div>
   </div>
 
+  <!-- ENDGAME TRAINER MODAL (OYUN SONU EĞİTİMİ) -->
+  <div id="endgames-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel puzzles-card">
+      <div class="modal-head">
+        <h3>🎓 OYUN SONU EĞİTİM MODU</h3>
+        <button class="close-btn" id="btn-close-endgames">✕</button>
+      </div>
+      <p class="modal-sub">%100 çevrimdışı klasik oyun sonu temalarını Stockfish'e karşı canlı pratik yapın.</p>
+      <div class="puzzles-list" id="endgames-list"></div>
+    </div>
+  </div>
+
+  <!-- MINI TOURNAMENT MODAL (4 KİŞİLİK ÇEVRİMDIŞI LİG) -->
+  <div id="tournament-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel tournament-card">
+      <div class="modal-head">
+        <h3>🏆 MİNİ TURNUVA (4 KİŞİLİK LİG)</h3>
+        <button class="close-btn" id="btn-close-tournament">✕</button>
+      </div>
+      <div class="tourn-setup-grid">
+        <input type="text" id="tourn-p1" class="welcome-input" maxlength="16" placeholder="1. Oyuncu" />
+        <input type="text" id="tourn-p2" class="welcome-input" maxlength="16" placeholder="2. Oyuncu" />
+        <input type="text" id="tourn-p3" class="welcome-input" maxlength="16" placeholder="3. Oyuncu" />
+        <input type="text" id="tourn-p4" class="welcome-input" maxlength="16" placeholder="4. Oyuncu" />
+      </div>
+      <div class="tourn-setup-actions">
+        <button type="button" class="glass-btn gold-glow" id="btn-tourn-create">♻ Yeni Fikstür Oluştur</button>
+      </div>
+      <div class="tourn-section-title">PUAN DURUMU</div>
+      <table class="tourn-table">
+        <thead>
+          <tr><th>#</th><th>Oyuncu</th><th>O</th><th>G</th><th>B</th><th>M</th><th>Puan</th></tr>
+        </thead>
+        <tbody id="tournament-standings-body"></tbody>
+      </table>
+      <div class="tourn-section-title" style="margin-top:10px;">MAÇ FİKSTÜRÜ (ROUND-ROBIN)</div>
+      <div class="puzzles-list tourn-fixtures" id="tournament-fixtures-list"></div>
+    </div>
+  </div>
+
   <!-- ANDROID EXIT CONFIRMATION MODAL -->
   <div id="exit-confirm-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel exit-confirm-card">
@@ -1029,20 +1146,23 @@
   <script src="vendor/peerjs/peerjs.min.js"></script>
 
   <!-- Grandmaster Chess Lab Modules -->
-  <script src="js/app-version.js?v=53.0"></script>
-  <script src="js/chess-rules.js?v=53.0"></script>
-  <script src="js/openings.js?v=54.0"></script>
-  <script src="js/puzzles.js?v=54.0"></script>
-  <script src="js/master-games.js?v=54.0"></script>
-  <script src="js/multiplayer.js?v=54.0"></script>
-  <script src="js/voice.js?v=55.0"></script>
-  <script src="js/share-card.js?v=55.0"></script>
-  <script src="js/chess-ai.js?v=55.0"></script>
-  <script src="js/stockfish-bridge.js?v=55.0"></script>
-  <script src="js/audio.js?v=55.0"></script>
-  <script src="js/native-bridge.js?v=55.0"></script>
-  <script src="js/scene3d.js?v=55.0"></script>
-  <script src="js/hud.js?v=55.0"></script>
-  <script src="js/app.js?v=55.0"></script>
+  <script src="js/app-version.js?v=56.0"></script>
+  <script src="js/chess-rules.js?v=56.0"></script>
+  <script src="js/openings.js?v=56.0"></script>
+  <script src="js/puzzles.js?v=56.0"></script>
+  <script src="js/endgames.js?v=56.0"></script>
+  <script src="js/achievements.js?v=56.0"></script>
+  <script src="js/tournament.js?v=56.0"></script>
+  <script src="js/master-games.js?v=56.0"></script>
+  <script src="js/multiplayer.js?v=56.0"></script>
+  <script src="js/voice.js?v=56.0"></script>
+  <script src="js/share-card.js?v=56.0"></script>
+  <script src="js/chess-ai.js?v=56.0"></script>
+  <script src="js/stockfish-bridge.js?v=56.0"></script>
+  <script src="js/audio.js?v=56.0"></script>
+  <script src="js/native-bridge.js?v=56.0"></script>
+  <script src="js/scene3d.js?v=56.0"></script>
+  <script src="js/hud.js?v=56.0"></script>
+  <script src="js/app.js?v=56.0"></script>
 </body>
 </html>
