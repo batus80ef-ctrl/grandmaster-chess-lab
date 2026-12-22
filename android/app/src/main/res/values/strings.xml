@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Grandmaster Chess Lab</string>
+    <string name="title_activity_main">Grandmaster Chess Lab</string>
+    <string name="package_name">com.batu.grandmasterchesslab</string>
+    <string name="custom_url_scheme">com.batu.grandmasterchesslab</string>
+</resources>

@@ -2,12 +2,12 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e0a07" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>GRANDMASTER CHESS LAB - v42.0 TOURNAMENT EDITION</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=51.0" />
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="css/styles.css?v=52.0" />
 </head>
 <body>
   <!-- F1-Aerospace Telemetry & Brushed Aluminum 3-Column Cockpit Grid -->
@@ -63,9 +63,154 @@
       </div>
     </header>
 
+    <!-- MOBILE COMPACT TOP BAR (Hidden on Desktop >= 901px) -->
+    <div class="mobile-top-bar glass-panel" id="mobile-top-bar">
+      <div class="mob-player-slot" id="mob-opp-card">
+        <div class="avatar-badge ai-avatar mob-avatar" id="mob-opp-avatar"></div>
+        <div class="mob-player-meta">
+          <div class="mob-name-row">
+            <span class="mob-player-name" id="mob-opp-name">STOCKFISH AI</span>
+            <span class="ai-spinner hidden" id="mob-opp-spinner" aria-label="Düşünüyor"></span>
+          </div>
+          <div class="mob-sub-row">
+            <span class="mob-player-rating" id="mob-opp-rating">ELO 2850</span>
+            <span class="mob-captured-inline" id="mob-opp-captured"></span>
+          </div>
+        </div>
+      </div>
+      <div class="dgt-clock-shell dgt-red mob-clock" id="mob-opp-clock-shell">
+        <span class="dgt-led"></span>
+        <div class="dgt-lcd-screen" data-ghost="88:88">
+          <span class="lcd-clock" id="mob-opp-clock">10:00</span>
+        </div>
+      </div>
+      <div class="mob-top-icons">
+        <button type="button" id="mob-btn-theme" class="mob-icon-btn" aria-label="Tema Değiştir" title="Tema Değiştir">🎨</button>
+        <button type="button" id="mob-btn-view" class="mob-icon-btn mob-view-btn" aria-label="3D/2D Geçiş" title="3D / 2D Geçiş">3D</button>
+        <button type="button" id="mob-btn-sound" class="mob-icon-btn" aria-label="Ses Aç/Kapat" title="Ses Aç/Kapat">🔊</button>
+      </div>
+    </div>
+
+    <!-- CENTER STAGE (1fr): 3D WebGL Viewport + BestMove Bar -->
+    <main id="center-stage">
+      <div id="scene-container"></div>
+
+      <div id="check-warning-pill" class="check-warning-pill glass-panel hidden" role="status" aria-live="polite">
+        <span class="check-pulse-dot"></span>
+        <span id="check-warning-text">⚠ ŞAH! • Şah Tehdit Altında</span>
+      </div>
+
+      <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
+        <span>⇅</span> <span>Tahtayı Çevir</span>
+      </button>
+
+      <!-- D) BOTTOM CENTER: CANLI MOTOR ANALİZ, AÇILIŞ, MULTI-PV & TÜRKÇE KOÇ -->
+      <footer class="bestmove-bar glass-panel">
+        <div class="bm-top-line">
+          <span class="opening-badge" id="opening-badge">A00 • Starting Position</span>
+          <span class="bm-sep">|</span>
+          <span class="bm-tag">BESTMOVE:</span>
+          <span class="bm-move" id="bm-move">e2e4</span>
+          <span class="bm-pv" id="bm-pv">(1. e4 e5 2. Nf3 Nc6 3. Bb5)</span>
+          <span class="bm-sep">|</span>
+          <span class="bm-stat">Depth: <strong id="bm-depth">--</strong></span>
+          <span class="bm-sep">|</span>
+          <span class="bm-stat">Nodes/s: <strong id="bm-nps">--</strong></span>
+          <span class="bm-sep">|</span>
+          <span class="bm-multipv-pill">Multi-PV: <strong>3 Active</strong></span>
+        </div>
+        <div class="multipv-strip" id="multipv-strip"></div>
+        <div class="coach-line" id="coach-tip-line">
+          <span class="coach-tag">💡 KOÇ:</span>
+          <span id="coach-tip-text">Merkez karelere hakimiyet kurup alan kazanıyor.</span>
+        </div>
+      </footer>
+
+      <div id="puzzle-banner" class="puzzle-banner glass-panel hidden">
+        <span id="puzzle-banner-text">🧩 BULMACA MODU: Hata yapılan konumda en iyi hamleyi bulun!</span>
+        <button class="mini-btn cyan" id="btn-exit-puzzle">Çıkış</button>
+      </div>
+
+      <div id="hud-toast" class="hud-toast glass-panel hidden"></div>
+    </main>
+
+    <!-- MOBILE BOTTOM PLAYER BAR (Hidden on Desktop >= 901px) -->
+    <div class="mobile-player-bar glass-panel" id="mobile-player-bar">
+      <div class="mob-user-row">
+        <div class="mob-player-slot clickable-card" id="mob-user-card" role="button" tabindex="0">
+          <div class="avatar-badge human-avatar mob-avatar" id="mob-user-avatar"></div>
+          <div class="mob-player-meta">
+            <div class="mob-name-row">
+              <span class="mob-player-name" id="mob-user-name">BATU</span>
+              <span class="career-chip" id="mob-user-career-chip">📊</span>
+              <span class="ai-spinner hidden" id="mob-user-spinner" aria-label="Düşünüyor"></span>
+            </div>
+            <div class="mob-sub-row">
+              <span class="mob-player-rating" id="mob-user-rating">Candidate Master • TR</span>
+              <span class="mob-captured-inline" id="mob-user-captured"></span>
+            </div>
+          </div>
+        </div>
+        <div class="dgt-clock-shell dgt-cyan mob-clock" id="mob-user-clock-shell">
+          <span class="dgt-led"></span>
+          <div class="dgt-lcd-screen" data-ghost="88:88">
+            <span class="lcd-clock" id="mob-user-clock">10:00</span>
+          </div>
+        </div>
+      </div>
+      <div class="mob-eval-coach-row">
+        <span class="eval-badge digital-readout mob-eval-badge" id="mob-eval-readout">+0.2 White</span>
+        <span class="mob-coach-tip" id="mob-coach-tip-text">Merkez karelere hakimiyet kurup alan kazanıyor.</span>
+      </div>
+    </div>
+
+    <!-- MOBILE FIXED BOTTOM ACTION BAR (Hidden on Desktop >= 901px) -->
+    <nav class="mobile-action-bar glass-panel" id="mobile-action-bar" aria-label="Mobil Kontroller">
+      <button type="button" class="mob-action-btn" id="mob-btn-undo">
+        <span class="mob-act-ico">↶</span>
+        <span class="mob-act-lbl">Geri Al</span>
+      </button>
+      <button type="button" class="mob-action-btn" id="mob-btn-flip">
+        <span class="mob-act-ico">⇅</span>
+        <span class="mob-act-lbl">Çevir</span>
+      </button>
+      <button type="button" class="mob-action-btn" id="mob-btn-analysis">
+        <span class="mob-act-ico">📊</span>
+        <span class="mob-act-lbl">Analiz</span>
+      </button>
+      <button type="button" class="mob-action-btn" id="mob-btn-settings">
+        <span class="mob-act-ico">⚙</span>
+        <span class="mob-act-lbl">Ayarlar</span>
+      </button>
+    </nav>
+
+    <!-- B) LEFT PANEL + C) RIGHT PANEL (Desktop: Grid Columns 1 & 3 via display:contents; Mobile: Bottom Sheet) -->
+    <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop" aria-hidden="true"></div>
+    <div id="cockpit-drawer-shell" class="cockpit-drawer-shell" data-active-tab="analysis">
+      <div class="mobile-sheet-chrome">
+        <div class="sheet-handle-bar" id="sheet-drag-handle" aria-hidden="true"><span></span></div>
+        <div class="sheet-tabs-row">
+          <button type="button" class="sheet-tab-btn active" id="sheet-tab-analysis" data-sheet-tab="analysis">📊 Analiz &amp; Notasyon</button>
+          <button type="button" class="sheet-tab-btn" id="sheet-tab-settings" data-sheet-tab="settings">⚙ Oyun &amp; Ayarlar</button>
+          <button type="button" class="sheet-close-btn" id="btn-close-sheet" aria-label="Paneli Kapat">✕</button>
+        </div>
+      </div>
+      <div class="cockpit-drawer-body">
     <!-- B) LEFT PANEL: PRECISION EVALUATION INSTRUMENT & TACTILE CONTROLS (260px) -->
     <aside class="left-panel glass-panel">
       <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+      <!-- Mobile-only Engine & Import/Export Strip inside Settings Sheet -->
+      <section class="panel-section mobile-only-sheet-section">
+        <div class="section-header">
+          <span>MOTOR &amp; PGN</span>
+          <span class="mob-sheet-engine-tag" id="mob-sheet-engine-tag">STOCKFISH</span>
+        </div>
+        <div class="mob-sheet-pgn-actions">
+          <button type="button" class="action-btn" id="mob-sheet-pgn-import">📥 PGN Al</button>
+          <button type="button" class="action-btn" id="mob-sheet-pgn-export">⬇ PGN</button>
+          <button type="button" class="action-btn" id="mob-sheet-csv-export">⬇ CSV</button>
+        </div>
+      </section>
       <!-- Live Evaluation Precision Instrument Gauge -->
       <section class="panel-section instrument-dial-section">
         <div class="section-header">
@@ -213,53 +358,17 @@
         </div>
       </section>
     </aside>
-
-    <!-- CENTER STAGE (1fr): 3D WebGL Viewport + BestMove Bar -->
-    <main id="center-stage">
-      <div id="scene-container"></div>
-
-      <div id="check-warning-pill" class="check-warning-pill glass-panel hidden" role="status" aria-live="polite">
-        <span class="check-pulse-dot"></span>
-        <span id="check-warning-text">⚠ ŞAH! • Şah Tehdit Altında</span>
-      </div>
-
-      <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
-        <span>⇅</span> <span>Tahtayı Çevir</span>
-      </button>
-
-      <!-- D) BOTTOM CENTER: CANLI MOTOR ANALİZ, AÇILIŞ, MULTI-PV & TÜRKÇE KOÇ -->
-      <footer class="bestmove-bar glass-panel">
-        <div class="bm-top-line">
-          <span class="opening-badge" id="opening-badge">A00 • Starting Position</span>
-          <span class="bm-sep">|</span>
-          <span class="bm-tag">BESTMOVE:</span>
-          <span class="bm-move" id="bm-move">e2e4</span>
-          <span class="bm-pv" id="bm-pv">(1. e4 e5 2. Nf3 Nc6 3. Bb5)</span>
-          <span class="bm-sep">|</span>
-          <span class="bm-stat">Depth: <strong id="bm-depth">--</strong></span>
-          <span class="bm-sep">|</span>
-          <span class="bm-stat">Nodes/s: <strong id="bm-nps">--</strong></span>
-          <span class="bm-sep">|</span>
-          <span class="bm-multipv-pill">Multi-PV: <strong>3 Active</strong></span>
-        </div>
-        <div class="multipv-strip" id="multipv-strip"></div>
-        <div class="coach-line" id="coach-tip-line">
-          <span class="coach-tag">💡 KOÇ:</span>
-          <span id="coach-tip-text">Merkez karelere hakimiyet kurup alan kazanıyor.</span>
-        </div>
-      </footer>
-
-      <div id="puzzle-banner" class="puzzle-banner glass-panel hidden">
-        <span id="puzzle-banner-text">🧩 BULMACA MODU: Hata yapılan konumda en iyi hamleyi bulun!</span>
-        <button class="mini-btn cyan" id="btn-exit-puzzle">Çıkış</button>
-      </div>
-
-      <div id="hud-toast" class="hud-toast glass-panel hidden"></div>
-    </main>
-
     <!-- C) RIGHT PANEL: DGT TURNUVA SAATİ, NOTASYON & CANLI ANALİZ (290px) -->
     <aside class="right-panel glass-panel">
       <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+      <!-- Mobile-only Opening & Multi-PV Summary inside Analysis Sheet -->
+      <div class="mobile-only-sheet-section mob-analysis-summary">
+        <div class="mob-sheet-opening-row">
+          <span class="opening-badge" id="mob-sheet-opening">A00 • Starting Position</span>
+          <span class="bm-stat">D:<strong id="mob-sheet-depth">--</strong> • <strong id="mob-sheet-nps">--</strong></span>
+        </div>
+        <div class="multipv-strip" id="mob-sheet-multipv"></div>
+      </div>
       <!-- Top Player Card (Black) -->
       <div class="player-card" id="card-black">
         <div class="player-top-row">
@@ -392,6 +501,8 @@
         </svg>
       </div>
     </aside>
+      </div>
+    </div>
   </div>
 
   <!-- PAWN PROMOTION MODAL -->
@@ -460,18 +571,18 @@
     </div>
   </div>
 
-  <!-- Three.js r147 Core + Controls + Environment + GLTF + Post-Processing -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/VignetteShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <!-- Three.js r147 Core + Controls + Environment + GLTF + Post-Processing (Offline Local Bundle) -->
+  <script src="vendor/three/three.min.js"></script>
+  <script src="vendor/three/OrbitControls.js"></script>
+  <script src="vendor/three/RoomEnvironment.js"></script>
+  <script src="vendor/three/GLTFLoader.js"></script>
+  <script src="vendor/three/CopyShader.js"></script>
+  <script src="vendor/three/LuminosityHighPassShader.js"></script>
+  <script src="vendor/three/VignetteShader.js"></script>
+  <script src="vendor/three/EffectComposer.js"></script>
+  <script src="vendor/three/RenderPass.js"></script>
+  <script src="vendor/three/ShaderPass.js"></script>
+  <script src="vendor/three/UnrealBloomPass.js"></script>
 
   <!-- PGN IMPORT MODAL -->
   <div id="pgn-import-modal" class="modal-backdrop hidden">
@@ -527,14 +638,27 @@
     </div>
   </div>
 
+  <!-- ANDROID EXIT CONFIRMATION MODAL -->
+  <div id="exit-confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel exit-confirm-card">
+      <h3>UYGULAMADAN ÇIKILSIN MI?</h3>
+      <p>Grandmaster Chess Lab oturumunuzu kapatmak üzeresiniz.</p>
+      <div class="gameover-actions">
+        <button type="button" class="glass-btn" id="btn-exit-cancel">Vazgeç</button>
+        <button type="button" class="glass-btn danger" id="btn-exit-confirm">Çıkış Yap</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Grandmaster Chess Lab Modules -->
-  <script src="js/chess-rules.js?v=51.0"></script>
-  <script src="js/openings.js?v=51.0"></script>
-  <script src="js/chess-ai.js?v=51.0"></script>
-  <script src="js/stockfish-bridge.js?v=51.0"></script>
-  <script src="js/audio.js?v=51.0"></script>
-  <script src="js/scene3d.js?v=51.0"></script>
-  <script src="js/hud.js?v=51.0"></script>
-  <script src="js/app.js?v=51.0"></script>
+  <script src="js/chess-rules.js?v=52.0"></script>
+  <script src="js/openings.js?v=52.0"></script>
+  <script src="js/chess-ai.js?v=52.0"></script>
+  <script src="js/stockfish-bridge.js?v=52.0"></script>
+  <script src="js/audio.js?v=52.0"></script>
+  <script src="js/native-bridge.js?v=52.0"></script>
+  <script src="js/scene3d.js?v=52.0"></script>
+  <script src="js/hud.js?v=52.0"></script>
+  <script src="js/app.js?v=52.0"></script>
 </body>
 </html>

@@ -6,9 +6,25 @@
 (function (global) {
   'use strict';
 
-  const SF_WASM_JS = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.wasm.js';
-  const SF_WASM_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/';
-  const SF_ASM_JS = 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js';
+  const LOCAL_SF_BASE = (() => {
+    try {
+      if (global.location && global.location.protocol !== 'file:') {
+        return new URL('vendor/stockfish/', global.location.href).href;
+      }
+    } catch (_) {}
+    return '';
+  })();
+  const SF_WASM_JS = LOCAL_SF_BASE ? `${LOCAL_SF_BASE}stockfish.wasm.js` : '';
+  const SF_WASM_BASE = LOCAL_SF_BASE;
+  const SF_ASM_JS = LOCAL_SF_BASE ? `${LOCAL_SF_BASE}stockfish.js` : '';
+
+  function isMobileDevice() {
+    try {
+      return /Android|iPhone|iPad|iPod/i.test(global.navigator?.userAgent || '') || (global.innerWidth || 1024) <= 900;
+    } catch (_) {
+      return false;
+    }
+  }
 
   function skillToElo(level) {
     const lv = Math.max(0, Math.min(20, Math.round(level)));
@@ -60,28 +76,25 @@
         this.worker = null;
       }
 
-      if (typeof Worker === 'undefined') {
+      if (typeof Worker === 'undefined' || !SF_WASM_JS || !SF_ASM_JS) {
         this._activateFallback();
         return;
       }
 
       try {
-        let code = '';
-        if (tier === 'WASM' && typeof WebAssembly === 'object') {
-          code = `
-            self.Module = {
-              locateFile: function(path) { return '${SF_WASM_BASE}' + path; }
-            };
-            importScripts('${SF_WASM_JS}');
-          `;
-        } else {
-          code = `importScripts('${SF_ASM_JS}');`;
+        const targetScript = (tier === 'WASM' && typeof WebAssembly === 'object') ? SF_WASM_JS : SF_ASM_JS;
+        let w = null;
+        try {
+          w = new Worker(targetScript);
+        } catch (_) {
+          const code = (tier === 'WASM' && typeof WebAssembly === 'object')
+            ? `self.Module = { locateFile: function(path) { return '${SF_WASM_BASE}' + path; } }; importScripts('${SF_WASM_JS}');`
+            : `importScripts('${SF_ASM_JS}');`;
+          const blob = new Blob([code], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          w = new Worker(url);
+          URL.revokeObjectURL(url);
         }
-
-        const blob = new Blob([code], { type: 'application/javascript' });
-        const url = URL.createObjectURL(blob);
-        const w = new Worker(url);
-        URL.revokeObjectURL(url);
 
         this.worker = w;
         let settled = false;
@@ -201,6 +214,19 @@
         return 0;
       }
       const { fen, forMove = false, skillLevel = null, movetime = 1100, multiPv = 3, onInfo, onBestMove } = opts;
+      const mobile = isMobileDevice();
+      const usedSkill = forMove ? (skillLevel !== null ? skillLevel : this.currentSkill) : 20;
+
+      // Balance battery life and responsiveness on mobile devices
+      let effectiveMovetime = movetime;
+      if (mobile) {
+        if (forMove) {
+          const skillScaled = Math.round(320 + (usedSkill / 20) * 580);
+          effectiveMovetime = Math.min(movetime, skillScaled);
+        } else if (movetime >= 800) {
+          effectiveMovetime = Math.min(800, Math.max(600, Math.round(movetime * 0.6)));
+        }
+      }
 
       if (this.worker && this.ready && this.engineMode !== 'FALLBACK') {
         if (this._localTimer) {
@@ -220,7 +246,6 @@
 
         const jobId = ++this.jobCounter;
         const turn = (fen.split(' ')[1] || 'w') === 'b' ? 'b' : 'w';
-        const usedSkill = forMove ? (skillLevel !== null ? skillLevel : this.currentSkill) : 20;
         const activeMultiPv = forMove && usedSkill < 15 ? 1 : multiPv;
 
         this._workerBusy = true;
@@ -251,16 +276,15 @@
 
         if (forMove && usedSkill <= 4) {
           const depthLimit = Math.max(1, usedSkill + 1);
-          this._send(`go depth ${depthLimit} movetime ${Math.min(movetime, 550)}`);
+          this._send(`go depth ${depthLimit} movetime ${Math.min(effectiveMovetime, 550)}`);
         } else {
-          this._send(`go movetime ${movetime}`);
+          this._send(`go movetime ${effectiveMovetime}`);
         }
         return jobId;
       }
 
       const jobId = ++this.jobCounter;
       const turn = (fen.split(' ')[1] || 'w') === 'b' ? 'b' : 'w';
-      const usedSkill = forMove ? (skillLevel !== null ? skillLevel : this.currentSkill) : 20;
       if (this._localTimer) {
         clearTimeout(this._localTimer);
       }
@@ -270,10 +294,20 @@
       this._localTimer = setTimeout(() => {
         this._localTimer = null;
         if (!this.currentJob || this.currentJob.id !== jobId) return;
-        const res = global.ChessAI.searchPosition(fen, {
-          skillLevel: usedSkill,
-          movetime: Math.min(movetime, 700)
-        });
+        let res;
+        try {
+          res = global.ChessAI.searchPosition(fen, {
+            skillLevel: usedSkill,
+            movetime: Math.min(effectiveMovetime, mobile ? 550 : 700)
+          });
+        } catch (err) {
+          console.warn('ChessAI fallback search warning:', err);
+          if (this.currentJob && this.currentJob.id === jobId) {
+            this.currentJob = null;
+          }
+          if (typeof onBestMove === 'function') onBestMove(null, { depth: 0, nodes: 0, nps: 0, scoreCp: 0, scoreMate: null, pv: [], bestMove: null, lines: [] }, fen);
+          return;
+        }
         if (!this.currentJob || this.currentJob.id !== jobId) return;
 
         const info = {

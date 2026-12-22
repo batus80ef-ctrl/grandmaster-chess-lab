@@ -1,0 +1,20 @@
+{
+  "name": "grandmaster-chess-lab",
+  "version": "1.0.0",
+  "description": "Grandmaster Chess Lab - Spatial 3D Chess & Stockfish Analysis App",
+  "private": true,
+  "scripts": {
+    "build:www": "node scripts/copy-www.js",
+    "cap:sync": "node scripts/copy-www.js && npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/haptics": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1"
+  }
+}

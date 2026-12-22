@@ -114,6 +114,55 @@
       this.elCareerAvgAcc = document.getElementById('career-avg-acc');
       this.elCareerWdl = document.getElementById('career-wdl');
       this.elCareerList = document.getElementById('career-history-list');
+
+      // Mobile Cockpit & Bottom Sheet Elements
+      this._boardFlipped = false;
+      this._latestTurn = 'w';
+      this._latestWhiteSec = 600;
+      this._latestBlackSec = 600;
+      this._latestCapWhite = [];
+      this._latestCapBlack = [];
+      this._latestCheckColor = null;
+      this._thinkState = { w: false, b: false };
+      this._sheetTab = 'analysis';
+      this._sheetOpen = false;
+
+      this.elMobOppCard = document.getElementById('mob-opp-card');
+      this.elMobOppAvatar = document.getElementById('mob-opp-avatar');
+      this.elMobOppName = document.getElementById('mob-opp-name');
+      this.elMobOppRating = document.getElementById('mob-opp-rating');
+      this.elMobOppSpinner = document.getElementById('mob-opp-spinner');
+      this.elMobOppCaptured = document.getElementById('mob-opp-captured');
+      this.elMobOppClockShell = document.getElementById('mob-opp-clock-shell');
+      this.elMobOppClock = document.getElementById('mob-opp-clock');
+
+      this.elMobUserCard = document.getElementById('mob-user-card');
+      this.elMobUserAvatar = document.getElementById('mob-user-avatar');
+      this.elMobUserName = document.getElementById('mob-user-name');
+      this.elMobUserCareerChip = document.getElementById('mob-user-career-chip');
+      this.elMobUserSpinner = document.getElementById('mob-user-spinner');
+      this.elMobUserRating = document.getElementById('mob-user-rating');
+      this.elMobUserCaptured = document.getElementById('mob-user-captured');
+      this.elMobUserClockShell = document.getElementById('mob-user-clock-shell');
+      this.elMobUserClock = document.getElementById('mob-user-clock');
+
+      this.elMobEvalReadout = document.getElementById('mob-eval-readout');
+      this.elMobCoachTipText = document.getElementById('mob-coach-tip-text');
+      this.elMobBtnTheme = document.getElementById('mob-btn-theme');
+      this.elMobBtnView = document.getElementById('mob-btn-view');
+      this.elMobBtnSound = document.getElementById('mob-btn-sound');
+      this.elMobBtnAnalysis = document.getElementById('mob-btn-analysis');
+      this.elMobBtnSettings = document.getElementById('mob-btn-settings');
+
+      this.elSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
+      this.elDrawerShell = document.getElementById('cockpit-drawer-shell');
+      this.elSheetChrome = this.elDrawerShell?.querySelector('.mobile-sheet-chrome') || null;
+      this.elMobSheetEngineTag = document.getElementById('mob-sheet-engine-tag');
+      this.elMobSheetOpening = document.getElementById('mob-sheet-opening');
+      this.elMobSheetDepth = document.getElementById('mob-sheet-depth');
+      this.elMobSheetNps = document.getElementById('mob-sheet-nps');
+      this.elMobSheetMultiPv = document.getElementById('mob-sheet-multipv');
+      this.elExitConfirmModal = document.getElementById('exit-confirm-modal');
     }
 
     _bindEvents() {
@@ -273,12 +322,100 @@
       document.getElementById('go-download-pgn').addEventListener('click', () => this.cb.onExportPGN?.());
       document.getElementById('go-download-csv').addEventListener('click', () => this.cb.onExportCSV?.());
       document.getElementById('go-inspect-board').addEventListener('click', () => this.hideGameOverModal());
+
+      // Mobile Top Bar, Action Bar, Bottom Sheet & Exit Confirm
+      this.elMobBtnTheme?.addEventListener('click', () => this.cb.onCycleTheme?.());
+      this.elMobBtnView?.addEventListener('click', () => this.cb.onToggleView?.());
+      this.elMobBtnSound?.addEventListener('click', () => this.cb.onToggleSound?.());
+
+      document.getElementById('mob-btn-undo')?.addEventListener('click', () => this.cb.onUndo?.());
+      document.getElementById('mob-btn-flip')?.addEventListener('click', () => this.cb.onFlipBoard?.());
+      this.elMobBtnAnalysis?.addEventListener('click', () => {
+        if (this._sheetOpen && this._sheetTab === 'analysis') this.closeMobileSheet();
+        else this.openMobileSheet('analysis');
+      });
+      this.elMobBtnSettings?.addEventListener('click', () => {
+        if (this._sheetOpen && this._sheetTab === 'settings') this.closeMobileSheet();
+        else this.openMobileSheet('settings');
+      });
+
+      document.getElementById('mob-sheet-pgn-import')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.showPgnImportModal();
+      });
+      document.getElementById('mob-sheet-pgn-export')?.addEventListener('click', () => this.cb.onExportPGN?.());
+      document.getElementById('mob-sheet-csv-export')?.addEventListener('click', () => this.cb.onExportCSV?.());
+
+      const bindMobileCardCareer = (el, slot) => {
+        if (!el) return;
+        const trigger = () => {
+          const side = slot === 'top' ? (this._boardFlipped ? 'w' : 'b') : (this._boardFlipped ? 'b' : 'w');
+          if (!this._isAiBattle && !this._isPgnMode && this._humanColor === side) {
+            this.cb.onOpenCareer?.();
+          }
+        };
+        el.addEventListener('click', trigger);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            trigger();
+          }
+        });
+      };
+      bindMobileCardCareer(this.elMobOppCard, 'top');
+      bindMobileCardCareer(this.elMobUserCard, 'bot');
+
+      document.querySelectorAll('.sheet-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.setMobileSheetTab(btn.dataset.sheetTab || 'analysis');
+        });
+      });
+      document.getElementById('btn-close-sheet')?.addEventListener('click', () => this.closeMobileSheet());
+      this.elSheetBackdrop?.addEventListener('click', () => this.closeMobileSheet());
+
+      if (this.elSheetChrome && this.elDrawerShell) {
+        let dragStartY = 0;
+        let dragDelta = 0;
+        let dragging = false;
+        this.elSheetChrome.addEventListener('touchstart', (e) => {
+          if (!this._sheetOpen || e.touches.length !== 1) return;
+          if (e.target.closest('button')) return;
+          dragStartY = e.touches[0].clientY;
+          dragDelta = 0;
+          dragging = true;
+          this.elDrawerShell.style.transition = 'none';
+        }, { passive: true });
+        this.elSheetChrome.addEventListener('touchmove', (e) => {
+          if (!dragging || e.touches.length !== 1) return;
+          dragDelta = Math.max(0, e.touches[0].clientY - dragStartY);
+          this.elDrawerShell.style.transform = `translateY(${dragDelta}px)`;
+        }, { passive: true });
+        const finishDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          this.elDrawerShell.style.transition = '';
+          this.elDrawerShell.style.transform = '';
+          if (dragDelta > 70) {
+            this.closeMobileSheet();
+          }
+        };
+        this.elSheetChrome.addEventListener('touchend', finishDrag);
+        this.elSheetChrome.addEventListener('touchcancel', finishDrag);
+      }
+
+      document.getElementById('btn-exit-cancel')?.addEventListener('click', () => this.hideExitConfirmModal());
+      document.getElementById('btn-exit-confirm')?.addEventListener('click', () => this.cb.onConfirmExit?.());
+
+      this._syncMobilePlayerBars();
     }
 
     updateEngineStatus({ mode, skill, elo, scenarioLabel }) {
       const prefix = mode === 'FALLBACK' ? 'ALPHA-BETA ENGINE' : `STOCKFISH ${mode === 'WASM' ? 'WASM' : 'ENGINE'} ACTIVE`;
       const scen = scenarioLabel || 'TOURNAMENT MODE';
       this.elStatusText.textContent = `${prefix} • LEVEL ${skill} • ${scen.toUpperCase()}`;
+      if (this.elMobSheetEngineTag) {
+        this.elMobSheetEngineTag.textContent = mode === 'FALLBACK' ? `FALLBACK • LVL ${skill}` : `SF ${mode === 'WASM' ? 'WASM' : 'JS'} • LVL ${skill}`;
+      }
       this.elSkillSlider.value = String(skill);
       this.elSkillBadge.textContent = `LVL ${skill} • ${elo} ELO`;
       if (this._isPgnMode) return;
@@ -289,6 +426,7 @@
         const aiRatingEl = this._humanColor === 'w' ? this.elRatingBlack : this.elRatingWhite;
         if (aiRatingEl) aiRatingEl.textContent = `ELO ${elo} • GM Engine`;
       }
+      this._syncMobilePlayerBars();
     }
 
     setPgnPlayers(whiteTitle, blackTitle, eventTitle) {
@@ -310,6 +448,7 @@
         c.removeAttribute('role');
         c.removeAttribute('title');
       });
+      this._syncMobilePlayerBars();
     }
 
     updatePlayersForMode(isAiBattle, elo, humanColor = 'w') {
@@ -364,6 +503,7 @@
         setCardRole(this._humanColor === 'w', this.elCardWhite, this.elAvatarWhite, this.elNameWhite, this.elSideTagWhite, this.elCareerChipWhite, this.elRatingWhite, '(Beyaz)');
         setCardRole(this._humanColor === 'b', this.elCardBlack, this.elAvatarBlack, this.elNameBlack, this.elSideTagBlack, this.elCareerChipBlack, this.elRatingBlack, '(Siyah)');
       }
+      this._syncMobilePlayerBars();
     }
 
     setSideActive(sidePref) {
@@ -374,13 +514,17 @@
 
     setBoardFlipped(flipped) {
       const f = !!flipped;
+      this._boardFlipped = f;
       if (this.elRightPanel) this.elRightPanel.classList.toggle('is-flipped', f);
       if (this.elFlipBoardBtn) this.elFlipBoardBtn.classList.toggle('is-flipped', f);
+      this._syncMobilePlayerBars();
     }
 
     updateCheckWarning(checkedColor, isCheckmate = false) {
+      this._latestCheckColor = checkedColor || null;
       this.elCardWhite?.classList.toggle('in-check', checkedColor === 'w');
       this.elCardBlack?.classList.toggle('in-check', checkedColor === 'b');
+      this._syncMobilePlayerBars();
       if (!this.elCheckWarningPill || !this.elCheckWarningText) return;
       if (!checkedColor) {
         this.elCheckWarningPill.classList.add('hidden');
@@ -395,24 +539,32 @@
 
     setAiThinking(active, thinkingColor = null) {
       const targetColor = thinkingColor || (this._humanColor === 'w' ? 'b' : 'w');
+      this._thinkState.b = !!(active && targetColor === 'b');
+      this._thinkState.w = !!(active && targetColor === 'w');
       if (this.elAiSpinnerB) {
-        this.elAiSpinnerB.classList.toggle('hidden', !active || (!this._isAiBattle && targetColor !== 'b') || (this._isAiBattle && targetColor !== 'b'));
+        this.elAiSpinnerB.classList.toggle('hidden', !this._thinkState.b);
       }
       if (this.elAiSpinnerW) {
-        this.elAiSpinnerW.classList.toggle('hidden', !active || (!this._isAiBattle && targetColor !== 'w') || (this._isAiBattle && targetColor !== 'w'));
+        this.elAiSpinnerW.classList.toggle('hidden', !this._thinkState.w);
       }
+      this._syncMobilePlayerBars();
     }
 
     updateViewLabel(mode) {
       this.elViewLabel.textContent = mode === '3D' ? 'VIEW 3D / 2D' : 'VIEW 2D / 3D';
+      if (this.elMobBtnView) this.elMobBtnView.textContent = mode;
     }
 
     updateSoundState(enabled) {
       this.elSoundIcon.textContent = enabled ? '🔊' : '🔇';
       this.elSoundLabel.textContent = enabled ? 'SES AÇIK' : 'SES KAPALI';
+      if (this.elMobBtnSound) this.elMobBtnSound.textContent = enabled ? '🔊' : '🔇';
     }
 
     updateTurnAndClocks(turn, whiteSec, blackSec) {
+      this._latestTurn = turn;
+      this._latestWhiteSec = whiteSec;
+      this._latestBlackSec = blackSec;
       this.elCardWhite.classList.toggle('active-turn', turn === 'w');
       this.elCardBlack.classList.toggle('active-turn', turn === 'b');
 
@@ -421,6 +573,7 @@
 
       this.elClockWhite.classList.toggle('low-time', whiteSec <= 20);
       this.elClockBlack.classList.toggle('low-time', blackSec <= 20);
+      this._syncMobilePlayerBars();
     }
 
     setTimeControlActive(minutes) {
@@ -445,6 +598,7 @@
         }
       }
       this.elEvalReadout.textContent = readout;
+      if (this.elMobEvalReadout) this.elMobEvalReadout.textContent = readout;
 
       // Map winPct [0..100] to angle [-84deg..+84deg] around instrument dial pivot (110, 102)
       const angle = ((winPct - 50) / 50) * 84;
@@ -476,6 +630,9 @@
         const adv = delta > 0 ? `<span class="mat-adv-badge">+${delta}</span>` : '';
         this.elCapturedWhite.innerHTML = `<span class="captured-glyphs">${glyphs || '—'}</span>${adv}`;
       }
+      this._latestCapWhite = capturedWhite;
+      this._latestCapBlack = capturedBlack;
+      this._syncMobilePlayerBars();
     }
 
     updateArrowsToggle(enabled) {
@@ -500,8 +657,12 @@
     }
 
     updateCoachTip(text) {
+      const msg = text || 'Konum dengeli, taş koordinasyonu korunuyor.';
       if (this.elCoachTipText) {
-        this.elCoachTipText.textContent = text || 'Konum dengeli, taş koordinasyonu korunuyor.';
+        this.elCoachTipText.textContent = msg;
+      }
+      if (this.elMobCoachTipText) {
+        this.elMobCoachTipText.textContent = msg;
       }
     }
 
@@ -574,8 +735,10 @@
     }
 
     updateOpening(opening) {
-      if (this.elOpeningBadge && opening) {
-        this.elOpeningBadge.textContent = `${opening.eco} • ${opening.name}`;
+      if (opening) {
+        const txt = `${opening.eco} • ${opening.name}`;
+        if (this.elOpeningBadge) this.elOpeningBadge.textContent = txt;
+        if (this.elMobSheetOpening) this.elMobSheetOpening.textContent = txt;
       }
     }
 
@@ -590,20 +753,19 @@
       }
       this.elBmDepth.textContent = depth ? String(depth) : '--';
       this.elBmNps.textContent = formatNps(nps);
+      if (this.elMobSheetDepth) this.elMobSheetDepth.textContent = depth ? String(depth) : '--';
+      if (this.elMobSheetNps) this.elMobSheetNps.textContent = formatNps(nps);
 
-      if (this.elMultiPvStrip) {
-        const items = (lines && lines.length > 0) ? lines.slice(0, 3) : [];
-        if (items.length === 0) {
-          this.elMultiPvStrip.innerHTML = '';
-        } else {
-          this.elMultiPvStrip.innerHTML = items.map((ln, idx) => {
-            const rank = idx + 1;
-            const sc = ChessRules.formatEvalShort(ln.scoreCp, ln.scoreMate);
-            const sanShort = fen && ln.pv ? ChessRules.pvUciToSan(fen, ln.pv, 3) : (ln.bestMove || '');
-            return `<span class="mpv-item mpv-${rank}"><span>#${rank}</span><span class="mpv-score">${sc}</span><span>${sanShort}</span></span>`;
-          }).join('');
-        }
-      }
+      const items = (lines && lines.length > 0) ? lines.slice(0, 3) : [];
+      const stripHtml = items.length === 0 ? '' : items.map((ln, idx) => {
+        const rank = idx + 1;
+        const sc = ChessRules.formatEvalShort(ln.scoreCp, ln.scoreMate);
+        const sanShort = fen && ln.pv ? ChessRules.pvUciToSan(fen, ln.pv, 3) : (ln.bestMove || '');
+        return `<span class="mpv-item mpv-${rank}"><span>#${rank}</span><span class="mpv-score">${sc}</span><span>${sanShort}</span></span>`;
+      }).join('');
+
+      if (this.elMultiPvStrip) this.elMultiPvStrip.innerHTML = stripHtml;
+      if (this.elMobSheetMultiPv) this.elMobSheetMultiPv.innerHTML = stripHtml;
     }
 
     updateNotationAndChart(game, activePly) {
@@ -632,6 +794,7 @@
             retry.title = 'Bu hatadan bulmaca olarak tekrar dene';
             retry.addEventListener('click', (e) => {
               e.stopPropagation();
+              this.closeMobileSheet();
               this.cb.onRetryMistake?.(ply);
             });
             td.appendChild(retry);
@@ -735,10 +898,155 @@
       if (force === undefined) {
         this.elMenuModal.classList.toggle('hidden');
       } else if (force) {
+        this.closeMobileSheet();
         this.elMenuModal.classList.remove('hidden');
       } else {
         this.elMenuModal.classList.add('hidden');
       }
+    }
+
+    openMobileSheet(tab = 'analysis') {
+      this._sheetOpen = true;
+      this.setMobileSheetTab(tab);
+      this.elDrawerShell?.classList.add('is-open');
+      this.elSheetBackdrop?.classList.add('is-open');
+      this.elDrawerShell?.setAttribute('aria-hidden', 'false');
+      this.elSheetBackdrop?.setAttribute('aria-hidden', 'false');
+      this.elMobBtnAnalysis?.classList.toggle('is-active', tab === 'analysis');
+      this.elMobBtnSettings?.classList.toggle('is-active', tab === 'settings');
+      this.elMobBtnAnalysis?.setAttribute('aria-expanded', String(tab === 'analysis'));
+      this.elMobBtnSettings?.setAttribute('aria-expanded', String(tab === 'settings'));
+    }
+
+    closeMobileSheet() {
+      this._sheetOpen = false;
+      this.elDrawerShell?.classList.remove('is-open');
+      this.elSheetBackdrop?.classList.remove('is-open');
+      this.elDrawerShell?.setAttribute('aria-hidden', 'true');
+      this.elSheetBackdrop?.setAttribute('aria-hidden', 'true');
+      this.elMobBtnAnalysis?.classList.remove('is-active');
+      this.elMobBtnSettings?.classList.remove('is-active');
+      this.elMobBtnAnalysis?.setAttribute('aria-expanded', 'false');
+      this.elMobBtnSettings?.setAttribute('aria-expanded', 'false');
+    }
+
+    isMobileSheetOpen() {
+      return !!this._sheetOpen;
+    }
+
+    setMobileSheetTab(tab) {
+      const target = tab === 'settings' ? 'settings' : 'analysis';
+      this._sheetTab = target;
+      if (this.elDrawerShell) this.elDrawerShell.dataset.activeTab = target;
+      document.querySelectorAll('.sheet-tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.sheetTab === target);
+      });
+      if (this._sheetOpen) {
+        this.elMobBtnAnalysis?.classList.toggle('is-active', target === 'analysis');
+        this.elMobBtnSettings?.classList.toggle('is-active', target === 'settings');
+      }
+    }
+
+    showExitConfirmModal() {
+      this.elExitConfirmModal?.classList.remove('hidden');
+    }
+
+    hideExitConfirmModal() {
+      this.elExitConfirmModal?.classList.add('hidden');
+    }
+
+    closeTopOpenModal() {
+      const order = [
+        this.elExitConfirmModal,
+        this.elMenuModal,
+        this.elPgnImportModal,
+        this.elCareerModal,
+        this.elGameOverModal
+      ];
+      for (const m of order) {
+        if (m && !m.classList.contains('hidden')) {
+          m.classList.add('hidden');
+          return true;
+        }
+      }
+      if (this.elPromoModal && !this.elPromoModal.classList.contains('hidden')) {
+        this.elPromoModal.classList.add('hidden');
+        this.cb.onCancelPromotion?.();
+        return true;
+      }
+      return false;
+    }
+
+    _syncMobilePlayerBars() {
+      if (!this.elMobOppCard || !this.elMobUserCard) return;
+      const topSide = this._boardFlipped ? 'w' : 'b';
+      const botSide = this._boardFlipped ? 'b' : 'w';
+
+      const applySlot = (side, cardEl, avatarEl, nameEl, ratingEl, spinnerEl, capEl, clockShellEl, clockEl, chipEl) => {
+        const isWhite = side === 'w';
+        const srcAvatar = isWhite ? this.elAvatarWhite : this.elAvatarBlack;
+        const srcName = isWhite ? this.elNameWhite : this.elNameBlack;
+        const srcRating = isWhite ? this.elRatingWhite : this.elRatingBlack;
+        const srcCap = isWhite ? this.elCapturedWhite : this.elCapturedBlack;
+        const sec = isWhite ? this._latestWhiteSec : this._latestBlackSec;
+
+        if (avatarEl && srcAvatar) {
+          avatarEl.className = `${srcAvatar.className} mob-avatar`;
+          avatarEl.innerHTML = srcAvatar.innerHTML;
+        }
+        if (nameEl && srcName) nameEl.textContent = srcName.textContent;
+        if (ratingEl && srcRating) ratingEl.textContent = srcRating.textContent;
+        if (spinnerEl) spinnerEl.classList.toggle('hidden', !this._thinkState[side]);
+        if (capEl && srcCap) capEl.innerHTML = srcCap.innerHTML;
+        if (clockEl) {
+          clockEl.textContent = formatClock(sec);
+          clockEl.classList.toggle('low-time', sec <= 20);
+        }
+        if (clockShellEl) {
+          clockShellEl.classList.toggle('dgt-cyan', isWhite);
+          clockShellEl.classList.toggle('dgt-red', !isWhite);
+          clockShellEl.classList.toggle('active-turn', this._latestTurn === side);
+        }
+        const isHumanSlot = !this._isAiBattle && !this._isPgnMode && this._humanColor === side;
+        if (chipEl) chipEl.classList.toggle('hidden', !isHumanSlot);
+        cardEl.classList.toggle('clickable-card', isHumanSlot);
+        cardEl.classList.toggle('active-turn', this._latestTurn === side);
+        cardEl.classList.toggle('in-check', this._latestCheckColor === side);
+        if (isHumanSlot) {
+          cardEl.setAttribute('role', 'button');
+          cardEl.setAttribute('tabindex', '0');
+          cardEl.setAttribute('title', 'Kariyer İstatistiklerini Aç');
+        } else {
+          cardEl.removeAttribute('role');
+          cardEl.removeAttribute('tabindex');
+          cardEl.removeAttribute('title');
+        }
+      };
+
+      applySlot(
+        topSide,
+        this.elMobOppCard,
+        this.elMobOppAvatar,
+        this.elMobOppName,
+        this.elMobOppRating,
+        this.elMobOppSpinner,
+        this.elMobOppCaptured,
+        this.elMobOppClockShell,
+        this.elMobOppClock,
+        null
+      );
+      applySlot(
+        botSide,
+        this.elMobUserCard,
+        this.elMobUserAvatar,
+        this.elMobUserName,
+        this.elMobUserRating,
+        this.elMobUserSpinner,
+        this.elMobUserCaptured,
+        this.elMobUserClockShell,
+        this.elMobUserClock,
+        this.elMobUserCareerChip
+      );
     }
 
     updateArrowStateLabel(enabled) {

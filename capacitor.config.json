@@ -1,0 +1,12 @@
+{
+  "appId": "com.batu.grandmasterchesslab",
+  "appName": "Grandmaster Chess Lab",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0e0a07"
+  }
+}

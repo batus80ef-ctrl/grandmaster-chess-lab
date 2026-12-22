@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { ChessRules, OpeningExplorer, StockfishBridge, SoundEngine, ChessScene3D, ChessHUD, skillToElo } = global;
+  const { ChessRules, OpeningExplorer, StockfishBridge, SoundEngine, ChessScene3D, ChessHUD, NativeBridge, skillToElo } = global;
   const CAREER_KEY = 'gm_chess_lab_career_v1';
   const THEMES = [
     { key: 'salon', label: 'SALON', toast: 'Tema: Grandmaster Salonu' },
@@ -149,6 +149,8 @@
         onOpenCareer: () => this._openCareerModal(),
         onClearCareer: () => this._clearCareerStats(),
         onPromotionPick: (piece) => this._completePromotion(piece),
+        onCancelPromotion: () => { this.pendingPromotion = null; },
+        onConfirmExit: () => NativeBridge?.exitApp(),
         onNewGame: () => this._startScenario(this.scenario),
         onReviewMistakes: () => this._reviewMistakes(),
         onFlipBoard: () => this._flipBoard(),
@@ -189,6 +191,11 @@
           return;
         }
         if (e.key === 'Escape') {
+          if (this.hud.closeTopOpenModal()) return;
+          if (this.hud.isMobileSheetOpen()) {
+            this.hud.closeMobileSheet();
+            return;
+          }
           this.hud.toggleMenuModal();
         } else if (e.key === 'ArrowLeft') {
           if (this.puzzleState) return;
@@ -208,6 +215,16 @@
 
       // Clock ticker
       setInterval(() => this._tickClocks(), 200);
+
+      // Android hardware back button handling (Capacitor App plugin)
+      NativeBridge?.registerBackButton(() => {
+        if (this.hud.closeTopOpenModal()) return;
+        if (this.hud.isMobileSheetOpen()) {
+          this.hud.closeMobileSheet();
+          return;
+        }
+        this.hud.showExitConfirmModal();
+      });
 
       // Initial render sync
       this._syncAllToCurrentGame();
@@ -616,8 +633,13 @@
 
       this.scene3d.animateMove(res.move, () => {
         this.isAnimating = false;
-        if (res.move.capture) this.sound.playCapture();
-        else this.sound.playMove(false);
+        if (res.move.capture) {
+          this.sound.playCapture();
+          NativeBridge?.hapticCapture();
+        } else {
+          this.sound.playMove(false);
+          NativeBridge?.hapticMove();
+        }
 
         const playedUci = res.move.uci;
         if (ps.bestMoveUci && playedUci === ps.bestMoveUci) {
@@ -717,6 +739,7 @@
           this.legalMovesForSelected = pGame.getLegalMovesForSquare(sq);
           this.scene3d.setSelection(sq, this.legalMovesForSelected);
           this.sound.playSelect();
+          NativeBridge?.hapticSelect();
         } else {
           this.selectedSq = -1;
           this.legalMovesForSelected = [];
@@ -758,6 +781,7 @@
         this.legalMovesForSelected = this.game.getLegalMovesForSquare(sq);
         this.scene3d.setSelection(sq, this.legalMovesForSelected);
         this.sound.playSelect();
+        NativeBridge?.hapticSelect();
       } else {
         this.selectedSq = -1;
         this.legalMovesForSelected = [];
@@ -821,16 +845,23 @@
         this.isAnimating = false;
         if (move.promotion) {
           this.sound.playPromotion();
+          NativeBridge?.hapticMove();
         } else if (move.castling) {
           this.sound.playCastle();
+          NativeBridge?.hapticMove();
         } else if (move.capture) {
           this.sound.playCapture();
+          NativeBridge?.hapticCapture();
         } else {
           this.sound.playMove(false);
+          NativeBridge?.hapticMove();
         }
 
         if (isCheck) {
-          setTimeout(() => this.sound.playCheck(), 90);
+          setTimeout(() => {
+            this.sound.playCheck();
+            NativeBridge?.hapticCheck();
+          }, 90);
         }
 
         if (res.gameOver) {
@@ -854,6 +885,7 @@
       this.hud.setAiThinking(false);
       this.sound.playGameEnd(result.winner === this.humanColor);
       if (result.status === 'checkmate') {
+        NativeBridge?.hapticCheckmate(result.winner === this.humanColor);
         this.scene3d.triggerCheckmateCamera(this.game.getKingSquare(this.game.getTurn()));
       }
       const review = this._computeGameReview();

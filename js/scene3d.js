@@ -881,6 +881,10 @@
     constructor(container, callbacks = {}) {
       this.container = container;
       this.callbacks = callbacks;
+      this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 900;
+      this._showSideRacks = true;
+      this._activePointers = new Set();
+      this._multiTouchGesture = false;
 
       this.viewMode = '3D';
       this.flipped = false;
@@ -949,7 +953,7 @@
       }
       this.renderer.setClearColor(0x140e0a, 1);
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.5));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
@@ -963,7 +967,16 @@
       if (typeof THREE.OrbitControls === 'function') {
         this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.07;
+        this.controls.dampingFactor = this.isMobile ? 0.085 : 0.07;
+        this.controls.enablePan = !this.isMobile;
+        this.controls.rotateSpeed = this.isMobile ? 0.68 : 1.0;
+        this.controls.zoomSpeed = this.isMobile ? 0.9 : 1.0;
+        if (typeof THREE.TOUCH !== 'undefined') {
+          this.controls.touches = {
+            ONE: THREE.TOUCH.ROTATE,
+            TWO: THREE.TOUCH.DOLLY_ROTATE
+          };
+        }
         this.controls.target.set(0, 0.12, 0.15);
         this.controls.minDistance = 6.2;
         this.controls.maxDistance = 48;
@@ -999,9 +1012,12 @@
         console.warn('RoomEnvironment skipped, using studio lighting fallback:', err);
       }
 
-      // Safe Post-Processing Chain with WebGL2 MSAA preservation
+      // Mobile Performance Profile bypasses EffectComposer/Bloom/Vignette for high FPS and lower thermals
       this.composer = null;
       this.composerRT = null;
+      if (this.isMobile) {
+        return;
+      }
       try {
         if (typeof THREE.EffectComposer === 'function' && typeof THREE.RenderPass === 'function') {
           let composer;
@@ -1388,6 +1404,7 @@
     }
 
     _initSideRacks() {
+      this.sideRackGroup = new THREE.Group();
       const trayBaseGeo = new THREE.BoxGeometry(1.76, 0.24, 7.8);
       const trayLipGeo = new THREE.BoxGeometry(1.62, 0.04, 7.66);
       const velvetGeo = new THREE.BoxGeometry(1.48, 0.05, 7.46);
@@ -1399,12 +1416,12 @@
         tray.position.set(rx, -0.24, 0);
         tray.receiveShadow = true;
         tray.castShadow = true;
-        this.scene.add(tray);
+        this.sideRackGroup.add(tray);
 
         // Delicate recessed brass inlay rim
         const lip = new THREE.Mesh(trayLipGeo, this.brassMat);
         lip.position.set(rx, -0.118, 0);
-        this.scene.add(lip);
+        this.sideRackGroup.add(lip);
 
         // Deep, rich burgundy (Black rack) / forest emerald (White rack) velvet cushion
         const velvetBed = new THREE.Mesh(
@@ -1413,12 +1430,26 @@
         );
         velvetBed.position.set(rx, -0.105, 0);
         velvetBed.receiveShadow = true;
-        this.scene.add(velvetBed);
+        this.sideRackGroup.add(velvetBed);
 
         const trim = new THREE.Mesh(trimGeo, this.brassMat);
         trim.position.set(rx, -0.34, 0);
-        this.scene.add(trim);
+        this.sideRackGroup.add(trim);
       });
+      this.scene.add(this.sideRackGroup);
+      this._updateSideRackVisibility(
+        this.container.clientWidth || window.innerWidth,
+        this.container.clientHeight || window.innerHeight
+      );
+    }
+
+    _updateSideRackVisibility(w, h) {
+      const aspect = (w || 1) / (h || 1);
+      const show = !(this.isMobile && aspect < 0.95);
+      this._showSideRacks = show;
+      if (this.sideRackGroup) this.sideRackGroup.visible = show;
+      for (const m of this.capturedMeshesWhite) m.visible = show;
+      for (const m of this.capturedMeshesBlack) m.visible = show;
     }
 
     _initAtmosphereAndLights() {
@@ -1430,7 +1461,8 @@
       this.spotLight = new THREE.SpotLight(0xffe3ba, 1.85, 40, Math.PI / 4.8, 0.90, 1.1);
       this.spotLight.position.set(-1.4, 13.5, 1.2);
       this.spotLight.castShadow = true;
-      this.spotLight.shadow.mapSize.set(2048, 2048);
+      const shadowSize = this.isMobile ? 1024 : 2048;
+      this.spotLight.shadow.mapSize.set(shadowSize, shadowSize);
       this.spotLight.shadow.camera.near = 4;
       this.spotLight.shadow.camera.far = 30;
       this.spotLight.shadow.bias = -0.00025;
@@ -1485,8 +1517,8 @@
       cone.rotation.x = 0.18;
       this.scene.add(cone);
 
-      // Floating Warm Gold Dust Particles
-      const count = 320;
+      // Floating Warm Gold Dust Particles (reduced on mobile for GPU fillrate)
+      const count = this.isMobile ? 90 : 320;
       const positions = new Float32Array(count * 3);
       this.dustVelocities = [];
       for (let i = 0; i < count; i++) {
@@ -1737,6 +1769,7 @@
       capturedWhite.forEach((p) => {
         const m = this._createPieceMesh(p);
         m.scale.setScalar(0.74);
+        m.visible = this._showSideRacks;
         this.scene.add(m);
         this.capturedMeshesWhite.push(m);
       });
@@ -1745,6 +1778,7 @@
       capturedBlack.forEach((p) => {
         const m = this._createPieceMesh(p);
         m.scale.setScalar(0.74);
+        m.visible = this._showSideRacks;
         this.scene.add(m);
         this.capturedMeshesBlack.push(m);
       });
@@ -1820,7 +1854,10 @@
           endScale: 0.74,
           arcHeight: 2.35,
           duration: 0.5,
-          elapsed: 0
+          elapsed: 0,
+          onComplete: () => {
+            if (!this._showSideRacks) capturedEntry.group.visible = false;
+          }
         });
       }
 
@@ -2288,6 +2325,10 @@
 
     _computeFitScale(w, h) {
       const aspect = Math.max(0.35, (w || 1) / (h || 1));
+      if (this.isMobile && aspect < 0.95) {
+        // Fit the 8x8 board + ebony border cleanly at maximum width in mobile portrait
+        return Math.max(1.0, 0.95 / aspect + 0.22);
+      }
       return Math.max(1.0, 1.08 / aspect);
     }
 
@@ -2354,6 +2395,7 @@
       const dom = this.renderer.domElement;
 
       this._onPointerMove = (e) => {
+        if (e.pointerType === 'touch') return;
         this._pendingHoverEvent = { clientX: e.clientX, clientY: e.clientY };
       };
 
@@ -2364,21 +2406,42 @@
       };
 
       this._onPointerDown = (e) => {
-        if (e.button !== 0) return;
-        this.pointerDownPos = { x: e.clientX, y: e.clientY };
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        this._activePointers.add(e.pointerId);
+        if (this._activePointers.size > 1) {
+          this._multiTouchGesture = true;
+          this.pointerDownPos = null;
+          return;
+        }
+        this._multiTouchGesture = false;
+        this.pointerDownPos = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
       };
 
       this._onPointerUp = (e) => {
-        if (e.button !== 0 || !this.pointerDownPos) return;
+        this._activePointers.delete(e.pointerId);
+        if (this._activePointers.size === 0 && this._multiTouchGesture) {
+          this._multiTouchGesture = false;
+          this.pointerDownPos = null;
+          return;
+        }
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!this.pointerDownPos || this.pointerDownPos.pointerId !== e.pointerId) return;
         const dx = e.clientX - this.pointerDownPos.x;
         const dy = e.clientY - this.pointerDownPos.y;
         this.pointerDownPos = null;
-        if (Math.hypot(dx, dy) > 8) return;
+        const threshold = this.isMobile ? 12 : 8;
+        if (Math.hypot(dx, dy) > threshold) return;
 
         const sq = this._raycastSquareFromEvent(e);
         if (sq >= 0 && this.callbacks.onSquareClick) {
           this.callbacks.onSquareClick(sq);
         }
+      };
+
+      this._onPointerCancel = (e) => {
+        this._activePointers.delete(e.pointerId);
+        if (this._activePointers.size === 0) this._multiTouchGesture = false;
+        this.pointerDownPos = null;
       };
 
       this._onResize = () => this.resize();
@@ -2387,6 +2450,7 @@
       dom.addEventListener('pointerleave', this._onPointerLeave);
       dom.addEventListener('pointerdown', this._onPointerDown);
       dom.addEventListener('pointerup', this._onPointerUp);
+      dom.addEventListener('pointercancel', this._onPointerCancel);
 
       window.addEventListener('resize', this._onResize);
       if (typeof ResizeObserver !== 'undefined') {
@@ -2404,6 +2468,8 @@
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.5));
+      this._updateSideRackVisibility(w, h);
       if (this.composer) {
         try {
           this.composer.setSize(w, h);
@@ -2424,6 +2490,7 @@
         if (this._onPointerLeave) dom.removeEventListener('pointerleave', this._onPointerLeave);
         if (this._onPointerDown) dom.removeEventListener('pointerdown', this._onPointerDown);
         if (this._onPointerUp) dom.removeEventListener('pointerup', this._onPointerUp);
+        if (this._onPointerCancel) dom.removeEventListener('pointercancel', this._onPointerCancel);
       }
       if (this._onResize) window.removeEventListener('resize', this._onResize);
       if (this._resizeObserver) this._resizeObserver.disconnect();
