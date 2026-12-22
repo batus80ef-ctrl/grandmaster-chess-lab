@@ -47,6 +47,7 @@
       this._workerBusy = false;
       this._stopping = false;
       this._localTimer = null;
+      this._lastInfoEmitMs = 0;
     }
 
     init() {
@@ -415,6 +416,11 @@
 
         job.lastInfo = info;
         if (typeof job.onInfo === 'function') {
+          if (isMobileDevice()) {
+            const now = performance.now();
+            if (now - this._lastInfoEmitMs < 180) return;
+            this._lastInfoEmitMs = now;
+          }
           job.onInfo(info, job.fen);
         }
       }

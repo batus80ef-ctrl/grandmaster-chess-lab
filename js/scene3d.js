@@ -26,8 +26,8 @@
   // =========================================================================
   // Photorealistic Procedural Texture Sets (Diffuse + Roughness + Bump)
   // =========================================================================
-  function createMapleTextureSet() {
-    const size = 512;
+  function createMapleTextureSet(texSize = 512) {
+    const size = texSize;
     const cDiff = document.createElement('canvas');
     const cRough = document.createElement('canvas');
     const cBump = document.createElement('canvas');
@@ -99,8 +99,8 @@
     return { map, roughnessMap, bumpMap };
   }
 
-  function createWalnutTextureSet() {
-    const size = 512;
+  function createWalnutTextureSet(texSize = 512) {
+    const size = texSize;
     const cDiff = document.createElement('canvas');
     const cRough = document.createElement('canvas');
     const cBump = document.createElement('canvas');
@@ -159,8 +159,8 @@
     return { map, roughnessMap, bumpMap };
   }
 
-  function createEbonyTextureSet() {
-    const size = 512;
+  function createEbonyTextureSet(texSize = 512) {
+    const size = texSize;
     const cDiff = document.createElement('canvas');
     const cBump = document.createElement('canvas');
     [cDiff, cBump].forEach((c) => { c.width = size; c.height = size; });
@@ -190,8 +190,8 @@
     return { map, bumpMap };
   }
 
-  function createPiecePbrTextureSet(isWhite) {
-    const size = 512;
+  function createPiecePbrTextureSet(isWhite, texSize = 512) {
+    const size = texSize;
     const cDiff = document.createElement('canvas');
     const cRough = document.createElement('canvas');
     const cBump = document.createElement('canvas');
@@ -332,8 +332,8 @@
     return tex;
   }
 
-  function createWalnutTableTextureSet() {
-    const size = 512;
+  function createWalnutTableTextureSet(texSize = 512) {
+    const size = texSize;
     const cDiff = document.createElement('canvas');
     const cBump = document.createElement('canvas');
     cDiff.width = cDiff.height = size;
@@ -418,8 +418,8 @@
     return tex;
   }
 
-  function createMarbleStudioTableTextureSet() {
-    const size = 512;
+  function createMarbleStudioTableTextureSet(texSize = 512) {
+    const size = texSize;
     const cDiff = document.createElement('canvas');
     const cBump = document.createElement('canvas');
     cDiff.width = cDiff.height = size;
@@ -523,21 +523,26 @@
   // =========================================================================
   // High-Polygon 64-Segment Staunton Pieces + Anatomical Sculpted Details
   // =========================================================================
-  function buildLathe64(points) {
+  function buildLathe(points, segments = 64) {
     const vecs = points.map(([x, y]) => new THREE.Vector2(x, y));
-    const geo = new THREE.LatheGeometry(vecs, 64);
+    const geo = new THREE.LatheGeometry(vecs, segments);
     geo.computeVertexNormals();
     return geo;
   }
 
-  function createHighPolyStauntonTemplates() {
+  function createHighPolyStauntonTemplates(isMobile = false) {
+    const segs = isMobile ? 28 : 64;
+    const spW = isMobile ? 18 : 48;
+    const spH = isMobile ? 14 : 32;
+    const spMidW = isMobile ? 14 : 32;
+    const spMidH = isMobile ? 12 : 24;
     const cache = {};
 
-    // PAWN (Collector-grade 64-segment Staunton tournament silhouette)
+    // PAWN (Collector-grade Staunton tournament silhouette)
     cache.P = (() => {
       const grp = new THREE.Group();
       const body = new THREE.Mesh(
-        buildLathe64([
+        buildLathe([
           [0.0, 0.012],
           [0.312, 0.012],
           [0.318, 0.036],
@@ -556,20 +561,20 @@
           [0.148, 0.588], // crisp double-ring collar
           [0.092, 0.606],
           [0.0, 0.610]
-        ])
+        ], segs)
       );
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.140, 48, 32));
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.140, spW, spH));
       head.scale.set(1.0, 0.94, 1.0); // subtle oblate Staunton finial sphere
       head.position.y = 0.728;
       grp.add(body, head);
       return grp;
     })();
 
-    // ROOK (64-segment tapered tower + bevelled parapet + 6 carved crenels)
+    // ROOK (tapered tower + bevelled parapet + 6 carved crenels)
     cache.R = (() => {
       const grp = new THREE.Group();
       const body = new THREE.Mesh(
-        buildLathe64([
+        buildLathe([
           [0.0, 0.014],
           [0.335, 0.036],
           [0.342, 0.055],
@@ -586,7 +591,7 @@
           [0.152, 0.80],
           [0.152, 0.735],
           [0.0, 0.735]
-        ])
+        ], segs)
       );
       grp.add(body);
 
@@ -600,7 +605,7 @@
       const crenelGeo = new THREE.ExtrudeGeometry(crenelShape, {
         depth: 0.068,
         bevelEnabled: true,
-        bevelSegments: 3,
+        bevelSegments: isMobile ? 1 : 3,
         bevelSize: 0.008,
         bevelThickness: 0.008
       });
@@ -617,11 +622,11 @@
       return grp;
     })();
 
-    // BISHOP (64-segment Staunton body + carved mitre collar + diagonal mitre notch ring + finial)
+    // BISHOP (Staunton body + carved mitre collar + diagonal mitre notch ring + finial)
     cache.B = (() => {
       const grp = new THREE.Group();
       const body = new THREE.Mesh(
-        buildLathe64([
+        buildLathe([
           [0.0, 0.014],
           [0.325, 0.036],
           [0.332, 0.055],
@@ -641,13 +646,13 @@
           [0.115, 1.02],
           [0.048, 1.075],
           [0.0, 1.085]
-        ])
+        ], segs)
       );
-      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.052, 32, 24));
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.052, spMidW, spMidH));
       finial.position.y = 1.125;
 
       // Carved diagonal mitre band accent
-      const mitreBand = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.014, 16, 48));
+      const mitreBand = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.014, isMobile ? 10 : 16, isMobile ? 24 : 48));
       mitreBand.position.set(0.01, 0.91, 0.01);
       mitreBand.rotation.set(Math.PI / 3.2, 0, Math.PI / 5);
 
@@ -655,11 +660,11 @@
       return grp;
     })();
 
-    // KNIGHT (64-segment Staunton pedestal + multi-part anatomical carved equine head/mane/ears/snout)
+    // KNIGHT (Staunton pedestal + multi-part anatomical carved equine head/mane/ears/snout)
     cache.N = (() => {
       const grp = new THREE.Group();
       const pedestal = new THREE.Mesh(
-        buildLathe64([
+        buildLathe([
           [0.0, 0.014],
           [0.335, 0.036],
           [0.342, 0.055],
@@ -671,7 +676,7 @@
           [0.205, 0.31],
           [0.192, 0.335],
           [0.0, 0.335]
-        ])
+        ], segs)
       );
       grp.add(pedestal);
 
@@ -691,9 +696,9 @@
 
       const headGeo = new THREE.ExtrudeGeometry(shape, {
         depth: 0.14,
-        curveSegments: 24,
+        curveSegments: isMobile ? 12 : 24,
         bevelEnabled: true,
-        bevelSegments: 8,
+        bevelSegments: isMobile ? 3 : 8,
         bevelSize: 0.052,
         bevelThickness: 0.055
       });
@@ -723,7 +728,7 @@
 
       // Sculpted cheekbone / brow ridges
       [-0.078, 0.078].forEach((cx) => {
-        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 12));
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.048, isMobile ? 10 : 16, isMobile ? 8 : 12));
         cheek.scale.set(0.55, 0.9, 1.3);
         cheek.position.set(cx, 0.78, -0.085);
         grp.add(cheek);
@@ -732,11 +737,11 @@
       return grp;
     })();
 
-    // QUEEN (64-segment imperial body + fluted coronet + 10 radial pearls + orb)
+    // QUEEN (imperial body + fluted coronet + 10 radial pearls + orb)
     cache.Q = (() => {
       const grp = new THREE.Group();
       const body = new THREE.Mesh(
-        buildLathe64([
+        buildLathe([
           [0.0, 0.014],
           [0.365, 0.036],
           [0.372, 0.058],
@@ -756,16 +761,16 @@
           [0.145, 1.105],
           [0.095, 1.15],
           [0.0, 1.16]
-        ])
+        ], segs)
       );
       grp.add(body);
 
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 32, 24));
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.068, spMidW, spMidH));
       orb.position.y = 1.22;
       grp.add(orb);
 
-      const pearlGeo = new THREE.SphereGeometry(0.03, 18, 14);
-      const tipGeo = new THREE.ConeGeometry(0.025, 0.065, 16);
+      const pearlGeo = new THREE.SphereGeometry(0.03, isMobile ? 10 : 18, isMobile ? 8 : 14);
+      const tipGeo = new THREE.ConeGeometry(0.025, 0.065, isMobile ? 10 : 16);
       for (let i = 0; i < 10; i++) {
         const ang = (i / 10) * Math.PI * 2;
         const px = Math.cos(ang) * 0.188;
@@ -779,11 +784,11 @@
       return grp;
     })();
 
-    // KING (64-segment imperial body + triple collar + flared crown + bevelled 3D Maltese Cross)
+    // KING (imperial body + triple collar + flared crown + bevelled 3D Maltese Cross)
     cache.K = (() => {
       const grp = new THREE.Group();
       const body = new THREE.Mesh(
-        buildLathe64([
+        buildLathe([
           [0.0, 0.014],
           [0.385, 0.036],
           [0.392, 0.06],
@@ -803,7 +808,7 @@
           [0.145, 1.215],
           [0.06, 1.225],
           [0.0, 1.225]
-        ])
+        ], segs)
       );
       grp.add(body);
 
@@ -826,7 +831,7 @@
       const crossGeo = new THREE.ExtrudeGeometry(crossShape, {
         depth: 0.04,
         bevelEnabled: true,
-        bevelSegments: 3,
+        bevelSegments: isMobile ? 1 : 3,
         bevelSize: 0.008,
         bevelThickness: 0.008
       });
@@ -885,6 +890,8 @@
       this._showSideRacks = true;
       this._activePointers = new Set();
       this._multiTouchGesture = false;
+      this._isOrbiting = false;
+      this._lastIdleRenderMs = 0;
 
       this.viewMode = '3D';
       this.flipped = false;
@@ -953,9 +960,9 @@
       }
       this.renderer.setClearColor(0x140e0a, 1);
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.1 : 1.5));
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = this.isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
       this.renderer.shadowMap.needsUpdate = true;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -982,6 +989,10 @@
         this.controls.maxDistance = 48;
         this.controls.maxPolarAngle = Math.PI / 2.12;
         this.controls.minPolarAngle = 0.12;
+        this._onControlStart = () => { this._isOrbiting = true; };
+        this._onControlEnd = () => { this._isOrbiting = false; };
+        this.controls.addEventListener('start', this._onControlStart);
+        this.controls.addEventListener('end', this._onControlEnd);
       } else {
         this.controls = {
           target: new THREE.Vector3(0, 0, 0),
@@ -1057,50 +1068,53 @@
     }
 
     _initMaterials() {
-      const maple = createMapleTextureSet();
-      const walnut = createWalnutTextureSet();
-      const ebony = createEbonyTextureSet();
-      const whiteMaps = createPiecePbrTextureSet(true);
-      const blackMaps = createPiecePbrTextureSet(false);
-      const velvetBump = createVelvetBumpMap();
+      const texSize = this.isMobile ? 256 : 512;
+      const maple = createMapleTextureSet(texSize);
+      const walnut = createWalnutTextureSet(texSize);
+      const ebony = createEbonyTextureSet(texSize);
+      const whiteMaps = createPiecePbrTextureSet(true, texSize);
+      const blackMaps = createPiecePbrTextureSet(false, texSize);
+      const velvetBump = this.isMobile ? null : createVelvetBumpMap();
 
-      const PhysMat = typeof THREE.MeshPhysicalMaterial === 'function' ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+      const PhysMat = (!this.isMobile && typeof THREE.MeshPhysicalMaterial === 'function')
+        ? THREE.MeshPhysicalMaterial
+        : THREE.MeshStandardMaterial;
 
       // Photorealistic Satin-Varnished Maple & Rich Walnut Wood Squares + Wood Frame
       this.lightSquareMat = new PhysMat({
         map: maple.map,
-        roughnessMap: maple.roughnessMap,
-        bumpMap: maple.bumpMap,
-        bumpScale: 0.008,
+        roughnessMap: this.isMobile ? null : maple.roughnessMap,
+        bumpMap: this.isMobile ? null : maple.bumpMap,
+        bumpScale: this.isMobile ? 0 : 0.008,
         color: 0xffffff,
         roughness: 0.26,
         metalness: 0.0,
-        clearcoat: 0.62,
+        clearcoat: this.isMobile ? 0 : 0.62,
         clearcoatRoughness: 0.22,
         envMapIntensity: 0.72
       });
 
       this.darkSquareMat = new PhysMat({
         map: walnut.map,
-        roughnessMap: walnut.roughnessMap,
-        bumpMap: walnut.bumpMap,
-        bumpScale: 0.012,
+        roughnessMap: this.isMobile ? null : walnut.roughnessMap,
+        bumpMap: this.isMobile ? null : walnut.bumpMap,
+        bumpScale: this.isMobile ? 0 : 0.012,
         color: 0xffffff,
         roughness: 0.28,
         metalness: 0.0,
-        clearcoat: 0.65,
+        clearcoat: this.isMobile ? 0 : 0.65,
         clearcoatRoughness: 0.20,
         envMapIntensity: 0.78
       });
 
       this.ebonyMat = new PhysMat({
         map: ebony.map,
-        bumpMap: ebony.bumpMap,
-        bumpScale: 0.010,
+        bumpMap: this.isMobile ? null : ebony.bumpMap,
+        bumpScale: this.isMobile ? 0 : 0.010,
         color: 0x1c130e,
         roughness: 0.30,
         metalness: 0.02,
-        clearcoat: 0.45,
+        clearcoat: this.isMobile ? 0 : 0.45,
         clearcoatRoughness: 0.28,
         envMapIntensity: 0.62
       });
@@ -1115,26 +1129,26 @@
       // Turned Boxwood & Ebony Wooden Staunton Pieces
       this.whitePieceMat = new PhysMat({
         map: whiteMaps.map,
-        roughnessMap: whiteMaps.roughnessMap,
-        bumpMap: whiteMaps.bumpMap,
-        bumpScale: 0.004,
+        roughnessMap: this.isMobile ? null : whiteMaps.roughnessMap,
+        bumpMap: this.isMobile ? null : whiteMaps.bumpMap,
+        bumpScale: this.isMobile ? 0 : 0.004,
         color: 0xffffff,
         roughness: 0.28,
         metalness: 0.0,
-        clearcoat: 0.42,
+        clearcoat: this.isMobile ? 0 : 0.42,
         clearcoatRoughness: 0.26,
         envMapIntensity: 0.65
       });
 
       this.blackPieceMat = new PhysMat({
         map: blackMaps.map,
-        roughnessMap: blackMaps.roughnessMap,
-        bumpMap: blackMaps.bumpMap,
-        bumpScale: 0.005,
+        roughnessMap: this.isMobile ? null : blackMaps.roughnessMap,
+        bumpMap: this.isMobile ? null : blackMaps.bumpMap,
+        bumpScale: this.isMobile ? 0 : 0.005,
         color: 0xffffff,
         roughness: 0.25,
         metalness: 0.0,
-        clearcoat: 0.48,
+        clearcoat: this.isMobile ? 0 : 0.48,
         clearcoatRoughness: 0.24,
         envMapIntensity: 0.85
       });
@@ -1149,7 +1163,7 @@
       this.greenFeltMat = new THREE.MeshStandardMaterial({
         color: 0x0c5e3a,
         bumpMap: velvetBump,
-        bumpScale: 0.018,
+        bumpScale: velvetBump ? 0.018 : 0,
         roughness: 0.96,
         metalness: 0.0,
         envMapIntensity: 0.12
@@ -1161,7 +1175,7 @@
       this.trayGreenVelvetMat = new THREE.MeshStandardMaterial({
         color: 0x0b3626,
         bumpMap: velvetBump,
-        bumpScale: 0.018,
+        bumpScale: velvetBump ? 0.018 : 0,
         roughness: 0.96,
         metalness: 0.0,
         envMapIntensity: 0.14
@@ -1170,13 +1184,13 @@
       this.trayBurgundyVelvetMat = new THREE.MeshStandardMaterial({
         color: 0x3b0e17,
         bumpMap: velvetBump,
-        bumpScale: 0.018,
+        bumpScale: velvetBump ? 0.018 : 0,
         roughness: 0.96,
         metalness: 0.0,
         envMapIntensity: 0.14
       });
 
-      this.pieceGeoTemplates = createHighPolyStauntonTemplates();
+      this.pieceGeoTemplates = createHighPolyStauntonTemplates(this.isMobile);
 
       // Shared Felt & Contact Shadow Geometry Cache (1 geometry per piece type)
       const feltRadiusMap = { P: 0.30, R: 0.32, N: 0.32, B: 0.31, Q: 0.35, K: 0.37 };
@@ -1184,7 +1198,7 @@
       this.contactShadowGeoCache = {};
       Object.keys(feltRadiusMap).forEach((t) => {
         const rad = feltRadiusMap[t];
-        this.feltGeoCache[t] = new THREE.CylinderGeometry(rad * 0.96, rad * 0.97, 0.012, 48);
+        this.feltGeoCache[t] = new THREE.CylinderGeometry(rad * 0.96, rad * 0.97, 0.012, this.isMobile ? 20 : 48);
         this.contactShadowGeoCache[t] = new THREE.PlaneGeometry(rad * 2.45, rad * 2.45);
       });
     }
@@ -1232,14 +1246,15 @@
       this.squareMeshes = [];
 
       // Expansive 40x30 Tournament Table Surface (3 Cached Theme Materials)
-      const deskMaps = createWalnutTableTextureSet();
-      const marbleDeskMaps = createMarbleStudioTableTextureSet();
+      const texSize = this.isMobile ? 256 : 512;
+      const deskMaps = createWalnutTableTextureSet(texSize);
+      const marbleDeskMaps = createMarbleStudioTableTextureSet(texSize);
 
       this.tableMats = {
         salon: new THREE.MeshStandardMaterial({
           map: deskMaps.map,
-          bumpMap: deskMaps.bumpMap,
-          bumpScale: 0.018,
+          bumpMap: this.isMobile ? null : deskMaps.bumpMap,
+          bumpScale: this.isMobile ? 0 : 0.018,
           color: 0xffffff,
           roughness: 0.36,
           metalness: 0.02,
@@ -1247,8 +1262,8 @@
         }),
         marble: new THREE.MeshStandardMaterial({
           map: marbleDeskMaps.map,
-          bumpMap: marbleDeskMaps.bumpMap,
-          bumpScale: 0.010,
+          bumpMap: this.isMobile ? null : marbleDeskMaps.bumpMap,
+          bumpScale: this.isMobile ? 0 : 0.010,
           color: 0xffffff,
           roughness: 0.28,
           metalness: 0.04,
@@ -1287,7 +1302,7 @@
       });
       const lambriWall = new THREE.Mesh(new THREE.BoxGeometry(44, 5.4, 0.16), lambriMat);
       lambriWall.position.set(0, 2.35, -12.15);
-      lambriWall.receiveShadow = true;
+      lambriWall.receiveShadow = !this.isMobile;
       this.lambriGroup.add(lambriWall);
 
       // Raised Walnut Pilasters & Chair-Rail Trim on the Architectural Wall
@@ -1309,7 +1324,7 @@
       const frameBase = new THREE.Mesh(new THREE.BoxGeometry(9.45, 0.42, 9.45), this.ebonyMat);
       frameBase.position.y = -0.14;
       frameBase.receiveShadow = true;
-      frameBase.castShadow = true;
+      frameBase.castShadow = !this.isMobile;
       this.boardGroup.add(frameBase);
 
       // Thin inner brushed brass inlay border
@@ -1325,8 +1340,8 @@
       corners.forEach(([cx, cz]) => {
         const plate = new THREE.Mesh(cornerPlateGeo, this.brassMat);
         plate.position.set(cx, -0.132, cz);
-        plate.castShadow = true;
-        plate.receiveShadow = true;
+        plate.castShadow = !this.isMobile;
+        plate.receiveShadow = !this.isMobile;
         this.boardGroup.add(plate);
 
         const sx = cx > 0 ? cx - 0.12 : cx + 0.12;
@@ -1461,13 +1476,13 @@
       this.spotLight = new THREE.SpotLight(0xffe3ba, 1.85, 40, Math.PI / 4.8, 0.90, 1.1);
       this.spotLight.position.set(-1.4, 13.5, 1.2);
       this.spotLight.castShadow = true;
-      const shadowSize = this.isMobile ? 1024 : 2048;
+      const shadowSize = this.isMobile ? 768 : 2048;
       this.spotLight.shadow.mapSize.set(shadowSize, shadowSize);
       this.spotLight.shadow.camera.near = 4;
       this.spotLight.shadow.camera.far = 30;
       this.spotLight.shadow.bias = -0.00025;
       this.spotLight.shadow.normalBias = 0.02;
-      this.spotLight.shadow.radius = 4.0;
+      this.spotLight.shadow.radius = this.isMobile ? 1.5 : 4.0;
       this.scene.add(this.spotLight);
       this.scene.add(this.spotLight.target);
 
@@ -1476,24 +1491,26 @@
       this.rimLight.position.set(4.2, 6.2, -10.2);
       this.scene.add(this.rimLight);
 
-      // 3) Warm Amber Study Wall Wash & Classic Brass Desk Lamp Regional Pool
+      // 3) Warm Amber Study Wall Wash & Classic Brass Desk Lamp Regional Pool (reduced lights on mobile)
       this.wallWarmLight = new THREE.PointLight(0xffb463, 1.45, 35);
       this.wallWarmLight.position.set(0, 4.6, -7.8);
       this.scene.add(this.wallWarmLight);
 
-      this.warmFill = new THREE.PointLight(0xffc988, 0.32, 22);
-      this.warmFill.position.set(6.8, 2.8, 6.8);
-      this.scene.add(this.warmFill);
+      if (!this.isMobile) {
+        this.warmFill = new THREE.PointLight(0xffc988, 0.32, 22);
+        this.warmFill.position.set(6.8, 2.8, 6.8);
+        this.scene.add(this.warmFill);
 
-      this.deskLamp = new THREE.SpotLight(0xffb85c, 2.2, 22, Math.PI / 3.6, 0.88, 1.2);
-      this.deskLamp.position.set(-7.0, 4.6, 3.6);
-      this.deskLamp.target.position.set(0.4, 0, -0.2);
-      this.scene.add(this.deskLamp);
-      this.scene.add(this.deskLamp.target);
+        this.deskLamp = new THREE.SpotLight(0xffb85c, 2.2, 22, Math.PI / 3.6, 0.88, 1.2);
+        this.deskLamp.position.set(-7.0, 4.6, 3.6);
+        this.deskLamp.target.position.set(0.4, 0, -0.2);
+        this.scene.add(this.deskLamp);
+        this.scene.add(this.deskLamp.target);
 
-      this.deskLampSpill = new THREE.PointLight(0xffaa44, 0.55, 9);
-      this.deskLampSpill.position.set(-7.0, 4.2, 3.6);
-      this.scene.add(this.deskLampSpill);
+        this.deskLampSpill = new THREE.PointLight(0xffaa44, 0.55, 9);
+        this.deskLampSpill.position.set(-7.0, 4.2, 3.6);
+        this.scene.add(this.deskLampSpill);
+      }
 
       // Dedicated Checkmate Dramatic Spotlight (inactive until checkmate)
       this.mateSpotlight = new THREE.SpotLight(0xffeed4, 0, 24, Math.PI / 7, 0.5, 1.0);
@@ -1501,24 +1518,26 @@
       this.scene.add(this.mateSpotlight);
       this.scene.add(this.mateSpotlight.target);
 
-      // Subtle volumetric light cone beneath key angle
-      const coneGeo = new THREE.ConeGeometry(7.2, 16, 40, 1, true);
-      this.volConeMat = new THREE.MeshBasicMaterial({
-        color: 0xffdfb0,
-        transparent: true,
-        opacity: 0.018,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const cone = new THREE.Mesh(coneGeo, this.volConeMat);
-      cone.position.set(-2.0, 7.4, -1.6);
-      cone.rotation.z = -0.22;
-      cone.rotation.x = 0.18;
-      this.scene.add(cone);
+      // Subtle volumetric light cone beneath key angle (desktop only)
+      if (!this.isMobile) {
+        const coneGeo = new THREE.ConeGeometry(7.2, 16, 40, 1, true);
+        this.volConeMat = new THREE.MeshBasicMaterial({
+          color: 0xffdfb0,
+          transparent: true,
+          opacity: 0.018,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const cone = new THREE.Mesh(coneGeo, this.volConeMat);
+        cone.position.set(-2.0, 7.4, -1.6);
+        cone.rotation.z = -0.22;
+        cone.rotation.x = 0.18;
+        this.scene.add(cone);
+      }
 
       // Floating Warm Gold Dust Particles (reduced on mobile for GPU fillrate)
-      const count = this.isMobile ? 90 : 320;
+      const count = this.isMobile ? 45 : 320;
       const positions = new Float32Array(count * 3);
       this.dustVelocities = [];
       for (let i = 0; i < count; i++) {
@@ -1716,7 +1735,7 @@
         if (child.isMesh) {
           child.material = bodyMat;
           child.castShadow = true;
-          child.receiveShadow = true;
+          child.receiveShadow = !this.isMobile;
         }
       });
 
@@ -1726,7 +1745,7 @@
         this.greenFeltMat
       );
       felt.position.y = 0.006;
-      felt.receiveShadow = true;
+      felt.receiveShadow = !this.isMobile;
       group.add(felt);
 
       // Soft baked contact shadow directly beneath piece felt base
@@ -2468,7 +2487,7 @@
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.1 : 1.5));
       this._updateSideRackVisibility(w, h);
       if (this.composer) {
         try {
@@ -2494,7 +2513,15 @@
       }
       if (this._onResize) window.removeEventListener('resize', this._onResize);
       if (this._resizeObserver) this._resizeObserver.disconnect();
-      if (this.controls && typeof this.controls.dispose === 'function') this.controls.dispose();
+      if (this.controls) {
+        if (this._onControlStart && typeof this.controls.removeEventListener === 'function') {
+          this.controls.removeEventListener('start', this._onControlStart);
+        }
+        if (this._onControlEnd && typeof this.controls.removeEventListener === 'function') {
+          this.controls.removeEventListener('end', this._onControlEnd);
+        }
+        if (typeof this.controls.dispose === 'function') this.controls.dispose();
+      }
       if (this.composer && typeof this.composer.dispose === 'function') this.composer.dispose();
       if (this.composerRT && typeof this.composerRT.dispose === 'function') this.composerRT.dispose();
       if (this.envRT && typeof this.envRT.dispose === 'function') this.envRT.dispose();
@@ -2522,6 +2549,22 @@
     _animate() {
       if (this._disposed) return;
       this._rafId = requestAnimationFrame(() => this._animate());
+
+      const isActiveMotion =
+        this.animations.length > 0 ||
+        this.shards.length > 0 ||
+        this.smokePuffs.length > 0 ||
+        this.cameraLerp !== null ||
+        this.checkmateOrbit !== null ||
+        this._isOrbiting ||
+        this._activePointers.size > 0;
+
+      if (this.isMobile && !isActiveMotion) {
+        const now = performance.now();
+        if (now - this._lastIdleRenderMs < 40) return; // ~25fps idle power/thermal save
+        this._lastIdleRenderMs = now;
+      }
+
       const dt = Math.min(0.05, this.clock.getDelta());
       const elapsed = this.clock.elapsedTime;
 

@@ -562,18 +562,59 @@
     }
 
     updateTurnAndClocks(turn, whiteSec, blackSec) {
+      const wTxt = formatClock(whiteSec);
+      const bTxt = formatClock(blackSec);
+      const wLow = whiteSec <= 20;
+      const bLow = blackSec <= 20;
+      if (
+        this._latestTurn === turn &&
+        this._lastClockTextW === wTxt &&
+        this._lastClockTextB === bTxt &&
+        this._lastLowW === wLow &&
+        this._lastLowB === bLow
+      ) {
+        this._latestWhiteSec = whiteSec;
+        this._latestBlackSec = blackSec;
+        return;
+      }
+      const turnChanged = this._latestTurn !== turn;
       this._latestTurn = turn;
       this._latestWhiteSec = whiteSec;
       this._latestBlackSec = blackSec;
+      this._lastClockTextW = wTxt;
+      this._lastClockTextB = bTxt;
+      this._lastLowW = wLow;
+      this._lastLowB = bLow;
+
       this.elCardWhite.classList.toggle('active-turn', turn === 'w');
       this.elCardBlack.classList.toggle('active-turn', turn === 'b');
 
-      this.elClockWhite.textContent = formatClock(whiteSec);
-      this.elClockBlack.textContent = formatClock(blackSec);
+      this.elClockWhite.textContent = wTxt;
+      this.elClockBlack.textContent = bTxt;
 
-      this.elClockWhite.classList.toggle('low-time', whiteSec <= 20);
-      this.elClockBlack.classList.toggle('low-time', blackSec <= 20);
-      this._syncMobilePlayerBars();
+      this.elClockWhite.classList.toggle('low-time', wLow);
+      this.elClockBlack.classList.toggle('low-time', bLow);
+      this._syncMobileClocksOnly(turnChanged);
+    }
+
+    _syncMobileClocksOnly(turnChanged = false) {
+      const topSide = this._boardFlipped ? 'w' : 'b';
+      const botSide = this._boardFlipped ? 'b' : 'w';
+      const applyClock = (side, cardEl, clockShellEl, clockEl) => {
+        const isW = side === 'w';
+        const txt = isW ? this._lastClockTextW : this._lastClockTextB;
+        const low = isW ? this._lastLowW : this._lastLowB;
+        if (clockEl && txt !== undefined) {
+          clockEl.textContent = txt;
+          clockEl.classList.toggle('low-time', !!low);
+        }
+        if (turnChanged) {
+          cardEl?.classList.toggle('active-turn', this._latestTurn === side);
+          clockShellEl?.classList.toggle('active-turn', this._latestTurn === side);
+        }
+      };
+      applyClock(topSide, this.elMobOppCard, this.elMobOppClockShell, this.elMobOppClock);
+      applyClock(botSide, this.elMobUserCard, this.elMobUserClockShell, this.elMobUserClock);
     }
 
     setTimeControlActive(minutes) {
