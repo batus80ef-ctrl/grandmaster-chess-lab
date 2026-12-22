@@ -1,9 +1,13 @@
 /**
- * GRANDMASTER CHESS LAB - Native Capacitor & Mobile Haptics Bridge
- * Wraps @capacitor/haptics + @capacitor/app with safe navigator.vibrate fallbacks.
+ * GRANDMASTER CHESS LAB - Native Capacitor, Haptics & Self-Hosted OTA Bridge
+ * Wraps @capacitor/haptics, @capacitor/app, and @capgo/capacitor-updater
+ * with safe browser/offline fallbacks.
  */
 (function (global) {
   'use strict';
+
+  const RELEASES_LATEST_API = 'https://api.github.com/repos/batus80ef-ctrl/grandmaster-chess-lab/releases/latest';
+  const OTA_STAGED_KEY = 'gm_chess_lab_ota_staged_build';
 
   function getCapacitorPlugins() {
     return global.Capacitor && global.Capacitor.Plugins ? global.Capacitor.Plugins : null;
@@ -50,6 +54,12 @@
     vibrateFallback(fallbackPattern);
   }
 
+  function parseBuildNumber(tagName) {
+    if (!tagName || typeof tagName !== 'string') return 0;
+    const m = tagName.match(/(\d+)$/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
   const NativeBridge = {
     isNative,
 
@@ -92,6 +102,79 @@
           plugins.App.exitApp();
         }
       } catch (_) {}
+    },
+
+    notifyAppReady() {
+      try {
+        const updater = getCapacitorPlugins()?.CapacitorUpdater;
+        if (updater && typeof updater.notifyAppReady === 'function') {
+          updater.notifyAppReady().catch(() => {});
+        }
+      } catch (_) {}
+    },
+
+    async checkForOtaUpdate({ canApplyImmediately, onStatus } = {}) {
+      if (!isNative()) return false;
+      if (global.navigator && global.navigator.onLine === false) return false;
+      const updater = getCapacitorPlugins()?.CapacitorUpdater;
+      if (!updater || typeof updater.download !== 'function') return false;
+
+      const localBuild = Number(global.APP_META?.build || 1);
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+
+      try {
+        const res = await fetch(RELEASES_LATEST_API, {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github+json' },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!res.ok) return false;
+
+        const rel = await res.json();
+        const remoteVersion = String(rel.tag_name || '').replace(/^v/i, '');
+        const remoteBuild = parseBuildNumber(rel.tag_name);
+        if (!remoteBuild || remoteBuild <= localBuild) return false;
+
+        try {
+          if (Number(localStorage.getItem(OTA_STAGED_KEY) || 0) >= remoteBuild) {
+            return false;
+          }
+        } catch (_) {}
+
+        const assets = Array.isArray(rel.assets) ? rel.assets : [];
+        const bundleAsset = assets.find((a) => a && a.name === 'www-bundle.zip');
+        if (!bundleAsset || !bundleAsset.browser_download_url) return false;
+
+        const bundle = await updater.download({
+          url: bundleAsset.browser_download_url,
+          version: remoteVersion || `1.0.${remoteBuild}`
+        });
+        if (!bundle || !bundle.id) return false;
+
+        try {
+          localStorage.setItem(OTA_STAGED_KEY, String(remoteBuild));
+        } catch (_) {}
+
+        if (typeof canApplyImmediately === 'function' && canApplyImmediately()) {
+          if (typeof onStatus === 'function') {
+            onStatus(`Yeni güncelleme yüklendi (v${remoteVersion}) — Yenileniyor...`);
+          }
+          setTimeout(() => {
+            updater.set({ id: bundle.id }).catch(() => {});
+          }, 950);
+        } else if (typeof updater.next === 'function') {
+          await updater.next({ id: bundle.id });
+          if (typeof onStatus === 'function') {
+            onStatus(`Güncelleme hazır (v${remoteVersion}) — Sonraki açılışta aktif olacak`);
+          }
+        }
+        return true;
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+        return false;
+      }
     }
   };
 

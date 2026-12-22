@@ -11,7 +11,8 @@
   "dependencies": {
     "@capacitor/app": "^6.0.2",
     "@capacitor/core": "^6.2.1",
-    "@capacitor/haptics": "^6.0.2"
+    "@capacitor/haptics": "^6.0.2",
+    "@capgo/capacitor-updater": "6.0.50"
   },
   "devDependencies": {
     "@capacitor/android": "^6.2.1",

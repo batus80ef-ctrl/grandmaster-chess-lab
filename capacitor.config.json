@@ -8,5 +8,12 @@
   "android": {
     "allowMixedContent": false,
     "backgroundColor": "#0e0a07"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 15000
+    }
   }
 }

@@ -226,9 +226,20 @@
         this.hud.showExitConfirmModal();
       });
 
+      // Notify CapacitorUpdater immediately so active OTA bundle is marked healthy
+      NativeBridge?.notifyAppReady();
+
       // Initial render sync
       this._syncAllToCurrentGame();
       this._triggerEngineTurnOrAnalysis();
+
+      // Silent offline-safe background OTA check (only runs when online on native device)
+      setTimeout(() => {
+        NativeBridge?.checkForOtaUpdate({
+          canApplyImmediately: () => !this.isAnimating && this.game.getPlyCount() === 0 && !this.puzzleState,
+          onStatus: (msg) => this._showToast(msg)
+        });
+      }, 2600);
     }
 
     _clearTransientTimers() {
