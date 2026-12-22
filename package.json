@@ -1,6 +1,6 @@
 {
   "name": "grandmaster-chess-lab",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "Grandmaster Chess Lab - Spatial 3D Chess & Stockfish Analysis App",
   "private": true,
   "scripts": {

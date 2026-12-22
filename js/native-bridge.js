@@ -216,6 +216,38 @@
         if (timer) clearTimeout(timer);
         return false;
       }
+    },
+
+    async checkLatestReleaseInfo() {
+      if (global.navigator && global.navigator.onLine === false) return null;
+      const localBuild = Number(global.APP_META?.build || 1);
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      try {
+        const res = await fetch(RELEASES_LATEST_API, {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github+json' },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!res.ok) return null;
+        const rel = await res.json();
+        const tag = String(rel.tag_name || '');
+        const remoteBuild = parseBuildNumber(tag);
+        if (!remoteBuild || remoteBuild <= localBuild) return null;
+        const assets = Array.isArray(rel.assets) ? rel.assets : [];
+        const apkAsset = assets.find((a) => a && a.name && a.name.endsWith('.apk'));
+        return {
+          tagName: tag,
+          version: tag.replace(/^v/i, ''),
+          build: remoteBuild,
+          releaseUrl: rel.html_url || 'https://github.com/batus80ef-ctrl/grandmaster-chess-lab/releases/latest',
+          apkUrl: (apkAsset && apkAsset.browser_download_url) || (rel.html_url || 'https://github.com/batus80ef-ctrl/grandmaster-chess-lab/releases/latest')
+        };
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+        return null;
+      }
     }
   };
 

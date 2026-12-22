@@ -195,17 +195,23 @@
       const ctx = this._ensureCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
+      // Crisp realistic mechanical/wood clock escapement tick-tock
       const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(isTock ? 1120 : 1480, now);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.018);
-      gain.gain.setValueAtTime(0.075, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
-      osc.connect(gain);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isTock ? 980 : 1320, now);
+      osc.frequency.exponentialRampToValueAtTime(isTock ? 310 : 420, now + 0.022);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(isTock ? 1400 : 1850, now);
+      filter.Q.setValueAtTime(2.4, now);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+      osc.connect(filter);
+      filter.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.028);
+      osc.stop(now + 0.032);
     }
 
     playGameEnd(isWin = true) {

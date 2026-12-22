@@ -179,6 +179,69 @@
       this.themePickBtns = document.querySelectorAll('.theme-pick-btn');
       this._blunderTimer = null;
 
+      // v1.0.8 Online / Puzzles / Master Games / Eval Graph Elements
+      this.elOnlineBanner = document.getElementById('online-conn-banner');
+      this.elOnlineDot = document.getElementById('online-status-dot');
+      this.elOnlineConnText = document.getElementById('online-conn-text');
+      this.elBtnOnlineRematch = document.getElementById('btn-online-rematch');
+      this.elMasterBar = document.getElementById('master-playback-bar');
+      this.elMasterBarTitle = document.getElementById('master-bar-title');
+      this.elBtnMasterPlay = document.getElementById('btn-master-play');
+      this.elPuzzleStreakPill = document.getElementById('puzzle-streak-pill');
+      this.elBtnPuzzleHint = document.getElementById('btn-puzzle-hint');
+      this.elBtnPuzzleNext = document.getElementById('btn-puzzle-next');
+      this.elPassPlayRotateBtn = document.getElementById('btn-passplay-rotate');
+
+      this.elOnlineModal = document.getElementById('online-modal');
+      this.elOnlineRoomDisplay = document.getElementById('online-room-display');
+      this.elOnlineRoomCode = document.getElementById('online-room-code');
+      this.elOnlineModalStatus = document.getElementById('online-modal-status');
+      this.elOnlineCodeInput = document.getElementById('online-code-input');
+      this.elBtnOnlineDisconnect = document.getElementById('btn-online-disconnect');
+
+      this.elPuzzlesModal = document.getElementById('puzzles-modal');
+      this.elPuzzlesList = document.getElementById('puzzles-list');
+      this.elModalPuzzleStreak = document.getElementById('modal-puzzle-streak');
+      this.elModalPuzzleBest = document.getElementById('modal-puzzle-best');
+      this.elModalPuzzleSolved = document.getElementById('modal-puzzle-solved');
+
+      this.elMastersModal = document.getElementById('masters-modal');
+      this.elMastersList = document.getElementById('masters-list');
+
+      this.elGoEvalWrap = document.getElementById('gameover-eval-wrap');
+      this.elGoEvalSvg = document.getElementById('gameover-eval-svg');
+      this.elGoRematchBtn = document.getElementById('go-rematch');
+
+      // v1.0.9 Pro Elements (Voice, Editor, Mistakes, Reactions, Piece Styles, Blindfold, Update)
+      this.pieceStyleBtns = document.querySelectorAll('.piece-style-btn');
+      this.elBlindfoldBtn = document.getElementById('btn-blindfold-toggle');
+      this.elBlindfoldPill = document.getElementById('blindfold-pill');
+      this.elBlindfoldPillText = document.getElementById('blindfold-pill-text');
+      this.elCinematicBtn = document.getElementById('btn-cinematic-toggle');
+      this.elVoiceBtn = document.getElementById('btn-voice-toggle');
+      this.elVoiceSelect = document.getElementById('voice-select');
+      this.elVoiceTestBtn = document.getElementById('btn-voice-test');
+      this.elOnlineReactionBar = document.getElementById('online-reaction-bar');
+      this.elOnlineReactionBubble = document.getElementById('online-reaction-bubble');
+      this._reactionTimer = null;
+      this.elUpdateBanner = document.getElementById('update-banner');
+      this.elUpdateBannerText = document.getElementById('update-banner-text');
+      this.elUpdateBannerLink = document.getElementById('update-banner-link');
+
+      this.elBoardEditorModal = document.getElementById('board-editor-modal');
+      this.elEditorGrid = document.getElementById('editor-board-grid');
+      this.elEditorFenInput = document.getElementById('editor-fen-input');
+      this.elEditorError = document.getElementById('editor-error-msg');
+      this._editorBoard = new Array(64).fill(null);
+      this._editorBrush = 'K';
+      this._editorTurn = 'w';
+
+      this.elMistakesModal = document.getElementById('mistakes-modal');
+      this.elMistakesList = document.getElementById('mistakes-list');
+
+      this.elClockShellWhite = this.elClockWhite?.closest('.dgt-clock-shell') || null;
+      this.elClockShellBlack = this.elClockBlack?.closest('.dgt-clock-shell') || null;
+
       this.elSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
       this.elDrawerShell = document.getElementById('cockpit-drawer-shell');
       this.elSheetChrome = this.elDrawerShell?.querySelector('.mobile-sheet-chrome') || null;
@@ -202,6 +265,86 @@
       this.themePickBtns?.forEach((btn) => {
         btn.addEventListener('click', () => this.cb.onSelectTheme?.(btn.dataset.theme));
       });
+      this.pieceStyleBtns?.forEach((btn) => {
+        btn.addEventListener('click', () => this.cb.onSelectPieceStyle?.(btn.dataset.pieceStyle));
+      });
+      this.elBlindfoldBtn?.addEventListener('click', () => this.cb.onToggleBlindfold?.());
+      document.getElementById('btn-blindfold-quick-off')?.addEventListener('click', () => this.cb.onToggleBlindfold?.(false));
+      this.elCinematicBtn?.addEventListener('click', () => this.cb.onToggleCinematicMate?.());
+      this.elVoiceBtn?.addEventListener('click', () => this.cb.onToggleVoice?.());
+      this.elVoiceSelect?.addEventListener('change', () => this.cb.onSelectVoiceUri?.(this.elVoiceSelect.value));
+      this.elVoiceTestBtn?.addEventListener('click', () => this.cb.onTestVoice?.());
+      document.getElementById('btn-update-dismiss')?.addEventListener('click', () => this.hideUpdateBanner());
+
+      document.querySelectorAll('#online-reaction-bar .react-chip').forEach((btn) => {
+        btn.addEventListener('click', () => this.cb.onOnlineReaction?.(btn.dataset.react || btn.textContent));
+      });
+      document.getElementById('btn-online-spectate')?.addEventListener('click', () => {
+        this.cb.onOnlineSpectate?.(this.elOnlineCodeInput ? this.elOnlineCodeInput.value : '');
+      });
+
+      document.getElementById('btn-open-board-editor')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.cb.onOpenBoardEditor?.();
+      });
+      document.getElementById('menu-open-editor')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onOpenBoardEditor?.();
+      });
+      document.getElementById('btn-close-editor')?.addEventListener('click', () => this.hideBoardEditor());
+      document.querySelectorAll('#editor-palette .ed-pal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#editor-palette .ed-pal-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          this._editorBrush = btn.dataset.piece || '';
+        });
+      });
+      document.getElementById('btn-ed-turn-w')?.addEventListener('click', () => this._setEditorTurn('w'));
+      document.getElementById('btn-ed-turn-b')?.addEventListener('click', () => this._setEditorTurn('b'));
+      ['K', 'Q', 'k', 'q'].forEach((flag) => {
+        document.getElementById(`ed-cast-${flag}`)?.addEventListener('change', () => this._syncEditorFenInput());
+      });
+      document.getElementById('btn-ed-start')?.addEventListener('click', () => {
+        this.loadEditorFEN(global.ChessRules.START_FEN);
+      });
+      document.getElementById('btn-ed-clear')?.addEventListener('click', () => {
+        this._editorBoard.fill(null);
+        this._renderEditorBoard();
+        this._syncEditorFenInput();
+      });
+      document.getElementById('btn-ed-load-fen')?.addEventListener('click', () => {
+        if (this.elEditorFenInput) this.loadEditorFEN(this.elEditorFenInput.value);
+      });
+      document.getElementById('btn-ed-copy-fen')?.addEventListener('click', () => {
+        this._syncEditorFenInput();
+        if (this.elEditorFenInput) this.cb.onCopyText?.(this.elEditorFenInput.value, '📋 FEN panoya kopyalandı!');
+      });
+      document.getElementById('btn-editor-play-ai')?.addEventListener('click', () => {
+        const fen = this._validateAndBuildEditorFEN();
+        if (fen) {
+          this.hideBoardEditor();
+          this.cb.onPlayFromEditorFEN?.(fen);
+        }
+      });
+      document.getElementById('btn-editor-analyze')?.addEventListener('click', () => {
+        const fen = this._validateAndBuildEditorFEN();
+        if (fen) {
+          this.hideBoardEditor();
+          this.cb.onAnalyzeFromEditorFEN?.(fen);
+        }
+      });
+
+      document.getElementById('btn-open-mistakes')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.cb.onOpenMistakesModal?.();
+      });
+      document.getElementById('menu-open-mistakes')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onOpenMistakesModal?.();
+      });
+      document.getElementById('btn-close-mistakes')?.addEventListener('click', () => this.hideMistakesModal());
+      document.getElementById('btn-close-mistakes-2')?.addEventListener('click', () => this.hideMistakesModal());
+      document.getElementById('btn-clear-mistakes')?.addEventListener('click', () => this.cb.onClearMistakes?.());
       this.elBlunderUndoBtn?.addEventListener('click', () => {
         this.hideBlunderBanner();
         this.cb.onBlunderUndo?.();
@@ -221,7 +364,85 @@
       document.getElementById('btn-pgn-export')?.addEventListener('click', () => this.cb.onExportPGN?.());
 
       document.getElementById('btn-exit-puzzle')?.addEventListener('click', () => this.cb.onExitPuzzle?.());
+      this.elBtnPuzzleHint?.addEventListener('click', () => this.cb.onPuzzleHint?.());
+      this.elBtnPuzzleNext?.addEventListener('click', () => this.cb.onNextPuzzle?.());
       this.elFlipBoardBtn?.addEventListener('click', () => this.cb.onFlipBoard?.());
+
+      // v1.0.8 Mode Hub, Online Room, Pass & Play, Puzzles, Master Games, Share PGN
+      document.getElementById('btn-modes-hub')?.addEventListener('click', () => this.toggleMenuModal(true));
+      document.getElementById('btn-open-online')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.showOnlineModal();
+      });
+      document.getElementById('btn-open-puzzles')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.cb.onOpenPuzzlesModal?.();
+      });
+      document.getElementById('btn-open-masters')?.addEventListener('click', () => {
+        this.closeMobileSheet();
+        this.cb.onOpenMastersModal?.();
+      });
+      this.elPassPlayRotateBtn?.addEventListener('click', () => this.cb.onTogglePassPlayRotate?.());
+
+      document.getElementById('menu-open-online')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.showOnlineModal();
+      });
+      document.getElementById('menu-pass-play')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onScenarioSelect?.('pass_play');
+      });
+      document.getElementById('menu-open-puzzles')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onOpenPuzzlesModal?.();
+      });
+      document.getElementById('menu-open-masters')?.addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onOpenMastersModal?.();
+      });
+      document.getElementById('menu-share-pgn')?.addEventListener('click', () => this.cb.onSharePGN?.());
+      document.getElementById('go-share-pgn')?.addEventListener('click', () => this.cb.onSharePGN?.());
+      this.elGoRematchBtn?.addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onOnlineRematch?.();
+      });
+
+      document.getElementById('btn-close-online')?.addEventListener('click', () => this.hideOnlineModal());
+      document.getElementById('btn-online-host')?.addEventListener('click', () => this.cb.onOnlineHost?.());
+      document.getElementById('btn-online-share-code')?.addEventListener('click', () => this.cb.onOnlineShareCode?.());
+      document.getElementById('btn-online-join')?.addEventListener('click', () => {
+        this.cb.onOnlineJoin?.(this.elOnlineCodeInput ? this.elOnlineCodeInput.value : '');
+      });
+      this.elOnlineCodeInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.cb.onOnlineJoin?.(this.elOnlineCodeInput.value);
+        }
+      });
+      document.getElementById('btn-online-disconnect')?.addEventListener('click', () => this.cb.onOnlineDisconnect?.());
+      document.getElementById('btn-online-leave')?.addEventListener('click', () => this.cb.onOnlineDisconnect?.());
+      this.elBtnOnlineRematch?.addEventListener('click', () => this.cb.onOnlineRematch?.());
+      document.getElementById('btn-online-to-passplay')?.addEventListener('click', () => {
+        this.hideOnlineModal();
+        this.cb.onScenarioSelect?.('pass_play');
+      });
+
+      document.getElementById('btn-close-puzzles')?.addEventListener('click', () => this.hidePuzzlesModal());
+      document.querySelectorAll('#puzzle-filter-row button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#puzzle-filter-row button').forEach((b) => b.classList.remove('active', 'cyan'));
+          btn.classList.add('active', 'cyan');
+          this.cb.onFilterPuzzles?.(btn.dataset.diff || 'all');
+        });
+      });
+
+      document.getElementById('btn-close-masters')?.addEventListener('click', () => this.hideMastersModal());
+      document.getElementById('btn-master-first')?.addEventListener('click', () => this.cb.onMasterStep?.('first'));
+      document.getElementById('btn-master-prev')?.addEventListener('click', () => this.cb.onMasterStep?.('prev'));
+      document.getElementById('btn-master-play')?.addEventListener('click', () => this.cb.onMasterTogglePlay?.());
+      document.getElementById('btn-master-next')?.addEventListener('click', () => this.cb.onMasterStep?.('next'));
+      document.getElementById('btn-master-last')?.addEventListener('click', () => this.cb.onMasterStep?.('last'));
+      document.getElementById('btn-master-exit')?.addEventListener('click', () => this.cb.onMasterExit?.());
 
       const bindCardCareer = (el, sideColor) => {
         if (!el) return;
@@ -494,6 +715,53 @@
       this._syncMobilePlayerBars();
     }
 
+    setPassPlayPlayers(whiteName = '1. Oyuncu', blackName = '2. Oyuncu') {
+      const SVG_P = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      this._isPgnMode = false;
+      this._isAiBattle = false;
+      this._isLocalHumanMatch = true;
+      this.setAiThinking(false);
+      if (this.elAvatarWhite) { this.elAvatarWhite.className = 'avatar-badge human-avatar'; this.elAvatarWhite.innerHTML = SVG_P; }
+      if (this.elAvatarBlack) { this.elAvatarBlack.className = 'avatar-badge human-avatar'; this.elAvatarBlack.innerHTML = SVG_P; }
+      if (this.elNameWhite) this.elNameWhite.textContent = whiteName;
+      if (this.elNameBlack) this.elNameBlack.textContent = blackName;
+      if (this.elSideTagWhite) this.elSideTagWhite.textContent = '(Beyaz)';
+      if (this.elSideTagBlack) this.elSideTagBlack.textContent = '(Siyah)';
+      if (this.elRatingWhite) this.elRatingWhite.textContent = 'Pass & Play • Yerel';
+      if (this.elRatingBlack) this.elRatingBlack.textContent = 'Pass & Play • Yerel';
+      if (this.elCareerChipWhite) this.elCareerChipWhite.classList.add('hidden');
+      if (this.elCareerChipBlack) this.elCareerChipBlack.classList.add('hidden');
+      this._syncMobilePlayerBars();
+    }
+
+    setOnlinePlayers({ myColor = 'w', myName = 'OYUNCU', opponentName = 'Rakip Oyuncu', roomCode = '' } = {}) {
+      const SVG_NET = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+      this._isPgnMode = false;
+      this._isAiBattle = false;
+      this._isLocalHumanMatch = false;
+      this._humanColor = myColor === 'b' ? 'b' : 'w';
+      this.setAiThinking(false);
+      if (this.elAvatarWhite) { this.elAvatarWhite.className = 'avatar-badge human-avatar'; this.elAvatarWhite.innerHTML = SVG_NET; }
+      if (this.elAvatarBlack) { this.elAvatarBlack.className = 'avatar-badge ai-avatar'; this.elAvatarBlack.innerHTML = SVG_NET; }
+      if (this.elNameWhite) this.elNameWhite.textContent = myColor === 'w' ? myName : opponentName;
+      if (this.elNameBlack) this.elNameBlack.textContent = myColor === 'b' ? myName : opponentName;
+      if (this.elSideTagWhite) this.elSideTagWhite.textContent = '(Beyaz)';
+      if (this.elSideTagBlack) this.elSideTagBlack.textContent = '(Siyah)';
+      const tag = roomCode ? `Online • ${roomCode}` : 'Online P2P';
+      if (this.elRatingWhite) this.elRatingWhite.textContent = tag;
+      if (this.elRatingBlack) this.elRatingBlack.textContent = tag;
+      if (this.elCareerChipWhite) this.elCareerChipWhite.classList.add('hidden');
+      if (this.elCareerChipBlack) this.elCareerChipBlack.classList.add('hidden');
+      this._syncMobilePlayerBars();
+    }
+
+    updatePassPlayRotateOption(visible, enabled) {
+      if (!this.elPassPlayRotateBtn) return;
+      this.elPassPlayRotateBtn.classList.toggle('hidden', !visible);
+      this.elPassPlayRotateBtn.classList.toggle('is-on', !!enabled);
+      this.elPassPlayRotateBtn.setAttribute('aria-pressed', String(!!enabled));
+    }
+
     updateEngineStatus({ mode, skill, elo, scenarioLabel }) {
       const prefix = mode === 'FALLBACK' ? 'ALPHA-BETA ENGINE' : `STOCKFISH ${mode === 'WASM' ? 'WASM' : 'ENGINE'} ACTIVE`;
       const scen = scenarioLabel || 'TOURNAMENT MODE';
@@ -538,6 +806,7 @@
 
     updatePlayersForMode(isAiBattle, elo, humanColor = 'w') {
       this._isPgnMode = false;
+      this._isLocalHumanMatch = false;
       const FLAG_SVG = `<svg viewBox="0 0 36 24" width="24" height="16"><rect width="36" height="24" rx="2" fill="#E30A17"/><circle cx="14.5" cy="12" r="5.5" fill="#FFFFFF"/><circle cx="15.9" cy="12" r="4.4" fill="#E30A17"/><polygon points="21.5,12 23.8,12.75 22.4,10.8 22.4,13.2 23.8,11.25" fill="#FFFFFF" transform="rotate(-12 22.5 12)"/></svg>`;
       const AI_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4a3.5 3.5 0 0 0-3.3 4.7A3 3 0 0 0 5 11.5c0 1.2.7 2.2 1.7 2.7A3 3 0 0 0 9.5 18h1V4h-1z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.3 4.7A3 3 0 0 1 19 11.5c0 1.2-.7 2.2-1.7 2.7A3 3 0 0 1 14.5 18h-1V4h1z"/><circle cx="9.5" cy="9.5" r="0.8" fill="currentColor"/><circle cx="14.5" cy="9.5" r="0.8" fill="currentColor"/><circle cx="9.5" cy="14" r="0.8" fill="currentColor"/><circle cx="14.5" cy="14" r="0.8" fill="currentColor"/></svg>`;
 
@@ -649,8 +918,8 @@
     updateTurnAndClocks(turn, whiteSec, blackSec) {
       const wTxt = formatClock(whiteSec);
       const bTxt = formatClock(blackSec);
-      const wLow = whiteSec <= 20;
-      const bLow = blackSec <= 20;
+      const wLow = whiteSec > 0 && whiteSec <= 30;
+      const bLow = blackSec > 0 && blackSec <= 30;
       if (
         this._latestTurn === turn &&
         this._lastClockTextW === wTxt &&
@@ -679,6 +948,8 @@
 
       this.elClockWhite.classList.toggle('low-time', wLow);
       this.elClockBlack.classList.toggle('low-time', bLow);
+      this.elClockShellWhite?.classList.toggle('low-time-shell', wLow && turn === 'w');
+      this.elClockShellBlack?.classList.toggle('low-time-shell', bLow && turn === 'b');
       this._syncMobileClocksOnly(turnChanged);
     }
 
@@ -693,6 +964,7 @@
           clockEl.textContent = txt;
           clockEl.classList.toggle('low-time', !!low);
         }
+        clockShellEl?.classList.toggle('low-time-shell', !!(low && this._latestTurn === side));
         if (turnChanged) {
           cardEl?.classList.toggle('active-turn', this._latestTurn === side);
           clockShellEl?.classList.toggle('active-turn', this._latestTurn === side);
@@ -843,11 +1115,367 @@
       }
     }
 
-    setPuzzleBanner(active, text) {
+    setPuzzleBanner(active, text, opts = {}) {
       if (!this.elPuzzleBanner) return;
       this.elPuzzleBanner.classList.toggle('hidden', !active);
       if (text && this.elPuzzleBannerText) {
         this.elPuzzleBannerText.textContent = text;
+      }
+      if (this.elPuzzleStreakPill && opts.streak !== undefined) {
+        this.elPuzzleStreakPill.textContent = `🔥 ${opts.streak}`;
+      }
+      if (this.elBtnPuzzleHint) {
+        this.elBtnPuzzleHint.classList.toggle('hidden', !opts.hasHint);
+      }
+      if (this.elBtnPuzzleNext) {
+        this.elBtnPuzzleNext.classList.toggle('hidden', !opts.showNext);
+      }
+    }
+
+    showOnlineModal() {
+      this.elOnlineModal?.classList.remove('hidden');
+    }
+
+    hideOnlineModal() {
+      this.elOnlineModal?.classList.add('hidden');
+    }
+
+    updateOnlineStatusUI(status, info = {}) {
+      const { roomCode = '', detail = '', opponentName = 'Rakip' } = info;
+      if (this.elOnlineModalStatus && detail) {
+        this.elOnlineModalStatus.textContent = detail;
+      }
+      if (this.elOnlineRoomDisplay && this.elOnlineRoomCode) {
+        const showCode = !!roomCode && status !== 'idle';
+        this.elOnlineRoomDisplay.classList.toggle('hidden', !showCode);
+        if (roomCode) this.elOnlineRoomCode.textContent = roomCode;
+      }
+      if (this.elBtnOnlineDisconnect) {
+        this.elBtnOnlineDisconnect.classList.toggle('hidden', status === 'idle');
+      }
+      if (this.elOnlineBanner) {
+        const showBanner = status === 'connected' || status === 'reconnecting' || status === 'waiting';
+        this.elOnlineBanner.classList.toggle('hidden', !showBanner);
+        if (this.elOnlineDot) {
+          this.elOnlineDot.classList.toggle('is-connected', status === 'connected');
+          this.elOnlineDot.classList.toggle('is-reconnecting', status === 'reconnecting');
+        }
+        if (this.elOnlineConnText) {
+          if (status === 'connected') {
+            this.elOnlineConnText.textContent = info.role === 'spectator'
+              ? `👁 İzleniyor • ${roomCode}`
+              : `Bağlı • ${roomCode} • ${opponentName}`;
+          } else if (status === 'reconnecting') {
+            this.elOnlineConnText.textContent = `Yeniden bağlanıyor... (${roomCode})`;
+          } else if (status === 'waiting') {
+            this.elOnlineConnText.textContent = `Rakip bekleniyor • ${roomCode}`;
+          }
+        }
+        if (this.elBtnOnlineRematch) {
+          this.elBtnOnlineRematch.style.display = status === 'connected' && info.role !== 'spectator' ? '' : 'none';
+        }
+      }
+      if (this.elOnlineReactionBar) {
+        this.elOnlineReactionBar.classList.toggle('hidden', status !== 'connected');
+      }
+    }
+
+    showReactionBubble(sender, text) {
+      if (!this.elOnlineReactionBubble) return;
+      this.elOnlineReactionBubble.textContent = `${sender}: ${text}`;
+      this.elOnlineReactionBubble.classList.remove('hidden');
+      clearTimeout(this._reactionTimer);
+      this._reactionTimer = setTimeout(() => {
+        this.elOnlineReactionBubble?.classList.add('hidden');
+      }, 2500);
+    }
+
+    setPieceStyleActive(styleKey) {
+      this.pieceStyleBtns?.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.pieceStyle === styleKey);
+      });
+    }
+
+    setBlindfoldToggle(enabled, lastMoveSan = '') {
+      const on = !!enabled;
+      if (this.elBlindfoldBtn) {
+        this.elBlindfoldBtn.classList.toggle('is-on', on);
+        this.elBlindfoldBtn.setAttribute('aria-pressed', String(on));
+      }
+      if (this.elBlindfoldPill) {
+        this.elBlindfoldPill.classList.toggle('hidden', !on);
+      }
+      if (this.elBlindfoldPillText) {
+        this.elBlindfoldPillText.textContent = lastMoveSan ? `🙈 Körleme • Son: ${lastMoveSan}` : '🙈 Körleme Modu Açık';
+      }
+    }
+
+    setCinematicMateToggle(enabled) {
+      if (this.elCinematicBtn) {
+        this.elCinematicBtn.classList.toggle('is-on', !!enabled);
+        this.elCinematicBtn.setAttribute('aria-pressed', String(!!enabled));
+      }
+    }
+
+    setVoiceToggle(enabled) {
+      if (this.elVoiceBtn) {
+        this.elVoiceBtn.classList.toggle('is-on', !!enabled);
+        this.elVoiceBtn.setAttribute('aria-pressed', String(!!enabled));
+      }
+    }
+
+    populateTurkishVoices(voices = [], selectedUri = 'auto') {
+      if (!this.elVoiceSelect) return;
+      this.elVoiceSelect.innerHTML = '<option value="auto">Otomatik En Doğal Ses</option>';
+      for (const v of voices) {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (v.voiceURI === selectedUri) opt.selected = true;
+        this.elVoiceSelect.appendChild(opt);
+      }
+    }
+
+    showUpdateBanner(info) {
+      if (!this.elUpdateBanner || !info) return;
+      if (this.elUpdateBannerText) {
+        this.elUpdateBannerText.textContent = `✨ Yeni sürüm mevcut (${info.tagName})!`;
+      }
+      if (this.elUpdateBannerLink) {
+        this.elUpdateBannerLink.href = info.apkUrl || info.releaseUrl;
+      }
+      this.elUpdateBanner.classList.remove('hidden');
+    }
+
+    hideUpdateBanner() {
+      this.elUpdateBanner?.classList.add('hidden');
+    }
+
+    // === BOARD EDITOR ===
+    openBoardEditor(fen) {
+      if (!this.elBoardEditorModal) return;
+      this.loadEditorFEN(fen || global.ChessRules.START_FEN);
+      this.elBoardEditorModal.classList.remove('hidden');
+    }
+
+    hideBoardEditor() {
+      this.elBoardEditorModal?.classList.add('hidden');
+    }
+
+    loadEditorFEN(fen) {
+      const { ChessRules } = global;
+      try {
+        const st = ChessRules.parseFEN(fen);
+        this._editorBoard = st.board.slice();
+        this._setEditorTurn(st.turn);
+        const map = { K: st.castling.wK, Q: st.castling.wQ, k: st.castling.bK, q: st.castling.bQ };
+        ['K', 'Q', 'k', 'q'].forEach((flag) => {
+          const cb = document.getElementById(`ed-cast-${flag}`);
+          if (cb) cb.checked = !!map[flag];
+        });
+        this._renderEditorBoard();
+        this._syncEditorFenInput();
+        this.elEditorError?.classList.add('hidden');
+      } catch (_) {
+        if (this.elEditorError) {
+          this.elEditorError.textContent = 'Geçersiz FEN formatı!';
+          this.elEditorError.classList.remove('hidden');
+        }
+      }
+    }
+
+    _setEditorTurn(turn) {
+      this._editorTurn = turn === 'b' ? 'b' : 'w';
+      document.getElementById('btn-ed-turn-w')?.classList.toggle('active', this._editorTurn === 'w');
+      document.getElementById('btn-ed-turn-w')?.classList.toggle('cyan', this._editorTurn === 'w');
+      document.getElementById('btn-ed-turn-b')?.classList.toggle('active', this._editorTurn === 'b');
+      document.getElementById('btn-ed-turn-b')?.classList.toggle('cyan', this._editorTurn === 'b');
+      this._syncEditorFenInput();
+    }
+
+    _renderEditorBoard() {
+      if (!this.elEditorGrid) return;
+      const UNICODE = {
+        K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+        k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+      };
+      this.elEditorGrid.innerHTML = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = (r << 3) | c;
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = `ed-sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+          const p = this._editorBoard[sq];
+          if (p) {
+            const sp = document.createElement('span');
+            sp.className = p === p.toUpperCase() ? 'ed-w' : 'ed-b';
+            sp.textContent = UNICODE[p] || '';
+            cell.appendChild(sp);
+          }
+          cell.addEventListener('click', () => {
+            if (!this._editorBrush) {
+              this._editorBoard[sq] = null;
+            } else if (this._editorBoard[sq] === this._editorBrush) {
+              this._editorBoard[sq] = null;
+            } else {
+              this._editorBoard[sq] = this._editorBrush;
+            }
+            this._renderEditorBoard();
+            this._syncEditorFenInput();
+          });
+          this.elEditorGrid.appendChild(cell);
+        }
+      }
+    }
+
+    _buildEditorFEN() {
+      let fen = '';
+      for (let r = 0; r < 8; r++) {
+        let empty = 0;
+        for (let c = 0; c < 8; c++) {
+          const p = this._editorBoard[(r << 3) | c];
+          if (!p) empty++;
+          else {
+            if (empty > 0) { fen += empty; empty = 0; }
+            fen += p;
+          }
+        }
+        if (empty > 0) fen += empty;
+        if (r < 7) fen += '/';
+      }
+      let cast = '';
+      if (document.getElementById('ed-cast-K')?.checked && this._editorBoard[60] === 'K' && this._editorBoard[63] === 'R') cast += 'K';
+      if (document.getElementById('ed-cast-Q')?.checked && this._editorBoard[60] === 'K' && this._editorBoard[56] === 'R') cast += 'Q';
+      if (document.getElementById('ed-cast-k')?.checked && this._editorBoard[4] === 'k' && this._editorBoard[7] === 'r') cast += 'k';
+      if (document.getElementById('ed-cast-q')?.checked && this._editorBoard[4] === 'k' && this._editorBoard[0] === 'r') cast += 'q';
+      return `${fen} ${this._editorTurn} ${cast || '-'} - 0 1`;
+    }
+
+    _syncEditorFenInput() {
+      if (this.elEditorFenInput) {
+        this.elEditorFenInput.value = this._buildEditorFEN();
+      }
+    }
+
+    _validateAndBuildEditorFEN() {
+      const { ChessRules } = global;
+      let wk = 0;
+      let bk = 0;
+      for (let i = 0; i < 64; i++) {
+        if (this._editorBoard[i] === 'K') wk++;
+        if (this._editorBoard[i] === 'k') bk++;
+      }
+      if (wk !== 1 || bk !== 1) {
+        if (this.elEditorError) {
+          this.elEditorError.textContent = 'Tahtada tam olarak 1 Beyaz Şah ve 1 Siyah Şah bulunmalıdır.';
+          this.elEditorError.classList.remove('hidden');
+        }
+        return null;
+      }
+      const fen = this._buildEditorFEN();
+      const st = ChessRules.parseFEN(fen);
+      const otherColor = st.turn === 'w' ? 'b' : 'w';
+      const otherKingSq = ChessRules.findKing(st.board, otherColor);
+      if (otherKingSq >= 0 && ChessRules.isSquareAttacked(st.board, otherKingSq, st.turn)) {
+        if (this.elEditorError) {
+          this.elEditorError.textContent = 'Sıra kendisine olmayan şah şu anda şah tehdidi altında kalamaz.';
+          this.elEditorError.classList.remove('hidden');
+        }
+        return null;
+      }
+      this.elEditorError?.classList.add('hidden');
+      return fen;
+    }
+
+    // === MISTAKE NOTEBOOK ===
+    showMistakesModal(mistakes = []) {
+      if (!this.elMistakesModal || !this.elMistakesList) return;
+      this.elMistakesList.innerHTML = '';
+      if (!mistakes.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding: 16px; text-align: center; color: #94a3b8; font-family: var(--font-mono); font-size: 11px;';
+        empty.textContent = 'Henüz kaydedilmiş hata yok! Oynadığınız maçlardaki ? ve ?? hataları otomatik buraya eklenir.';
+        this.elMistakesList.appendChild(empty);
+      } else {
+        for (const m of mistakes) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'puzzle-list-item';
+          const badge = m.cpLoss >= 220 ? '?? Büyük Hata' : '? Hata';
+          const diffCls = m.cpLoss >= 220 ? 'diff-zor' : 'diff-orta';
+          item.innerHTML = `<div class="puzzle-item-top"><span>${m.opening || 'Turnuva Maçı'} • ${m.playedSan || m.playedMove}</span><span class="diff-pill ${diffCls}">${badge} (-${m.cpLoss} cp)</span></div><div class="puzzle-item-meta">${m.date || ''} • Tıkla &amp; Doğru Hamleyi Bul</div>`;
+          item.addEventListener('click', () => {
+            this.hideMistakesModal();
+            this.cb.onSelectMistakeBookItem?.(m.id);
+          });
+          this.elMistakesList.appendChild(item);
+        }
+      }
+      this.elMistakesModal.classList.remove('hidden');
+    }
+
+    hideMistakesModal() {
+      this.elMistakesModal?.classList.add('hidden');
+    }
+
+    showPuzzlesModal({ puzzles, stats, filter = 'all', solvedIds = {} }) {
+      if (!this.elPuzzlesModal || !this.elPuzzlesList) return;
+      if (this.elModalPuzzleStreak) this.elModalPuzzleStreak.textContent = String(stats.streak || 0);
+      if (this.elModalPuzzleBest) this.elModalPuzzleBest.textContent = String(stats.bestStreak || 0);
+      if (this.elModalPuzzleSolved) this.elModalPuzzleSolved.textContent = `${stats.solvedCount || 0}/${puzzles.length}`;
+
+      this.elPuzzlesList.innerHTML = '';
+      const filtered = filter === 'all' ? puzzles : puzzles.filter((p) => p.difficulty === filter);
+      for (const p of filtered) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'puzzle-list-item';
+        const diffCls = p.difficulty === 'Kolay' ? 'diff-kolay' : p.difficulty === 'Orta' ? 'diff-orta' : 'diff-zor';
+        const solvedMark = solvedIds[p.id] ? '✅ ' : '';
+        item.innerHTML = `<div class="puzzle-item-top"><span>${solvedMark}${p.title}</span><span class="diff-pill ${diffCls}">${p.difficulty}</span></div><div class="puzzle-item-meta">${p.category} • ${p.id.toUpperCase()}</div>`;
+        item.addEventListener('click', () => {
+          this.hidePuzzlesModal();
+          this.cb.onSelectLibraryPuzzle?.(p.id);
+        });
+        this.elPuzzlesList.appendChild(item);
+      }
+      this.elPuzzlesModal.classList.remove('hidden');
+    }
+
+    hidePuzzlesModal() {
+      this.elPuzzlesModal?.classList.add('hidden');
+    }
+
+    showMastersModal(games) {
+      if (!this.elMastersModal || !this.elMastersList) return;
+      this.elMastersList.innerHTML = '';
+      for (const g of games) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'master-list-card';
+        card.innerHTML = `<div class="master-card-top"><span>🏛 ${g.title}</span><span class="elo-badge">${g.year} • ${g.result}</span></div><div class="master-card-meta">${g.players} • ${g.event}</div><div class="master-card-summary">${g.summary}</div>`;
+        card.addEventListener('click', () => {
+          this.hideMastersModal();
+          this.cb.onSelectMasterGame?.(g.id);
+        });
+        this.elMastersList.appendChild(card);
+      }
+      this.elMastersModal.classList.remove('hidden');
+    }
+
+    hideMastersModal() {
+      this.elMastersModal?.classList.add('hidden');
+    }
+
+    setMasterPlaybackBar(visible, title = '', playing = false, plyText = '') {
+      if (!this.elMasterBar) return;
+      this.elMasterBar.classList.toggle('hidden', !visible);
+      if (this.elMasterBarTitle) {
+        this.elMasterBarTitle.textContent = plyText ? `🏛 ${title} (${plyText})` : `🏛 ${title}`;
+      }
+      if (this.elBtnMasterPlay) {
+        this.elBtnMasterPlay.textContent = playing ? '⏸ Durdur' : '▶ Oynat';
       }
     }
 
@@ -1169,6 +1797,11 @@
       }
       const order = [
         this.elExitConfirmModal,
+        this.elBoardEditorModal,
+        this.elMistakesModal,
+        this.elOnlineModal,
+        this.elPuzzlesModal,
+        this.elMastersModal,
         this.elResumeModal,
         this.elMenuModal,
         this.elPgnImportModal,
@@ -1219,7 +1852,7 @@
           clockShellEl.classList.toggle('dgt-red', !isWhite);
           clockShellEl.classList.toggle('active-turn', this._latestTurn === side);
         }
-        const isHumanSlot = !this._isAiBattle && !this._isPgnMode && this._humanColor === side;
+        const isHumanSlot = !this._isAiBattle && !this._isPgnMode && !this._isLocalHumanMatch && this._humanColor === side;
         if (chipEl) chipEl.classList.toggle('hidden', !isHumanSlot);
         cardEl.classList.toggle('clickable-card', isHumanSlot);
         cardEl.classList.toggle('active-turn', this._latestTurn === side);
@@ -1265,7 +1898,7 @@
       this.elArrowStateLabel.textContent = enabled ? 'AÇIK' : 'KAPALI';
     }
 
-    showGameOverModal(result, review) {
+    showGameOverModal(result, review, history = [], opts = {}) {
       let badge = '½ - ½';
       let title = 'MAÇ ÖZETİ & BERABERE';
       if (result.winner === 'w') {
@@ -1291,7 +1924,96 @@
           this.elGoCountsBlack.textContent = `!! ${c.brilliant} • ! ${c.best} • ? ${c.mistake} • ?? ${c.blunder}`;
         }
       }
+      if (this.elGoRematchBtn) {
+        this.elGoRematchBtn.classList.toggle('hidden', !opts.isOnline);
+      }
+      this._renderGameOverEvalChart(history);
       this.elGameOverModal.classList.remove('hidden');
+    }
+
+    _renderGameOverEvalChart(history = []) {
+      const svg = this.elGoEvalSvg;
+      if (!svg) return;
+      const W = 360;
+      const H = 92;
+      const MID = H / 2;
+      const NS = 'http://www.w3.org/2000/svg';
+      svg.innerHTML = '';
+
+      const bgTop = document.createElementNS(NS, 'rect');
+      bgTop.setAttribute('x', '0'); bgTop.setAttribute('y', '0'); bgTop.setAttribute('width', String(W)); bgTop.setAttribute('height', String(MID));
+      bgTop.setAttribute('fill', 'rgba(255,255,255,0.03)');
+      const bgBot = document.createElementNS(NS, 'rect');
+      bgBot.setAttribute('x', '0'); bgBot.setAttribute('y', String(MID)); bgBot.setAttribute('width', String(W)); bgBot.setAttribute('height', String(MID));
+      bgBot.setAttribute('fill', 'rgba(0,0,0,0.32)');
+      const zeroLine = document.createElementNS(NS, 'line');
+      zeroLine.setAttribute('x1', '0'); zeroLine.setAttribute('y1', String(MID)); zeroLine.setAttribute('x2', String(W)); zeroLine.setAttribute('y2', String(MID));
+      zeroLine.setAttribute('stroke', 'rgba(255,255,255,0.28)'); zeroLine.setAttribute('stroke-width', '1');
+      svg.append(bgTop, bgBot, zeroLine);
+
+      for (const lblText of ['+5', '-5']) {
+        const t = document.createElementNS(NS, 'text');
+        t.setAttribute('x', '4');
+        t.setAttribute('y', lblText === '+5' ? '11' : String(H - 4));
+        t.setAttribute('fill', 'rgba(148,163,184,0.7)');
+        t.setAttribute('font-size', '9');
+        t.setAttribute('font-family', 'JetBrains Mono, monospace');
+        t.textContent = lblText;
+        svg.appendChild(t);
+      }
+
+      if (!history || history.length < 2) return;
+      const count = history.length;
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        const e = history[i];
+        let pawns = 0;
+        if (e.evalMate !== null && e.evalMate !== undefined) {
+          pawns = e.evalMate > 0 ? 5 : -5;
+        } else {
+          pawns = Math.max(-5, Math.min(5, (e.evalCp || 0) / 100));
+        }
+        const x = count === 1 ? 0 : (i / (count - 1)) * (W - 12) + 6;
+        const y = MID - (pawns / 5) * (MID - 8);
+        pts.push({ x, y, ply: i, e });
+      }
+
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) d += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
+      const areaD = `${d} L ${pts[pts.length - 1].x.toFixed(1)} ${MID} L ${pts[0].x.toFixed(1)} ${MID} Z`;
+
+      const area = document.createElementNS(NS, 'path');
+      area.setAttribute('d', areaD);
+      area.setAttribute('fill', 'rgba(224,180,84,0.18)');
+      const line = document.createElementNS(NS, 'path');
+      line.setAttribute('d', d);
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', '#e0b454');
+      line.setAttribute('stroke-width', '1.8');
+      svg.append(area, line);
+
+      for (const p of pts) {
+        if (p.ply === 0) continue;
+        const cl = p.e.classification;
+        const isErr = cl && (cl.key === 'blunder' || cl.key === 'mistake');
+        const dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('cx', p.x.toFixed(1));
+        dot.setAttribute('cy', p.y.toFixed(1));
+        dot.setAttribute('r', isErr ? '4.2' : '2.4');
+        dot.setAttribute('class', 'go-eval-pt');
+        dot.setAttribute('fill', cl?.key === 'blunder' ? '#ef4444' : cl?.key === 'mistake' ? '#f59e0b' : 'rgba(244,236,225,0.45)');
+        dot.setAttribute('stroke', isErr ? '#0b0805' : 'none');
+        dot.setAttribute('stroke-width', '1.2');
+        const titleEl = document.createElementNS(NS, 'title');
+        titleEl.textContent = `${Math.ceil(p.ply / 2)}. ${p.e.san || ''} (${cl?.symbol || ''})`;
+        dot.appendChild(titleEl);
+        dot.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.hideGameOverModal();
+          this.cb.onSelectPly?.(p.ply);
+        });
+        svg.appendChild(dot);
+      }
     }
 
     hideGameOverModal() {

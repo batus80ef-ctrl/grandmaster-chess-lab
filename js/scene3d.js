@@ -965,6 +965,9 @@
 
       this.cameraLerp = null;
       this.checkmateOrbit = null;
+      this.mateSparks = null;
+      this.blindfoldMode = false;
+      this.currentPieceStyle = 'staunton';
       this.clock = new THREE.Clock();
       this._lastMoveKey = '';
       this._lastArrowKey = '';
@@ -1828,6 +1831,7 @@
         const group = this._createPieceMesh(p);
         const { x, z } = sqToWorld(sq);
         group.position.set(x, 0.1, z);
+        group.visible = !this.blindfoldMode;
         this.scene.add(group);
         this.pieceMeshes.set(sq, { group, piece: p, sq });
       }
@@ -1835,7 +1839,7 @@
       capturedWhite.forEach((p) => {
         const m = this._createPieceMesh(p);
         m.scale.setScalar(0.74);
-        m.visible = this._showSideRacks;
+        m.visible = this._showSideRacks && !this.blindfoldMode;
         this.scene.add(m);
         this.capturedMeshesWhite.push(m);
       });
@@ -1844,7 +1848,7 @@
       capturedBlack.forEach((p) => {
         const m = this._createPieceMesh(p);
         m.scale.setScalar(0.74);
-        m.visible = this._showSideRacks;
+        m.visible = this._showSideRacks && !this.blindfoldMode;
         this.scene.add(m);
         this.capturedMeshesBlack.push(m);
       });
@@ -2301,6 +2305,47 @@
       };
       this.controls.minPolarAngle = 0.12;
       this.controls.enableRotate = true;
+      this._spawnCheckmateBurst(kw);
+    }
+
+    _spawnCheckmateBurst(kw) {
+      this._clearCheckmateBurst();
+      const count = this.isMobile ? 28 : 48;
+      const positions = new Float32Array(count * 3);
+      const velocities = [];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = 0.15 + Math.random() * 0.45;
+        positions[i * 3] = kw.x + Math.cos(ang) * r;
+        positions[i * 3 + 1] = 0.25 + Math.random() * 0.35;
+        positions[i * 3 + 2] = kw.z + Math.sin(ang) * r;
+        velocities.push({
+          vx: Math.cos(ang) * (0.45 + Math.random() * 1.1),
+          vy: 1.4 + Math.random() * 2.1,
+          vz: Math.sin(ang) * (0.45 + Math.random() * 1.1)
+        });
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffd76a,
+        size: this.isMobile ? 0.16 : 0.14,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const points = new THREE.Points(geo, mat);
+      this.scene.add(points);
+      this.mateSparks = { points, velocities, age: 0, maxAge: 2.3 };
+    }
+
+    _clearCheckmateBurst() {
+      if (!this.mateSparks) return;
+      this.scene.remove(this.mateSparks.points);
+      this.mateSparks.points.geometry?.dispose();
+      this.mateSparks.points.material?.dispose();
+      this.mateSparks = null;
     }
 
     setTheme(themeKey) {
@@ -2404,8 +2449,10 @@
         this.darkSquareMat.roughness = p.sqRoughness;
       }
       if (this.ebonyMat) this.ebonyMat.color.setHex(p.ebonyColor);
+      this._themePieceBaseColors = { w: p.whitePieceColor, b: p.blackPieceColor };
       if (this.whitePieceMat) this.whitePieceMat.color.setHex(p.whitePieceColor);
       if (this.blackPieceMat) this.blackPieceMat.color.setHex(p.blackPieceColor);
+      this.setPieceStyle(this.currentPieceStyle || 'staunton');
 
       if (this.clubBackWall) this.clubBackWall.visible = p.wallVisible;
       if (this.clubWallMat) this.clubWallMat.color.setHex(p.wallColor);
@@ -2429,8 +2476,62 @@
       if (this.volConeMat) this.volConeMat.color.setHex(p.coneColor);
     }
 
+    setPieceStyle(styleKey) {
+      const style = styleKey === 'matte_marble' || styleKey === 'gold_bronze' ? styleKey : 'staunton';
+      this.currentPieceStyle = style;
+      const base = this._themePieceBaseColors || { w: 0xffffff, b: 0xffffff };
+      if (!this.whitePieceMat || !this.blackPieceMat) return;
+      if (style === 'matte_marble') {
+        this.whitePieceMat.color.setHex(0xf3f7fc);
+        this.blackPieceMat.color.setHex(0x8893a4);
+        this.whitePieceMat.roughness = 0.78;
+        this.blackPieceMat.roughness = 0.74;
+        this.whitePieceMat.metalness = 0.04;
+        this.blackPieceMat.metalness = 0.06;
+        if ('clearcoat' in this.whitePieceMat) {
+          this.whitePieceMat.clearcoat = 0.0;
+          this.blackPieceMat.clearcoat = 0.0;
+        }
+      } else if (style === 'gold_bronze') {
+        this.whitePieceMat.color.setHex(0xf3d078);
+        this.blackPieceMat.color.setHex(0x9a7554);
+        this.whitePieceMat.roughness = 0.34;
+        this.blackPieceMat.roughness = 0.38;
+        this.whitePieceMat.metalness = 0.56;
+        this.blackPieceMat.metalness = 0.52;
+        if ('clearcoat' in this.whitePieceMat) {
+          this.whitePieceMat.clearcoat = this.isMobile ? 0 : 0.25;
+          this.blackPieceMat.clearcoat = this.isMobile ? 0 : 0.25;
+        }
+      } else {
+        this.whitePieceMat.color.setHex(base.w);
+        this.blackPieceMat.color.setHex(base.b);
+        this.whitePieceMat.roughness = 0.28;
+        this.blackPieceMat.roughness = 0.25;
+        this.whitePieceMat.metalness = 0.0;
+        this.blackPieceMat.metalness = 0.0;
+        if ('clearcoat' in this.whitePieceMat) {
+          this.whitePieceMat.clearcoat = this.isMobile ? 0 : 0.42;
+          this.blackPieceMat.clearcoat = this.isMobile ? 0 : 0.48;
+        }
+      }
+      this.whitePieceMat.needsUpdate = true;
+      this.blackPieceMat.needsUpdate = true;
+    }
+
+    setBlindfoldMode(enabled) {
+      this.blindfoldMode = !!enabled;
+      for (const entry of this.pieceMeshes.values()) {
+        if (entry?.group) entry.group.visible = !this.blindfoldMode;
+      }
+      const rackVis = this._showSideRacks && !this.blindfoldMode;
+      for (const m of this.capturedMeshesWhite) m.visible = rackVis;
+      for (const m of this.capturedMeshesBlack) m.visible = rackVis;
+    }
+
     resetAtmosphereAndCamera() {
       this.checkmateOrbit = null;
+      this._clearCheckmateBurst();
       this.setTheme(this.currentTheme || 'walnut');
       if (this.mateSpotlight) this.mateSpotlight.intensity = 0;
       this._applyCameraTarget(false);
@@ -2648,6 +2749,7 @@
         this.animations.length > 0 ||
         this.shards.length > 0 ||
         this.smokePuffs.length > 0 ||
+        this.mateSparks !== null ||
         this.cameraLerp !== null ||
         this.checkmateOrbit !== null ||
         this._isOrbiting ||
@@ -2782,6 +2884,28 @@
           sp.mesh.position.z += sp.vz * dt;
           sp.mesh.scale.setScalar(1 + p * 2.2);
           sp.mesh.material.opacity = (1 - p) * 0.3;
+        }
+      }
+
+      // Checkmate celebration golden sparks
+      if (this.mateSparks) {
+        const ms = this.mateSparks;
+        ms.age += dt;
+        const p = ms.age / ms.maxAge;
+        if (p >= 1) {
+          this._clearCheckmateBurst();
+        } else {
+          const posAttr = ms.points.geometry.getAttribute('position');
+          const arr = posAttr.array;
+          for (let i = 0; i < ms.velocities.length; i++) {
+            const v = ms.velocities[i];
+            v.vy -= 1.65 * dt;
+            arr[i * 3] += v.vx * dt;
+            arr[i * 3 + 1] = Math.max(0.12, arr[i * 3 + 1] + v.vy * dt);
+            arr[i * 3 + 2] += v.vz * dt;
+          }
+          posAttr.needsUpdate = true;
+          ms.points.material.opacity = (1 - p) * 0.95;
         }
       }
 

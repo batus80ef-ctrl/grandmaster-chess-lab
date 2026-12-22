@@ -42,6 +42,9 @@
       </div>
 
       <div class="header-actions">
+        <button id="btn-modes-hub" class="glass-btn cyan-glow" title="Online, 2 Kişilik, Bulmaca ve Efsanevi Maçlar">
+          <span>🎮 MODLAR</span>
+        </button>
         <button id="btn-theme-toggle" class="glass-btn gold-glow" title="Tahta ve Taş Temasını Değiştir (Ceviz / Mermer / Turnuva)">
           <span>🎨 TEMA: <strong id="theme-label">KLASİK CEVİZ</strong></span>
         </button>
@@ -138,8 +141,54 @@
       </footer>
 
       <div id="puzzle-banner" class="puzzle-banner glass-panel hidden">
+        <span class="puzzle-streak-pill" id="puzzle-streak-pill">🔥 0</span>
         <span id="puzzle-banner-text">🧩 BULMACA MODU: Hata yapılan konumda en iyi hamleyi bulun!</span>
-        <button class="mini-btn cyan" id="btn-exit-puzzle">Çıkış</button>
+        <div class="puzzle-banner-actions">
+          <button type="button" class="mini-btn" id="btn-puzzle-hint">💡 İpucu</button>
+          <button type="button" class="mini-btn gold hidden" id="btn-puzzle-next">Sonraki ➡</button>
+          <button type="button" class="mini-btn cyan" id="btn-exit-puzzle">Çıkış</button>
+        </div>
+      </div>
+
+      <div id="online-conn-banner" class="online-conn-banner glass-panel hidden" role="status" aria-live="polite">
+        <span class="online-status-dot" id="online-status-dot"></span>
+        <span class="online-conn-text" id="online-conn-text">Oda: CH-0000</span>
+        <button type="button" class="mini-btn" id="btn-online-rematch" style="display:none;">🔁 Rövanş</button>
+        <button type="button" class="mini-btn danger" id="btn-online-leave">Ayrıl</button>
+      </div>
+
+      <div id="online-reaction-bar" class="online-reaction-bar glass-panel hidden" aria-label="Hızlı Mesajlar">
+        <button type="button" class="react-chip" data-react="👏">👏</button>
+        <button type="button" class="react-chip" data-react="😅">😅</button>
+        <button type="button" class="react-chip" data-react="🤔">🤔</button>
+        <button type="button" class="react-chip" data-react="İyi hamle!">İyi hamle!</button>
+        <button type="button" class="react-chip" data-react="Şanslıydın">Şanslıydın</button>
+        <button type="button" class="react-chip" data-react="Tebrikler">Tebrikler</button>
+      </div>
+
+      <div id="online-reaction-bubble" class="online-reaction-bubble glass-panel hidden" role="status" aria-live="polite"></div>
+
+      <div id="blindfold-pill" class="blindfold-pill glass-panel hidden">
+        <span id="blindfold-pill-text">🙈 Körleme Modu Açık</span>
+        <button type="button" class="mini-btn cyan" id="btn-blindfold-quick-off">Göster</button>
+      </div>
+
+      <div id="update-banner" class="update-banner glass-panel hidden" role="status">
+        <span id="update-banner-text">✨ Yeni sürüm mevcut!</span>
+        <a id="update-banner-link" class="mini-btn gold" href="https://github.com/batus80ef-ctrl/grandmaster-chess-lab/releases/latest" target="_blank" rel="noopener noreferrer">İndir</a>
+        <button type="button" class="blunder-dismiss-btn" id="btn-update-dismiss" aria-label="Kapat">✕</button>
+      </div>
+
+      <div id="master-playback-bar" class="master-playback-bar glass-panel hidden">
+        <span class="master-bar-title" id="master-bar-title">🏛 Efsanevi Maç</span>
+        <div class="master-transport">
+          <button type="button" class="mini-btn" id="btn-master-first" title="Başlangıç">⏮</button>
+          <button type="button" class="mini-btn" id="btn-master-prev" title="Önceki Hamle">◀</button>
+          <button type="button" class="mini-btn cyan" id="btn-master-play" title="Oynat / Durdur">▶ Oynat</button>
+          <button type="button" class="mini-btn" id="btn-master-next" title="Sonraki Hamle">▶</button>
+          <button type="button" class="mini-btn" id="btn-master-last" title="Son">⏭</button>
+          <button type="button" class="mini-btn danger" id="btn-master-exit" title="Kütüphaneden Çık">✕</button>
+        </div>
       </div>
 
       <div id="hud-toast" class="hud-toast glass-panel hidden"></div>
@@ -365,15 +414,27 @@
         </div>
       </section>
 
-      <!-- Game Scenarios (2x2 Compact Grid) -->
-      <section class="panel-section">
-        <div class="section-header"><span>OYUN MODLARI</span></div>
+      <!-- Game Scenarios (2x2 Compact Grid + Master/Online Hub) -->
+      <section class="panel-section modes-hub-section">
+        <div class="section-header"><span>OYUN MODLARI &amp; KÜTÜPHANE</span></div>
         <div class="scenarios-list">
           <button class="scenario-btn" data-scenario="blitz">⚡ Blitz</button>
           <button class="scenario-btn active" data-scenario="classic">🏆 Classic</button>
           <button class="scenario-btn" data-scenario="endgame">♟ Endgame</button>
           <button class="scenario-btn" data-scenario="ai_battle">🤖 AI Battle</button>
         </div>
+        <div class="hub-modes-grid">
+          <button type="button" class="hub-mode-btn" id="btn-open-online">🌐 Online Oda</button>
+          <button type="button" class="hub-mode-btn scenario-btn" data-scenario="pass_play" id="btn-mode-passplay">👥 2 Kişilik</button>
+          <button type="button" class="hub-mode-btn" id="btn-open-puzzles">🧩 Bulmaca (32)</button>
+          <button type="button" class="hub-mode-btn" id="btn-open-masters">🏛 Efsanevi Maçlar</button>
+          <button type="button" class="hub-mode-btn" id="btn-open-board-editor">📐 Pozisyon Kur</button>
+          <button type="button" class="hub-mode-btn" id="btn-open-mistakes">📓 Hata Defteri</button>
+        </div>
+        <button type="button" id="btn-passplay-rotate" class="hw-switch is-on passplay-rotate-switch hidden" aria-pressed="true">
+          <span class="hw-switch-label">🔄 2 Kişi 180° Döndür</span>
+          <span class="hw-track"><span class="hw-knob"></span></span>
+        </button>
       </section>
 
       <!-- Board & Piece Theme Picker -->
@@ -384,11 +445,17 @@
           <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
           <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Turnuva Yeşili</button>
         </div>
+        <div class="section-header" style="margin-top: 8px;"><span>TAŞ TASARIMI</span></div>
+        <div class="theme-picker-grid" id="piece-style-grid">
+          <button type="button" class="piece-style-btn active" data-piece-style="staunton">♔ Staunton</button>
+          <button type="button" class="piece-style-btn" data-piece-style="matte_marble">🪨 Mat Mermer</button>
+          <button type="button" class="piece-style-btn" data-piece-style="gold_bronze">🏆 Altın/Bronz</button>
+        </div>
       </section>
 
-      <!-- Tactical Overlay Toggle Switches -->
+      <!-- Tactical Overlay & Blindfold/Camera Toggle Switches -->
       <section class="panel-section toggles-section">
-        <div class="section-header"><span>MOTOR &amp; GÖRSEL ANALİZ</span></div>
+        <div class="section-header"><span>MOTOR, KAMERA &amp; KÖRLEME</span></div>
         <div class="toggles-grid">
           <button type="button" id="btn-heatmap-toggle" class="hw-switch" aria-pressed="false">
             <span class="hw-switch-label">❖ HEATMAP</span>
@@ -398,6 +465,29 @@
             <span class="hw-switch-label">👁 X-RAY (EN İYİ 3)</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
           </button>
+          <button type="button" id="btn-blindfold-toggle" class="hw-switch" aria-pressed="false">
+            <span class="hw-switch-label">🙈 KÖRLEME</span>
+            <span class="hw-track"><span class="hw-knob"></span></span>
+          </button>
+          <button type="button" id="btn-cinematic-toggle" class="hw-switch is-on" aria-pressed="true">
+            <span class="hw-switch-label">🎬 MAT KAMERA</span>
+            <span class="hw-track"><span class="hw-knob"></span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Natural Turkish Voice Announcer & Picker -->
+      <section class="panel-section">
+        <div class="section-header"><span>TÜRKÇE SESLİ SPİKER</span></div>
+        <button type="button" id="btn-voice-toggle" class="hw-switch is-on" style="width:100%;" aria-pressed="true">
+          <span class="hw-switch-label">🗣 SESLİ HAMLE OKUMA</span>
+          <span class="hw-track"><span class="hw-knob"></span></span>
+        </button>
+        <div class="voice-picker-row">
+          <select id="voice-select" class="voice-select" aria-label="Türkçe Ses Seçimi">
+            <option value="auto">Otomatik En Doğal Ses</option>
+          </select>
+          <button type="button" class="mini-btn cyan" id="btn-voice-test">🔊 Dene</button>
         </div>
       </section>
     </aside>
@@ -570,9 +660,16 @@
         <button class="close-btn" id="btn-close-menu">✕</button>
       </div>
       <div class="menu-grid">
+        <button class="menu-action-btn" id="menu-open-online">🌐 Online Oda (P2P Multiplayer)</button>
+        <button class="menu-action-btn" id="menu-pass-play">👥 Aynı Telefonda (2 Kişi Pass &amp; Play)</button>
+        <button class="menu-action-btn" id="menu-open-puzzles">🧩 Çevrimdışı Taktik Bulmacalar (32)</button>
+        <button class="menu-action-btn" id="menu-open-masters">🏛 Efsanevi Büyükusta Maçları (6)</button>
+        <button class="menu-action-btn" id="menu-open-editor">📐 Pozisyon Kur (Board Editor)</button>
+        <button class="menu-action-btn" id="menu-open-mistakes">📓 Hata Defteri (Zayıf Noktalar)</button>
         <button class="menu-action-btn" id="menu-new-game">♻ Yeni Maç Başlat</button>
         <button class="menu-action-btn" id="menu-flip-board">⇅ Tahtayı Çevir (Bakış Açısı)</button>
-        <button class="menu-action-btn" id="menu-toggle-arrow">➔ En İyi Hamle Oku: <strong id="arrow-state-label">AÇIK</strong></button>
+        <button class="menu-action-btn" id="menu-toggle-arrow">👁 X-Ray Okları: <strong id="arrow-state-label">KAPALI</strong></button>
+        <button class="menu-action-btn" id="menu-share-pgn">📤 PGN Paylaş / Kopyala</button>
         <button class="menu-action-btn" id="menu-next-endgame">♟ Sıradaki Oyun Sonu Alıştırması</button>
       </div>
       <div class="shortcuts-box">
@@ -604,9 +701,20 @@
         </div>
       </div>
 
+      <!-- Zero-Library Interactive Match Eval Timeline -->
+      <div class="gameover-eval-wrap" id="gameover-eval-wrap">
+        <div class="gameover-eval-head">
+          <span>MAÇ DEĞERLENDİRME GRAFİĞİ</span>
+          <span class="gameover-eval-sub">? Hata / ?? Büyük Hata noktasına dokun</span>
+        </div>
+        <svg id="gameover-eval-svg" viewBox="0 0 360 92" role="img" aria-label="Maç Değerlendirme Zaman Çizelgesi"></svg>
+      </div>
+
       <div class="gameover-actions">
+        <button class="glass-btn cyan-glow hidden" id="go-rematch">🔁 Rövanş İste</button>
         <button class="glass-btn gold-glow" id="go-critical-mistake">🎯 Kritik Hatayı Gör</button>
         <button class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele / Tekrar İzle</button>
+        <button class="glass-btn cyan-glow" id="go-share-pgn">📤 PGN Paylaş</button>
         <button class="glass-btn gold-glow" id="go-download-pgn">PGN İndir</button>
         <button class="glass-btn" id="go-download-csv">CSV İndir</button>
         <button class="glass-btn" id="go-new-game">♻ Yeni Maç</button>
@@ -701,6 +809,149 @@
     </div>
   </div>
 
+  <!-- ONLINE MULTIPLAYER MODAL (WebRTC PeerJS P2P) -->
+  <div id="online-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel online-card">
+      <div class="modal-head">
+        <h3>🌐 ÇEVRİMİÇİ ODA (P2P MULTIPLAYER)</h3>
+        <button class="close-btn" id="btn-close-online">✕</button>
+      </div>
+      <p class="modal-sub">Sunucusuz WebRTC ile arkadaşınızla oda kodu paylaşarak gerçek zamanlı oynayın. Kurucu Beyaz, katılan Siyah olur.</p>
+
+      <div class="online-section-box">
+        <button type="button" class="glass-btn gold-glow" id="btn-online-host" style="width:100%;">♟ Oda Kur (Online)</button>
+        <div class="online-room-display hidden" id="online-room-display">
+          <div class="online-code-pill">
+            <span class="online-code-lbl">ODA KODU</span>
+            <strong id="online-room-code">CH-0000</strong>
+          </div>
+          <button type="button" class="mini-btn cyan" id="btn-online-share-code">📋 Kodu Paylaş / Kopyala</button>
+        </div>
+        <div class="online-wait-status" id="online-modal-status">Hazır — Oda kurun veya bir odaya katılın.</div>
+      </div>
+
+      <div class="online-section-box">
+        <label class="online-join-lbl" for="online-code-input">Odaya Katıl (ör. CH-8421)</label>
+        <div class="online-join-row">
+          <input type="text" id="online-code-input" class="welcome-input" maxlength="10" placeholder="CH-8421" autocomplete="off" />
+          <button type="button" class="glass-btn cyan-glow" id="btn-online-join">Katıl</button>
+          <button type="button" class="glass-btn" id="btn-online-spectate" title="3. kişi olarak maçı canlı izle">👁 İzle</button>
+        </div>
+      </div>
+
+      <div class="gameover-actions" style="margin-top: 10px;">
+        <button type="button" class="glass-btn" id="btn-online-to-passplay">👥 Aynı Telefonda 2 Kişilik Oyna</button>
+        <button type="button" class="glass-btn danger hidden" id="btn-online-disconnect">Bağlantıyı Kes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE TACTICAL PUZZLES MODAL -->
+  <div id="puzzles-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel puzzles-card">
+      <div class="modal-head">
+        <h3>🧩 ÇEVRİMİÇİ / ÇEVRİMDIŞI TAKTİK BULMACALAR</h3>
+        <button class="close-btn" id="btn-close-puzzles">✕</button>
+      </div>
+      <div class="puzzle-stats-bar">
+        <span>🔥 Seri: <strong id="modal-puzzle-streak">0</strong></span>
+        <span>🏆 En İyi: <strong id="modal-puzzle-best">0</strong></span>
+        <span>✅ Çözülen: <strong id="modal-puzzle-solved">0/32</strong></span>
+      </div>
+      <div class="puzzle-filter-row" id="puzzle-filter-row">
+        <button type="button" class="mini-btn cyan active" data-diff="all">Tümü (32)</button>
+        <button type="button" class="mini-btn" data-diff="Kolay">Kolay</button>
+        <button type="button" class="mini-btn" data-diff="Orta">Orta</button>
+        <button type="button" class="mini-btn" data-diff="Zor">Zor</button>
+      </div>
+      <div class="puzzles-list" id="puzzles-list"></div>
+    </div>
+  </div>
+
+  <!-- LEGENDARY GRANDMASTER GAMES MODAL -->
+  <div id="masters-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel masters-card">
+      <div class="modal-head">
+        <h3>🏛 EFSANEVİ BÜYÜKUSTA MAÇLARI</h3>
+        <button class="close-btn" id="btn-close-masters">✕</button>
+      </div>
+      <p class="modal-sub">Bir şaheser seçin, hamle hamle izleyin ve dilerseniz X-Ray ile motor analizini görün.</p>
+      <div class="masters-list" id="masters-list"></div>
+    </div>
+  </div>
+
+  <!-- BOARD EDITOR MODAL (POZİSYON KURUCU) -->
+  <div id="board-editor-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel editor-card">
+      <div class="modal-head">
+        <h3>📐 POZİSYON KURUCU (BOARD EDITOR)</h3>
+        <button class="close-btn" id="btn-close-editor">✕</button>
+      </div>
+      <div class="editor-layout">
+        <div id="editor-board-grid" class="editor-board-grid" aria-label="Editör Satranç Tahtası"></div>
+        <div class="editor-palette-wrap">
+          <div class="editor-palette" id="editor-palette">
+            <button type="button" class="ed-pal-btn active" data-piece="K" title="Beyaz Şah">♔</button>
+            <button type="button" class="ed-pal-btn" data-piece="Q" title="Beyaz Vezir">♕</button>
+            <button type="button" class="ed-pal-btn" data-piece="R" title="Beyaz Kale">♖</button>
+            <button type="button" class="ed-pal-btn" data-piece="B" title="Beyaz Fil">♗</button>
+            <button type="button" class="ed-pal-btn" data-piece="N" title="Beyaz At">♘</button>
+            <button type="button" class="ed-pal-btn" data-piece="P" title="Beyaz Piyon">♙</button>
+            <button type="button" class="ed-pal-btn" data-piece="k" title="Siyah Şah">♚</button>
+            <button type="button" class="ed-pal-btn" data-piece="q" title="Siyah Vezir">♛</button>
+            <button type="button" class="ed-pal-btn" data-piece="r" title="Siyah Kale">♜</button>
+            <button type="button" class="ed-pal-btn" data-piece="b" title="Siyah Fil">♝</button>
+            <button type="button" class="ed-pal-btn" data-piece="n" title="Siyah At">♞</button>
+            <button type="button" class="ed-pal-btn" data-piece="p" title="Siyah Piyon">♟</button>
+            <button type="button" class="ed-pal-btn ed-erase" data-piece="" title="Kareyi Temizle">🧹 Sil</button>
+          </div>
+          <div class="editor-controls-row">
+            <div class="editor-turn-group">
+              <button type="button" class="mini-btn cyan active" data-ed-turn="w" id="btn-ed-turn-w">♔ Beyaz Oynar</button>
+              <button type="button" class="mini-btn" data-ed-turn="b" id="btn-ed-turn-b">♚ Siyah Oynar</button>
+            </div>
+            <div class="editor-castling-group">
+              <label><input type="checkbox" id="ed-cast-K" checked /> K</label>
+              <label><input type="checkbox" id="ed-cast-Q" checked /> Q</label>
+              <label><input type="checkbox" id="ed-cast-k" checked /> k</label>
+              <label><input type="checkbox" id="ed-cast-q" checked /> q</label>
+            </div>
+          </div>
+          <div class="editor-quick-row">
+            <button type="button" class="mini-btn" id="btn-ed-start">Başlangıç Dizilimi</button>
+            <button type="button" class="mini-btn" id="btn-ed-clear">Tahtayı Temizle</button>
+          </div>
+          <div class="editor-fen-row">
+            <input type="text" id="editor-fen-input" class="welcome-input" placeholder="FEN metni..." />
+            <button type="button" class="mini-btn" id="btn-ed-load-fen">Yükle</button>
+            <button type="button" class="mini-btn" id="btn-ed-copy-fen">📋</button>
+          </div>
+          <div id="editor-error-msg" class="pgn-error hidden"></div>
+        </div>
+      </div>
+      <div class="gameover-actions" style="margin-top: 10px;">
+        <button type="button" class="glass-btn gold-glow" id="btn-editor-play-ai">🤖 Stockfish'e Karşı Oyna</button>
+        <button type="button" class="glass-btn cyan-glow" id="btn-editor-analyze">🔬 Bu Pozisyonu Analiz Et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISTAKE NOTEBOOK MODAL (HATA DEFTERİ) -->
+  <div id="mistakes-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel puzzles-card">
+      <div class="modal-head">
+        <h3>📓 HATA DEFTERİ (OTOMATİK TEKRAR)</h3>
+        <button class="close-btn" id="btn-close-mistakes">✕</button>
+      </div>
+      <p class="modal-sub">Maçlarda yaptığınız ? (Hata) ve ?? (Büyük Hata) pozisyonlarını tekrar çözerek listeden temizleyin.</p>
+      <div class="puzzles-list" id="mistakes-list"></div>
+      <div class="gameover-actions" style="margin-top: 10px;">
+        <button type="button" class="glass-btn danger" id="btn-clear-mistakes">Defteri Temizle</button>
+        <button type="button" class="glass-btn" id="btn-close-mistakes-2">Kapat</button>
+      </div>
+    </div>
+  </div>
+
   <!-- RESUME UNFINISHED GAME MODAL -->
   <div id="resume-game-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel resume-game-card">
@@ -725,16 +976,23 @@
     </div>
   </div>
 
+  <!-- PeerJS WebRTC P2P Library (Offline Local Bundle) -->
+  <script src="vendor/peerjs/peerjs.min.js"></script>
+
   <!-- Grandmaster Chess Lab Modules -->
-  <script src="js/app-version.js?v=52.0"></script>
-  <script src="js/chess-rules.js?v=52.0"></script>
-  <script src="js/openings.js?v=52.0"></script>
-  <script src="js/chess-ai.js?v=52.0"></script>
-  <script src="js/stockfish-bridge.js?v=52.0"></script>
-  <script src="js/audio.js?v=52.0"></script>
-  <script src="js/native-bridge.js?v=52.0"></script>
-  <script src="js/scene3d.js?v=52.0"></script>
-  <script src="js/hud.js?v=52.0"></script>
-  <script src="js/app.js?v=52.0"></script>
+  <script src="js/app-version.js?v=53.0"></script>
+  <script src="js/chess-rules.js?v=53.0"></script>
+  <script src="js/openings.js?v=54.0"></script>
+  <script src="js/puzzles.js?v=54.0"></script>
+  <script src="js/master-games.js?v=54.0"></script>
+  <script src="js/multiplayer.js?v=54.0"></script>
+  <script src="js/voice.js?v=54.0"></script>
+  <script src="js/chess-ai.js?v=54.0"></script>
+  <script src="js/stockfish-bridge.js?v=54.0"></script>
+  <script src="js/audio.js?v=54.0"></script>
+  <script src="js/native-bridge.js?v=54.0"></script>
+  <script src="js/scene3d.js?v=54.0"></script>
+  <script src="js/hud.js?v=54.0"></script>
+  <script src="js/app.js?v=54.0"></script>
 </body>
 </html>
