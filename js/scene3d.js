@@ -952,8 +952,10 @@
       this.heatmapMeshes = [];
       this.threatMeshes = [];
       this.threatMat = null;
+      this.threatRingGeo = null;
       this.pawnStructMeshes = [];
       this.pawnStructMats = null;
+      this.pawnStructGeo = null;
       this.shaderUniforms = [];
 
       this.legalIndicators = [];
@@ -979,6 +981,10 @@
       this._pendingHoverEvent = null;
       this._rafId = 0;
       this._disposed = false;
+      this._needsRender = true;
+      this._renderPaused = false;
+      this._inAnimate = false;
+      this._dampingUntil = 0;
       this._tmpVec3 = new THREE.Vector3();
       this._animatingGroups = new Set();
 
@@ -990,7 +996,29 @@
       this._initAtmosphereAndLights();
       this._initIndicators();
       this._bindEvents();
-      this._animate();
+      this.requestRender();
+    }
+
+    requestRender() {
+      this._needsRender = true;
+      if (!this._inAnimate && !this._rafId && !this._renderPaused && !this._disposed) {
+        this._rafId = requestAnimationFrame(() => this._animate());
+      }
+    }
+
+    setPaused(paused) {
+      const next = !!paused;
+      if (this._renderPaused === next) return;
+      this._renderPaused = next;
+      if (next) {
+        if (this._rafId) {
+          cancelAnimationFrame(this._rafId);
+          this._rafId = 0;
+        }
+      } else {
+        this.clock.getDelta();
+        this.requestRender();
+      }
     }
 
     _initThree() {
@@ -1006,13 +1034,13 @@
       this.camera.position.set(0, (this.isMobile ? 11.6 : 9.4) * fit, (this.isMobile ? 8.4 : 10.8) * fit);
 
       try {
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer = new THREE.WebGLRenderer({ antialias: !this.isMobile, powerPreference: 'high-performance' });
       } catch (_) {
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer = new THREE.WebGLRenderer({ antialias: !this.isMobile });
       }
       this.renderer.setClearColor(0x140e0a, 1);
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.5));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = this.isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
@@ -1041,10 +1069,22 @@
         this.controls.maxDistance = 48;
         this.controls.maxPolarAngle = Math.PI / 2.12;
         this.controls.minPolarAngle = 0.12;
-        this._onControlStart = () => { this._isOrbiting = true; };
-        this._onControlEnd = () => { this._isOrbiting = false; };
+        this._onControlStart = () => {
+          this._isOrbiting = true;
+          this.requestRender();
+        };
+        this._onControlEnd = () => {
+          this._isOrbiting = false;
+          this._dampingUntil = performance.now() + 480;
+          this.requestRender();
+        };
+        this._onControlChange = () => {
+          this._dampingUntil = performance.now() + 180;
+          this.requestRender();
+        };
         this.controls.addEventListener('start', this._onControlStart);
         this.controls.addEventListener('end', this._onControlEnd);
+        this.controls.addEventListener('change', this._onControlChange);
       } else {
         this.controls = {
           target: new THREE.Vector3(0, 0, 0),
@@ -1531,7 +1571,7 @@
       this.spotLight = new THREE.SpotLight(0xffe3ba, 1.85, 40, Math.PI / 4.8, 0.90, 1.1);
       this.spotLight.position.set(-1.4, 13.5, 1.2);
       this.spotLight.castShadow = true;
-      const shadowSize = this.isMobile ? 768 : 2048;
+      const shadowSize = this.isMobile ? 512 : 2048;
       this.spotLight.shadow.mapSize.set(shadowSize, shadowSize);
       this.spotLight.shadow.camera.near = 4;
       this.spotLight.shadow.camera.far = 30;
@@ -1592,7 +1632,7 @@
       }
 
       // Floating Warm Gold Dust Particles (reduced on mobile for GPU fillrate)
-      const count = this.isMobile ? 45 : 320;
+      const count = this.isMobile ? 30 : 320;
       const positions = new Float32Array(count * 3);
       this.dustVelocities = [];
       for (let i = 0; i < count; i++) {
@@ -1859,6 +1899,7 @@
       });
       this._layoutCapturedRack('b');
       this.renderer.shadowMap.needsUpdate = true;
+      this.requestRender();
     }
 
     _layoutCapturedRack(capturedColor, skipMesh = null) {
@@ -1998,6 +2039,7 @@
           elapsed: 0
         });
       }
+      this.requestRender();
     }
 
     _spawnCaptureShards(x, y, z, colorHex) {
@@ -2059,6 +2101,7 @@
 
       if (sq < 0) {
         this.selectHaloMesh.visible = false;
+        this.requestRender();
         return;
       }
 
@@ -2100,6 +2143,7 @@
         this.indicatorGroup.add(grp);
         this.legalIndicators.push(grp);
       }
+      this.requestRender();
     }
 
     setCheckSquare(sq) {
@@ -2116,15 +2160,18 @@
         this.checkLaserGroup.visible = false;
         this.checkPointLight.intensity = 0;
       }
+      this.requestRender();
     }
 
     setThreatRadar(hangingSquares = [], visible = false) {
       for (const m of this.threatMeshes) {
         this.indicatorGroup.remove(m);
-        if (m.geometry) m.geometry.dispose();
       }
       this.threatMeshes = [];
-      if (!visible || !Array.isArray(hangingSquares) || hangingSquares.length === 0) return;
+      if (!visible || !Array.isArray(hangingSquares) || hangingSquares.length === 0) {
+        this.requestRender();
+        return;
+      }
 
       if (!this.threatMat) {
         this.threatMat = new THREE.MeshBasicMaterial({
@@ -2135,17 +2182,19 @@
           depthWrite: false
         });
       }
-      const geo = new THREE.RingGeometry(0.38, 0.48, 36);
+      if (!this.threatRingGeo) {
+        this.threatRingGeo = new THREE.RingGeometry(0.38, 0.48, this.isMobile ? 20 : 36);
+      }
       for (const sq of hangingSquares) {
         if (sq < 0 || sq > 63) continue;
         const w = sqToWorld(sq);
-        const ring = new THREE.Mesh(geo.clone(), this.threatMat);
+        const ring = new THREE.Mesh(this.threatRingGeo, this.threatMat);
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(w.x, 0.119, w.z);
         this.indicatorGroup.add(ring);
         this.threatMeshes.push(ring);
       }
-      geo.dispose();
+      this.requestRender();
     }
 
     setHeatmap(controlData, visible) {
@@ -2154,6 +2203,7 @@
         for (let sq = 0; sq < 64; sq++) {
           this.heatmapMeshes[sq].visible = false;
         }
+        this.requestRender();
         return;
       }
       for (let sq = 0; sq < 64; sq++) {
@@ -2171,6 +2221,7 @@
           m.visible = false;
         }
       }
+      this.requestRender();
     }
 
     setPieceActivityHeatmap(heatData, visible) {
@@ -2179,6 +2230,7 @@
         for (let sq = 0; sq < 64; sq++) {
           this.heatmapMeshes[sq].visible = false;
         }
+        this.requestRender();
         return;
       }
       const { counts, maxVal } = heatData;
@@ -2196,15 +2248,18 @@
           m.visible = false;
         }
       }
+      this.requestRender();
     }
 
     setPawnStructure(markers = [], visible = false) {
       for (const m of this.pawnStructMeshes) {
         this.indicatorGroup.remove(m);
-        if (m.geometry) m.geometry.dispose();
       }
       this.pawnStructMeshes = [];
-      if (!visible || !Array.isArray(markers) || markers.length === 0) return;
+      if (!visible || !Array.isArray(markers) || markers.length === 0) {
+        this.requestRender();
+        return;
+      }
 
       if (!this.pawnStructMats) {
         const makeMat = (hex) => new THREE.MeshBasicMaterial({
@@ -2220,18 +2275,20 @@
           doubled: makeMat(0xa855f7)
         };
       }
-      const geo = new THREE.RingGeometry(0.50, 0.61, 4);
+      if (!this.pawnStructGeo) {
+        this.pawnStructGeo = new THREE.RingGeometry(0.50, 0.61, 4);
+      }
       for (const mk of markers) {
         if (mk.sq < 0 || mk.sq > 63) continue;
         const mat = this.pawnStructMats[mk.primaryTag] || this.pawnStructMats.isolated;
-        const frame = new THREE.Mesh(geo.clone(), mat);
+        const frame = new THREE.Mesh(this.pawnStructGeo, mat);
         const w = sqToWorld(mk.sq);
         frame.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
         frame.position.set(w.x, 0.117, w.z);
         this.indicatorGroup.add(frame);
         this.pawnStructMeshes.push(frame);
       }
-      geo.dispose();
+      this.requestRender();
     }
 
     _buildAnimatedHolographicArrow(fromSq, toSq, colorHex, arcHeight = 0.85, opacity = 0.65, radius = 0.026) {
@@ -2269,8 +2326,10 @@
 
     setArrows(lastMove, bestMoveOrLines) {
       const lmKey = lastMove && lastMove.from >= 0 && lastMove.to >= 0 ? `${lastMove.from}:${lastMove.to}` : '';
+      let changed = false;
       if (lmKey !== this._lastMoveKey) {
         this._lastMoveKey = lmKey;
+        changed = true;
         if (lmKey) {
           const fw = sqToWorld(lastMove.from);
           const tw = sqToWorld(lastMove.to);
@@ -2295,7 +2354,10 @@
         if (uci && uci.length >= 4) ucis.push(uci.slice(0, 4));
       }
       const arrowKey = this.showBestArrow ? (ucis.join('|') || 'NONE') : 'OFF';
-      if (arrowKey === this._lastArrowKey) return;
+      if (arrowKey === this._lastArrowKey) {
+        if (changed) this.requestRender();
+        return;
+      }
       this._lastArrowKey = arrowKey;
 
       while (this.arrowGroup.children.length > 0) {
@@ -2313,7 +2375,10 @@
       }
       this.shaderUniforms = [];
 
-      if (!this.showBestArrow || ucis.length === 0) return;
+      if (!this.showBestArrow || ucis.length === 0) {
+        this.requestRender();
+        return;
+      }
 
       // 1: Gold/Green, 2: Blue, 3: Slate Gray (X-Ray Multi-PV palette)
       const palette = [
@@ -2344,10 +2409,12 @@
           }
         }
       });
+      this.requestRender();
     }
 
     setShowBestArrow(val) {
       this.showBestArrow = !!val;
+      this.requestRender();
     }
 
     // =======================================================================
@@ -2409,6 +2476,7 @@
       this.controls.minPolarAngle = 0.12;
       this.controls.enableRotate = true;
       this._spawnCheckmateBurst(kw);
+      this.requestRender();
     }
 
     _spawnCheckmateBurst(kw) {
@@ -2577,6 +2645,7 @@
       if (this.deskLampSpill) { this.deskLampSpill.color.setHex(p.deskColor); this.deskLampSpill.intensity = p.spillIntensity ?? 0.4; }
       if (this.dustPoints && this.dustPoints.material) this.dustPoints.material.color.setHex(p.dustColor);
       if (this.volConeMat) this.volConeMat.color.setHex(p.coneColor);
+      this.requestRender();
     }
 
     setPieceStyle(styleKey) {
@@ -2620,6 +2689,7 @@
       }
       this.whitePieceMat.needsUpdate = true;
       this.blackPieceMat.needsUpdate = true;
+      this.requestRender();
     }
 
     setBlindfoldMode(enabled) {
@@ -2630,6 +2700,7 @@
       const rackVis = this._showSideRacks && !this.blindfoldMode;
       for (const m of this.capturedMeshesWhite) m.visible = rackVis;
       for (const m of this.capturedMeshesBlack) m.visible = rackVis;
+      this.requestRender();
     }
 
     resetAtmosphereAndCamera() {
@@ -2680,6 +2751,7 @@
           duration: 0.65
         };
       }
+      this.requestRender();
     }
 
     // =======================================================================
@@ -2714,11 +2786,15 @@
       this._onPointerMove = (e) => {
         if (e.pointerType === 'touch') return;
         this._pendingHoverEvent = { clientX: e.clientX, clientY: e.clientY };
+        this.requestRender();
       };
 
       this._onPointerLeave = () => {
         this._pendingHoverEvent = null;
-        this.hoveredSq = -1;
+        if (this.hoveredSq !== -1) {
+          this.hoveredSq = -1;
+          this.requestRender();
+        }
         dom.style.cursor = 'grab';
       };
 
@@ -2785,7 +2861,7 @@
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.5));
       this._updateSideRackVisibility(w, h);
       if (this.composer) {
         try {
@@ -2795,22 +2871,34 @@
       if (refitCamera && !this.cameraLerp && !this.checkmateOrbit) {
         this._applyCameraTarget(true);
       }
+      this.requestRender();
     }
 
     dispose() {
       if (this._disposed) return;
       this._disposed = true;
-      for (const m of this.threatMeshes) {
-        if (m.geometry) m.geometry.dispose();
-      }
       this.threatMeshes = [];
+      if (this.threatRingGeo) this.threatRingGeo.dispose();
       if (this.threatMat) this.threatMat.dispose();
-      for (const m of this.pawnStructMeshes) {
-        if (m.geometry) m.geometry.dispose();
-      }
       this.pawnStructMeshes = [];
+      if (this.pawnStructGeo) this.pawnStructGeo.dispose();
       if (this.pawnStructMats) {
         Object.values(this.pawnStructMats).forEach((mt) => mt?.dispose?.());
+      }
+      if (this.pieceGeoTemplates) {
+        Object.values(this.pieceGeoTemplates).forEach((grp) => {
+          if (grp && typeof grp.traverse === 'function') {
+            grp.traverse((ch) => { if (ch.geometry) ch.geometry.dispose(); });
+          } else {
+            grp?.dispose?.();
+          }
+        });
+      }
+      for (const cache of [this.feltGeoCache, this.contactShadowGeoCache]) {
+        if (cache) Object.values(cache).forEach((g) => g?.dispose?.());
+      }
+      for (const geoKey of ['legalDotOuterGeo', 'legalDotInnerGeo', 'captureRingGeo', 'captureBracketGeo', 'shardGeo', 'puffGeo']) {
+        if (this[geoKey]) this[geoKey].dispose();
       }
       if (this._rafId) cancelAnimationFrame(this._rafId);
       const dom = this.renderer?.domElement;
@@ -2829,6 +2917,9 @@
         }
         if (this._onControlEnd && typeof this.controls.removeEventListener === 'function') {
           this.controls.removeEventListener('end', this._onControlEnd);
+        }
+        if (this._onControlChange && typeof this.controls.removeEventListener === 'function') {
+          this.controls.removeEventListener('change', this._onControlChange);
         }
         if (typeof this.controls.dispose === 'function') this.controls.dispose();
       }
@@ -2854,28 +2945,15 @@
     }
 
     // =======================================================================
-    // Render Loop
+    // Smart Render-On-Demand Loop (0% idle GPU/battery drain)
     // =======================================================================
     _animate() {
-      if (this._disposed) return;
-      this._rafId = requestAnimationFrame(() => this._animate());
+      this._rafId = 0;
+      if (this._disposed || this._renderPaused) return;
+      this._inAnimate = true;
 
-      const isActiveMotion =
-        this.animations.length > 0 ||
-        this.shards.length > 0 ||
-        this.smokePuffs.length > 0 ||
-        this.mateSparks !== null ||
-        this.cameraLerp !== null ||
-        this.checkmateOrbit !== null ||
-        this._isOrbiting ||
-        this._activePointers.size > 0;
-
-      if (this.isMobile && !isActiveMotion) {
+      try {
         const now = performance.now();
-        if (now - this._lastIdleRenderMs < 40) return; // ~25fps idle power/thermal save
-        this._lastIdleRenderMs = now;
-      }
-
       const dt = Math.min(0.05, this.clock.getDelta());
       const elapsed = this.clock.elapsedTime;
 
@@ -2894,12 +2972,7 @@
         }
       }
 
-      // Update holographic arrow flow shader time
-      for (let i = 0; i < this.shaderUniforms.length; i++) {
-        this.shaderUniforms[i].uTime.value = elapsed;
-      }
-
-      // Smooth Camera Transitions (3D/2D & Checkmate Orbit — steady & shake-free during play)
+      // Smooth Camera Transitions (3D/2D & Checkmate Orbit)
       if (this.checkmateOrbit) {
         this.checkmateOrbit.angle += dt * 0.28;
         this._tmpVec3.set(
@@ -2922,9 +2995,10 @@
         }
       }
 
-      this.controls.update();
+      const controlsMoved = !!(this.controls && this.controls.update());
 
       // Smooth Hover / Selection Floating Lift for stationary pieces
+      let liftSettling = false;
       this._animatingGroups.clear();
       for (let i = 0; i < this.animations.length; i++) {
         this._animatingGroups.add(this.animations[i].group);
@@ -2934,7 +3008,13 @@
         let targetY = 0.1;
         if (sq === this.selectedSq) targetY = 0.36;
         else if (sq === this.hoveredSq) targetY = 0.21;
-        entry.group.position.y += (targetY - entry.group.position.y) * 0.2;
+        const diff = targetY - entry.group.position.y;
+        if (Math.abs(diff) > 0.002) {
+          entry.group.position.y += diff * 0.22;
+          liftSettling = true;
+        } else {
+          entry.group.position.y = targetY;
+        }
       }
 
       // Parabolic Move Animations
@@ -3047,8 +3127,25 @@
         this.legalIndicators[i].scale.setScalar(1 + Math.sin(elapsed * 4.5 + i * 0.4) * 0.07);
       }
 
-      // Drift Warm Gold Dust Particles
-      if (this.dustPoints) {
+      const hasContinuousFx =
+        this.animations.length > 0 ||
+        this.shards.length > 0 ||
+        this.smokePuffs.length > 0 ||
+        this.mateSparks !== null ||
+        this.cameraLerp !== null ||
+        this.checkmateOrbit !== null ||
+        this._isOrbiting ||
+        this._activePointers.size > 0 ||
+        now < this._dampingUntil ||
+        controlsMoved ||
+        liftSettling ||
+        (!this.isMobile && this.shaderUniforms.length > 0);
+
+      // Update holographic arrow shader & dust only while actively rendering
+      for (let i = 0; i < this.shaderUniforms.length; i++) {
+        this.shaderUniforms[i].uTime.value = elapsed;
+      }
+      if (this.dustPoints && (!this.isMobile || this.animations.length > 0 || this._isOrbiting)) {
         const posAttr = this.dustPoints.geometry.getAttribute('position');
         const arr = posAttr.array;
         for (let i = 0; i < this.dustVelocities.length; i++) {
@@ -3066,10 +3163,18 @@
         posAttr.needsUpdate = true;
       }
 
+      this._needsRender = false;
       if (this.composer) {
         this.composer.render();
       } else {
         this.renderer.render(this.scene, this.camera);
+      }
+
+      if ((hasContinuousFx || this._needsRender) && !this._rafId && !this._renderPaused && !this._disposed) {
+        this._rafId = requestAnimationFrame(() => this._animate());
+      }
+      } finally {
+        this._inAnimate = false;
       }
     }
   }

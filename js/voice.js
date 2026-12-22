@@ -419,8 +419,13 @@
 
     stop() {
       this.active = false;
-      try { this.rec?.stop?.(); } catch (_) {}
-      this.rec = null;
+      if (this.rec) {
+        this.rec.onresult = null;
+        this.rec.onerror = null;
+        this.rec.onend = null;
+        try { this.rec.abort ? this.rec.abort() : this.rec.stop?.(); } catch (_) {}
+        this.rec = null;
+      }
     }
   }
 

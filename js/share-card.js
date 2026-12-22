@@ -263,7 +263,11 @@
   async function generatePngBlob(data) {
     const canvas = buildShareCardCanvas(data);
     return new Promise((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), 'image/png');
+      canvas.toBlob((blob) => {
+        canvas.width = 0;
+        canvas.height = 0;
+        resolve(blob);
+      }, 'image/png');
     });
   }
 

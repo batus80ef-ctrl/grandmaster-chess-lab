@@ -750,6 +750,25 @@
       document.getElementById('go-download-csv').addEventListener('click', () => this.cb.onExportCSV?.());
       document.getElementById('go-inspect-board').addEventListener('click', () => this.hideGameOverModal());
 
+      // Single delegated listener for notation cells & retry buttons (zero per-row closures)
+      this.elNotationTbody?.addEventListener('click', (e) => {
+        const retryBtn = e.target.closest('.retry-btn[data-ply]');
+        if (retryBtn) {
+          e.stopPropagation();
+          const p = parseInt(retryBtn.dataset.ply, 10);
+          if (!Number.isNaN(p)) {
+            this.closeMobileSheet();
+            this.cb.onRetryMistake?.(p);
+          }
+          return;
+        }
+        const cell = e.target.closest('td.move-cell[data-ply]');
+        if (cell) {
+          const p = parseInt(cell.dataset.ply, 10);
+          if (!Number.isNaN(p)) this.cb.onSelectPly?.(p);
+        }
+      });
+
       // Mobile Top Bar, Action Bar, Bottom Sheet & Exit Confirm
       this.elMobBtnTheme?.addEventListener('click', () => this.cb.onCycleTheme?.());
       this.elMobBtnView?.addEventListener('click', () => this.cb.onToggleView?.());
@@ -1721,6 +1740,7 @@
         empty.textContent = 'Henüz kaydedilmiş hata yok! Oynadığınız maçlardaki ? ve ?? hataları otomatik buraya eklenir.';
         this.elMistakesList.appendChild(empty);
       } else {
+        const frag = document.createDocumentFragment();
         for (const m of mistakes) {
           const item = document.createElement('button');
           item.type = 'button';
@@ -1732,8 +1752,9 @@
             this.hideMistakesModal();
             this.cb.onSelectMistakeBookItem?.(m.id);
           });
-          this.elMistakesList.appendChild(item);
+          frag.appendChild(item);
         }
+        this.elMistakesList.appendChild(frag);
       }
       this.elMistakesModal.classList.remove('hidden');
     }
@@ -1751,6 +1772,7 @@
 
       this.elPuzzlesList.innerHTML = '';
       const filtered = filter === 'all' ? puzzles : puzzles.filter((p) => p.difficulty === filter);
+      const frag = document.createDocumentFragment();
       for (const p of filtered) {
         const item = document.createElement('button');
         item.type = 'button';
@@ -1762,8 +1784,9 @@
           this.hidePuzzlesModal();
           this.cb.onSelectLibraryPuzzle?.(p.id);
         });
-        this.elPuzzlesList.appendChild(item);
+        frag.appendChild(item);
       }
+      this.elPuzzlesList.appendChild(frag);
       this.elPuzzlesModal.classList.remove('hidden');
     }
 
@@ -1774,6 +1797,7 @@
     showMastersModal(games) {
       if (!this.elMastersModal || !this.elMastersList) return;
       this.elMastersList.innerHTML = '';
+      const frag = document.createDocumentFragment();
       for (const g of games) {
         const card = document.createElement('button');
         card.type = 'button';
@@ -1783,8 +1807,9 @@
           this.hideMastersModal();
           this.cb.onSelectMasterGame?.(g.id);
         });
-        this.elMastersList.appendChild(card);
+        frag.appendChild(card);
       }
+      this.elMastersList.appendChild(frag);
       this.elMastersModal.classList.remove('hidden');
     }
 
@@ -1948,8 +1973,11 @@
         return `<span class="mpv-item mpv-${rank}"><span>#${rank}</span><span class="mpv-score">${sc}</span><span>${sanShort}</span></span>`;
       }).join('');
 
-      if (this.elMultiPvStrip) this.elMultiPvStrip.innerHTML = stripHtml;
-      if (this.elMobSheetMultiPv) this.elMobSheetMultiPv.innerHTML = stripHtml;
+      if (stripHtml !== this._lastMultiPvHtml) {
+        this._lastMultiPvHtml = stripHtml;
+        if (this.elMultiPvStrip) this.elMultiPvStrip.innerHTML = stripHtml;
+        if (this.elMobSheetMultiPv) this.elMobSheetMultiPv.innerHTML = stripHtml;
+      }
     }
 
     updateNotationAndChart(game, activePly) {
@@ -1958,10 +1986,12 @@
       const prevScrollTop = this.elNotationScroll.scrollTop;
       const tbody = this.elNotationTbody;
       tbody.innerHTML = '';
+      const frag = document.createDocumentFragment();
 
       const buildMoveCell = (ply, san, classif) => {
         const td = document.createElement('td');
         td.className = 'move-cell' + (activePly === ply ? ' active-ply' : '');
+        td.dataset.ply = String(ply);
         const textSpan = document.createElement('span');
         textSpan.textContent = san;
         td.appendChild(textSpan);
@@ -1974,17 +2004,12 @@
           if (classif.key === 'mistake' || classif.key === 'blunder') {
             const retry = document.createElement('button');
             retry.className = 'retry-btn';
+            retry.dataset.ply = String(ply);
             retry.textContent = 'Tekrar Dene';
             retry.title = 'Bu hatadan bulmaca olarak tekrar dene';
-            retry.addEventListener('click', (e) => {
-              e.stopPropagation();
-              this.closeMobileSheet();
-              this.cb.onRetryMistake?.(ply);
-            });
             td.appendChild(retry);
           }
         }
-        td.addEventListener('click', () => this.cb.onSelectPly?.(ply));
         return td;
       };
 
@@ -2018,8 +2043,9 @@
         tdWin.textContent = `${wp.toFixed(0)}%`;
 
         tr.append(tdNum, tdW, tdB, tdEval, tdWin);
-        tbody.appendChild(tr);
+        frag.appendChild(tr);
       }
+      tbody.appendChild(frag);
 
       if (activePly === game.getPlyCount() && this._lastRenderedPly !== activePly) {
         this.elNotationScroll.scrollTop = this.elNotationScroll.scrollHeight;
@@ -2064,6 +2090,8 @@
       for (let i = 1; i < pts.length; i++) {
         lineD += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
       }
+      if (lineD === this._lastChartLineD) return;
+      this._lastChartLineD = lineD;
       const areaD = `${lineD} L ${W} ${MID} L 0 ${MID} Z`;
       this.elChartLine.setAttribute('d', lineD);
       if (this.elChartAreaPos) this.elChartAreaPos.setAttribute('d', areaD);

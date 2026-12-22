@@ -131,6 +131,8 @@
       this._sessionId = 0;
       this._aiMoveTimer = null;
       this._puzzleResetTimer = null;
+      this._analyzeDebounceTimer = null;
+      this._clockTimer = null;
       this._isPaused = false;
       this._pendingAutosave = null;
       this._lastBlunderPromptPly = -1;
@@ -186,6 +188,9 @@
         this.scene3d = {
           flipped: false,
           syncBoard: () => {},
+          requestRender: () => {},
+          setPaused: () => {},
+          dispose: () => {},
           setSelection: () => {},
           setCheckSquare: () => {},
           setHeatmap: () => {},
@@ -465,8 +470,8 @@
         }
       });
 
-      // Clock ticker
-      setInterval(() => this._tickClocks(), 200);
+      // Clock ticker (pauses automatically when app goes to background)
+      this._startClockLoop();
 
       // Apply saved theme, piece style, voice, blindfold & cinematic settings
       const initTheme = THEMES[this.themeIdx] || THEMES[0];
@@ -570,13 +575,33 @@
       }
     }
 
+    _startClockLoop() {
+      if (this._clockTimer) return;
+      this._clockTimer = setInterval(() => this._tickClocks(), 200);
+    }
+
+    _stopClockLoop() {
+      if (this._clockTimer) {
+        clearInterval(this._clockTimer);
+        this._clockTimer = null;
+      }
+    }
+
     _handleAppActiveChange(isActive) {
       if (!isActive) {
         this._isPaused = true;
+        this._stopClockLoop();
+        clearTimeout(this._analyzeDebounceTimer);
+        this._analyzeDebounceTimer = null;
+        this.scene3d?.setPaused?.(true);
+        this.sound?.suspend?.();
+        this.engine?.stop?.();
         this._saveAutosave();
         return;
       }
       NativeBridge?.requestWakeLock();
+      this.scene3d?.setPaused?.(false);
+      this._startClockLoop();
       if (this._isPaused) {
         this._isPaused = false;
         this.lastTickMs = performance.now();
@@ -584,9 +609,14 @@
           !this.game.result &&
           !this.isImportedPgn &&
           !this.puzzleState &&
+          !this.sandboxSnapshot &&
           (this.game.getPlyCount() > 0 || this.aiBattle);
         if (activeTimedMatch) {
           this._showToast('⏸ Oyun duraklatıldıktan sonra devam ediyor');
+        }
+        if (!this.game.result && !this.puzzleState) {
+          if (this.isImportedPgn) this._scheduleAnalyzeViewedPosition(120);
+          else this._triggerEngineTurnOrAnalysis();
         }
       }
     }
@@ -596,6 +626,8 @@
       this._aiMoveTimer = null;
       clearTimeout(this._puzzleResetTimer);
       this._puzzleResetTimer = null;
+      clearTimeout(this._analyzeDebounceTimer);
+      this._analyzeDebounceTimer = null;
       if (this.masterGameState && this.masterGameState.timer) {
         clearInterval(this.masterGameState.timer);
         this.masterGameState.timer = null;
@@ -1087,7 +1119,7 @@
           if (this.masterGameState) {
             this.hud.setMasterPlaybackBar(true, this.masterGameState.meta.title, this.masterGameState.playing, `${this.viewingPly}/${this.game.getPlyCount()}`);
           }
-          if (this.isImportedPgn) this._analyzeCurrentViewedPosition();
+          if (this.isImportedPgn) this._scheduleAnalyzeViewedPosition(160);
           return;
         }
       }
@@ -1096,7 +1128,16 @@
       if (this.masterGameState) {
         this.hud.setMasterPlaybackBar(true, this.masterGameState.meta.title, this.masterGameState.playing, `${this.viewingPly}/${this.game.getPlyCount()}`);
       }
-      if (this.isImportedPgn) this._analyzeCurrentViewedPosition();
+      if (this.isImportedPgn) this._scheduleAnalyzeViewedPosition(160);
+    }
+
+    _scheduleAnalyzeViewedPosition(delayMs = 150) {
+      clearTimeout(this._analyzeDebounceTimer);
+      this.engine.stop();
+      this._analyzeDebounceTimer = setTimeout(() => {
+        this._analyzeDebounceTimer = null;
+        this._analyzeCurrentViewedPosition();
+      }, delayMs);
     }
 
     // =========================================================================

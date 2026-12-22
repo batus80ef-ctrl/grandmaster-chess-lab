@@ -279,6 +279,9 @@
         if (forMove && usedSkill <= 4) {
           const depthLimit = Math.max(1, usedSkill + 1);
           this._send(`go depth ${depthLimit} movetime ${Math.min(effectiveMovetime, 550)}`);
+        } else if (mobile) {
+          const mobileDepth = forMove ? 14 : 13;
+          this._send(`go depth ${mobileDepth} movetime ${effectiveMovetime}`);
         } else {
           this._send(`go movetime ${effectiveMovetime}`);
         }
@@ -300,7 +303,7 @@
         try {
           res = global.ChessAI.searchPosition(fen, {
             skillLevel: usedSkill,
-            movetime: Math.min(effectiveMovetime, mobile ? 550 : 700)
+            movetime: Math.min(effectiveMovetime, mobile ? 220 : 450)
           });
         } catch (err) {
           console.warn('ChessAI fallback search warning:', err);

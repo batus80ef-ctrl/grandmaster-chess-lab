@@ -10,6 +10,7 @@
   class SoundEngine {
     constructor() {
       this.ctx = null;
+      this._noiseBuf = null;
       this.enabled = true;
       this._boundUnlock = false;
       this._bindUnlock();
@@ -60,6 +61,21 @@
 
     setEnabled(val) {
       this.enabled = !!val;
+      if (!this.enabled) this.suspend();
+    }
+
+    suspend() {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    }
+
+    dispose() {
+      this._noiseBuf = null;
+      if (this.ctx && typeof this.ctx.close === 'function') {
+        this.ctx.close().catch(() => {});
+        this.ctx = null;
+      }
     }
 
     toggle() {
@@ -108,15 +124,17 @@
       osc.start(now);
       osc.stop(now + 0.1);
 
-      // Short acoustic transient click
+      // Reused short acoustic transient click buffer (zero per-move allocation)
       const bufSize = Math.floor(ctx.sampleRate * 0.022);
-      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      if (!this._noiseBuf || this._noiseBuf.length !== bufSize) {
+        this._noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = this._noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+        }
       }
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = this._noiseBuf;
 
       const band = ctx.createBiquadFilter();
       band.type = 'bandpass';

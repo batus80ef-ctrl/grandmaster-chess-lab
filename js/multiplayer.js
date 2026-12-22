@@ -350,13 +350,14 @@
       });
     }
 
-    sendMove({ uci, from, to, promotion, whiteSeconds, blackSeconds }) {
+    sendMove({ uci, from, to, promotion, preferCastling = false, whiteSeconds, blackSeconds }) {
       return this.send({
         type: 'move',
         uci,
         from,
         to,
         promotion: promotion || null,
+        preferCastling: !!preferCastling,
         whiteSeconds,
         blackSeconds,
         ts: Date.now()
@@ -389,16 +390,16 @@
       this._reconnectTimer = null;
       this._stopHeartbeat();
       if (this.conn) {
-        try { this.conn.close(); } catch (_) {}
+        try { this.conn.removeAllListeners?.(); this.conn.close(); } catch (_) {}
         this.conn = null;
       }
       for (const sc of this.spectatorConns) {
-        try { sc.close(); } catch (_) {}
+        try { sc.removeAllListeners?.(); sc.close(); } catch (_) {}
       }
       this.spectatorConns = [];
       this.isSpectator = false;
       if (this.peer) {
-        try { this.peer.destroy(); } catch (_) {}
+        try { this.peer.removeAllListeners?.(); this.peer.destroy(); } catch (_) {}
         this.peer = null;
       }
       this.role = null;
