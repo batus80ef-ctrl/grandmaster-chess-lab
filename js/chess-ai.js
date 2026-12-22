@@ -261,12 +261,16 @@
       if (Math.abs(bestScoreSide) > 28000) break;
     }
 
-    // Add realistic skill noise for low skill levels
+    // Add realistic skill noise for beginner/intermediate levels
     if (skillLevel < 15 && legal.length > 1) {
-      const blunderChance = Math.max(0, (15 - skillLevel) * 0.045);
+      const blunderChance = Math.max(0, (15 - skillLevel) * 0.055);
       if (Math.random() < blunderChance) {
-        const subset = legal.slice(0, Math.min(legal.length, 5));
-        bestMove = subset[Math.floor(Math.random() * subset.length)].uci;
+        const poolSize = skillLevel <= 4 ? Math.min(legal.length, 9) : Math.min(legal.length, 5);
+        const pickIdx = skillLevel <= 4
+          ? Math.floor(Math.random() * poolSize)
+          : Math.floor(Math.random() * poolSize);
+        const chosen = rootScored[pickIdx]?.move || legal[pickIdx]?.uci || bestMove;
+        bestMove = chosen;
         bestPv = [bestMove];
       }
     }

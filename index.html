@@ -42,8 +42,11 @@
       </div>
 
       <div class="header-actions">
-        <button id="btn-theme-toggle" class="glass-btn gold-glow" title="3D Sahne Temasını Değiştir (Salonu / Mermer / Cyber)">
-          <span>🎨 THEME: <strong id="theme-label">SALON</strong></span>
+        <button id="btn-theme-toggle" class="glass-btn gold-glow" title="Tahta ve Taş Temasını Değiştir (Ceviz / Mermer / Turnuva)">
+          <span>🎨 TEMA: <strong id="theme-label">KLASİK CEVİZ</strong></span>
+        </button>
+        <button id="btn-xray-toggle" class="glass-btn" title="Motoru Gör (X-Ray): En İyi 3 Devam Hamlesi" aria-pressed="false">
+          <span>👁 X-RAY: <strong id="xray-header-label">KAPALI</strong></span>
         </button>
         <button id="btn-pgn-import" class="glass-btn" title="PGN Maç İçe Aktar & Analiz Et">
           <span>📥 PGN IMPORT</span>
@@ -100,6 +103,14 @@
         <span id="check-warning-text">⚠ ŞAH! • Şah Tehdit Altında</span>
       </div>
 
+      <div id="mob-opening-badge" class="mob-opening-badge glass-panel">Başlangıç Konumu • A00</div>
+
+      <div id="blunder-recovery-banner" class="blunder-recovery-banner glass-panel hidden" role="status" aria-live="polite">
+        <span class="blunder-rec-msg" id="blunder-rec-msg">⚠ Hatalı hamle tespit edildi</span>
+        <button type="button" class="mini-btn blunder-undo-btn" id="btn-blunder-undo">↩ Geri Al &amp; Tekrar Dene</button>
+        <button type="button" class="blunder-dismiss-btn" id="btn-blunder-dismiss" aria-label="Kapat">✕</button>
+      </div>
+
       <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
         <span>⇅</span> <span>Tahtayı Çevir</span>
       </button>
@@ -107,7 +118,7 @@
       <!-- D) BOTTOM CENTER: CANLI MOTOR ANALİZ, AÇILIŞ, MULTI-PV & TÜRKÇE KOÇ -->
       <footer class="bestmove-bar glass-panel">
         <div class="bm-top-line">
-          <span class="opening-badge" id="opening-badge">A00 • Starting Position</span>
+          <span class="opening-badge" id="opening-badge">Başlangıç Konumu • A00</span>
           <span class="bm-sep">|</span>
           <span class="bm-tag">BESTMOVE:</span>
           <span class="bm-move" id="bm-move">e2e4</span>
@@ -164,7 +175,7 @@
       </div>
     </div>
 
-    <!-- MOBILE FIXED BOTTOM ACTION BAR (Hidden on Desktop >= 901px) -->
+    <!-- MOBILE FIXED BOTTOM ACTION BAR (Min 44px touch targets) -->
     <nav class="mobile-action-bar glass-panel" id="mobile-action-bar" aria-label="Mobil Kontroller">
       <button type="button" class="mob-action-btn" id="mob-btn-undo">
         <span class="mob-act-ico">↶</span>
@@ -173,6 +184,10 @@
       <button type="button" class="mob-action-btn" id="mob-btn-flip">
         <span class="mob-act-ico">⇅</span>
         <span class="mob-act-lbl">Çevir</span>
+      </button>
+      <button type="button" class="mob-action-btn" id="mob-btn-xray" aria-pressed="false" title="Motoru Gör (X-Ray)">
+        <span class="mob-act-ico">👁</span>
+        <span class="mob-act-lbl">X-Ray</span>
       </button>
       <button type="button" class="mob-action-btn" id="mob-btn-analysis">
         <span class="mob-act-ico">📊</span>
@@ -278,11 +293,29 @@
         </div>
       </section>
 
-      <!-- AI Skill Level Card -->
+      <!-- AI Bot Profiles & Skill Level Card -->
       <section class="panel-section">
         <div class="section-header">
-          <span>AI SKILL LEVEL</span>
+          <span>RAKİP ZORLUK PROFİLİ</span>
           <span class="elo-badge" id="skill-elo-badge">LVL 20 • 2850 ELO</span>
+        </div>
+        <div class="bot-profile-grid" id="bot-profile-grid">
+          <button type="button" class="bot-profile-btn" data-bot="acemi">
+            <span class="bot-name">Acemi</span>
+            <span class="bot-elo">~800 ELO</span>
+          </button>
+          <button type="button" class="bot-profile-btn" data-bot="club">
+            <span class="bot-name">Kulüp</span>
+            <span class="bot-elo">~1300 ELO</span>
+          </button>
+          <button type="button" class="bot-profile-btn" data-bot="candidate">
+            <span class="bot-name">Usta Adayı</span>
+            <span class="bot-elo">~1800 ELO</span>
+          </button>
+          <button type="button" class="bot-profile-btn active" data-bot="gm">
+            <span class="bot-name">Büyükusta</span>
+            <span class="bot-elo">Max SF</span>
+          </button>
         </div>
         <div class="skill-slider-row">
           <input type="range" id="skill-slider" min="0" max="20" value="20" />
@@ -343,16 +376,26 @@
         </div>
       </section>
 
+      <!-- Board & Piece Theme Picker -->
+      <section class="panel-section">
+        <div class="section-header"><span>TAHTA &amp; TAŞ TEMASI</span></div>
+        <div class="theme-picker-grid" id="theme-picker-grid">
+          <button type="button" class="theme-pick-btn active" data-theme="walnut">🪵 Klasik Ceviz</button>
+          <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
+          <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Turnuva Yeşili</button>
+        </div>
+      </section>
+
       <!-- Tactical Overlay Toggle Switches -->
       <section class="panel-section toggles-section">
-        <div class="section-header"><span>TACTICAL OVERLAYS</span></div>
+        <div class="section-header"><span>MOTOR &amp; GÖRSEL ANALİZ</span></div>
         <div class="toggles-grid">
           <button type="button" id="btn-heatmap-toggle" class="hw-switch" aria-pressed="false">
             <span class="hw-switch-label">❖ HEATMAP</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
           </button>
-          <button type="button" id="btn-arrows-toggle" class="hw-switch is-on" aria-pressed="true">
-            <span class="hw-switch-label">➔ ARROWS</span>
+          <button type="button" id="btn-arrows-toggle" class="hw-switch" aria-pressed="false">
+            <span class="hw-switch-label">👁 X-RAY (EN İYİ 3)</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
           </button>
         </div>
@@ -364,7 +407,7 @@
       <!-- Mobile-only Opening & Multi-PV Summary inside Analysis Sheet -->
       <div class="mobile-only-sheet-section mob-analysis-summary">
         <div class="mob-sheet-opening-row">
-          <span class="opening-badge" id="mob-sheet-opening">A00 • Starting Position</span>
+          <span class="opening-badge" id="mob-sheet-opening">Başlangıç Konumu • A00</span>
           <span class="bm-stat">D:<strong id="mob-sheet-depth">--</strong> • <strong id="mob-sheet-nps">--</strong></span>
         </div>
         <div class="multipv-strip" id="mob-sheet-multipv"></div>
@@ -562,6 +605,7 @@
       </div>
 
       <div class="gameover-actions">
+        <button class="glass-btn gold-glow" id="go-critical-mistake">🎯 Kritik Hatayı Gör</button>
         <button class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele / Tekrar İzle</button>
         <button class="glass-btn gold-glow" id="go-download-pgn">PGN İndir</button>
         <button class="glass-btn" id="go-download-csv">CSV İndir</button>
@@ -653,6 +697,18 @@
       <input type="text" id="welcome-name-input" class="welcome-input" maxlength="20" placeholder="Adınızı Girin" autocomplete="name" />
       <div class="gameover-actions" style="margin-top: 12px;">
         <button type="button" class="glass-btn cyan-glow" id="btn-welcome-start">♟ Oyuna Başla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUME UNFINISHED GAME MODAL -->
+  <div id="resume-game-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel resume-game-card">
+      <h3>YARIM KALAN OYUNA DEVAM ET</h3>
+      <p class="modal-sub" id="resume-game-summary">Kayıtlı maçınız kaldığınız yerden ve saatlerle geri yüklenebilir.</p>
+      <div class="gameover-actions" style="margin-top: 12px;">
+        <button type="button" class="glass-btn cyan-glow" id="btn-resume-saved">▶ Devam Et</button>
+        <button type="button" class="glass-btn" id="btn-discard-saved">♻ Yeni Oyun</button>
       </div>
     </div>
   </div>

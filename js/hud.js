@@ -30,6 +30,8 @@
       this.elStatusText = document.getElementById('engine-status-text');
       this.elThemeLabel = document.getElementById('theme-label');
       this.elArrowsBtn = document.getElementById('btn-arrows-toggle');
+      this.elXrayHeaderBtn = document.getElementById('btn-xray-toggle');
+      this.elXrayHeaderLabel = document.getElementById('xray-header-label');
       this.elHeatmapBtn = document.getElementById('btn-heatmap-toggle');
       this.elViewLabel = document.getElementById('view-toggle-label');
       this.elSoundIcon = document.getElementById('sound-icon');
@@ -159,8 +161,23 @@
       this.elMobBtnTheme = document.getElementById('mob-btn-theme');
       this.elMobBtnView = document.getElementById('mob-btn-view');
       this.elMobBtnSound = document.getElementById('mob-btn-sound');
+      this.elMobBtnXray = document.getElementById('mob-btn-xray');
       this.elMobBtnAnalysis = document.getElementById('mob-btn-analysis');
       this.elMobBtnSettings = document.getElementById('mob-btn-settings');
+
+      this.elMobOpeningBadge = document.getElementById('mob-opening-badge');
+      this.elBlunderBanner = document.getElementById('blunder-recovery-banner');
+      this.elBlunderMsg = document.getElementById('blunder-rec-msg');
+      this.elBlunderUndoBtn = document.getElementById('btn-blunder-undo');
+      this.elBlunderDismissBtn = document.getElementById('btn-blunder-dismiss');
+      this.elGoCriticalBtn = document.getElementById('go-critical-mistake');
+      this.elResumeModal = document.getElementById('resume-game-modal');
+      this.elResumeSummary = document.getElementById('resume-game-summary');
+      this.elBtnResumeSaved = document.getElementById('btn-resume-saved');
+      this.elBtnDiscardSaved = document.getElementById('btn-discard-saved');
+      this.botProfileBtns = document.querySelectorAll('.bot-profile-btn');
+      this.themePickBtns = document.querySelectorAll('.theme-pick-btn');
+      this._blunderTimer = null;
 
       this.elSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
       this.elDrawerShell = document.getElementById('cockpit-drawer-shell');
@@ -177,7 +194,27 @@
       document.getElementById('btn-theme-toggle')?.addEventListener('click', () => this.cb.onCycleTheme?.());
       document.getElementById('btn-pgn-import')?.addEventListener('click', () => this.showPgnImportModal());
       this.elArrowsBtn?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
+      this.elXrayHeaderBtn?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
       this.elHeatmapBtn?.addEventListener('click', () => this.cb.onToggleHeatmap?.());
+      this.botProfileBtns?.forEach((btn) => {
+        btn.addEventListener('click', () => this.cb.onSelectBotProfile?.(btn.dataset.bot));
+      });
+      this.themePickBtns?.forEach((btn) => {
+        btn.addEventListener('click', () => this.cb.onSelectTheme?.(btn.dataset.theme));
+      });
+      this.elBlunderUndoBtn?.addEventListener('click', () => {
+        this.hideBlunderBanner();
+        this.cb.onBlunderUndo?.();
+      });
+      this.elBlunderDismissBtn?.addEventListener('click', () => this.hideBlunderBanner());
+      this.elBtnResumeSaved?.addEventListener('click', () => {
+        this.hideResumeModal();
+        this.cb.onResumeSavedGame?.();
+      });
+      this.elBtnDiscardSaved?.addEventListener('click', () => {
+        this.hideResumeModal();
+        this.cb.onDiscardSavedGame?.();
+      });
       document.getElementById('btn-view-toggle')?.addEventListener('click', () => this.cb.onToggleView?.());
       document.getElementById('btn-sound-toggle')?.addEventListener('click', () => this.cb.onToggleSound?.());
       document.getElementById('btn-csv-export')?.addEventListener('click', () => this.cb.onExportCSV?.());
@@ -358,6 +395,10 @@
         this.hideGameOverModal();
         this.cb.onNewGame?.();
       });
+      this.elGoCriticalBtn?.addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onJumpCriticalMistake?.();
+      });
       document.getElementById('go-review-mistakes').addEventListener('click', () => {
         this.hideGameOverModal();
         this.cb.onReviewMistakes?.();
@@ -373,6 +414,7 @@
 
       document.getElementById('mob-btn-undo')?.addEventListener('click', () => this.cb.onUndo?.());
       document.getElementById('mob-btn-flip')?.addEventListener('click', () => this.cb.onFlipBoard?.());
+      this.elMobBtnXray?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
       this.elMobBtnAnalysis?.addEventListener('click', () => {
         if (this._sheetOpen && this._sheetTab === 'analysis') this.closeMobileSheet();
         else this.openMobileSheet('analysis');
@@ -720,11 +762,62 @@
     }
 
     updateArrowsToggle(enabled) {
+      const on = !!enabled;
       if (this.elArrowsBtn) {
-        this.elArrowsBtn.classList.toggle('is-on', enabled);
-        this.elArrowsBtn.setAttribute('aria-pressed', String(enabled));
+        this.elArrowsBtn.classList.toggle('is-on', on);
+        this.elArrowsBtn.setAttribute('aria-pressed', String(on));
       }
-      this.updateArrowStateLabel(enabled);
+      if (this.elXrayHeaderBtn) {
+        this.elXrayHeaderBtn.classList.toggle('is-on', on);
+        this.elXrayHeaderBtn.setAttribute('aria-pressed', String(on));
+      }
+      if (this.elXrayHeaderLabel) {
+        this.elXrayHeaderLabel.textContent = on ? 'AÇIK' : 'KAPALI';
+      }
+      if (this.elMobBtnXray) {
+        this.elMobBtnXray.classList.toggle('is-active', on);
+        this.elMobBtnXray.setAttribute('aria-pressed', String(on));
+      }
+      this.updateArrowStateLabel(on);
+    }
+
+    setBotProfileActive(botKey) {
+      this.botProfileBtns?.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.bot === botKey);
+      });
+    }
+
+    setThemeActive(themeKey, label) {
+      document.body.classList.toggle('theme-marble', themeKey === 'marble');
+      document.body.classList.toggle('theme-tournament', themeKey === 'tournament');
+      this.themePickBtns?.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.theme === themeKey);
+      });
+      if (label) this.updateThemeLabel(label);
+    }
+
+    showBlunderBanner(msg, autoHideMs = 6000) {
+      if (!this.elBlunderBanner) return;
+      if (this.elBlunderMsg && msg) this.elBlunderMsg.textContent = msg;
+      this.elBlunderBanner.classList.remove('hidden');
+      clearTimeout(this._blunderTimer);
+      this._blunderTimer = setTimeout(() => this.hideBlunderBanner(), autoHideMs);
+    }
+
+    hideBlunderBanner() {
+      clearTimeout(this._blunderTimer);
+      this._blunderTimer = null;
+      this.elBlunderBanner?.classList.add('hidden');
+    }
+
+    showResumeModal(summaryText) {
+      if (!this.elResumeModal) return;
+      if (this.elResumeSummary && summaryText) this.elResumeSummary.textContent = summaryText;
+      this.elResumeModal.classList.remove('hidden');
+    }
+
+    hideResumeModal() {
+      this.elResumeModal?.classList.add('hidden');
     }
 
     updateHeatmapToggle(enabled) {
@@ -848,8 +941,9 @@
 
     updateOpening(opening) {
       if (opening) {
-        const txt = `${opening.eco} • ${opening.name}`;
+        const txt = `${opening.name} • ${opening.eco}`;
         if (this.elOpeningBadge) this.elOpeningBadge.textContent = txt;
+        if (this.elMobOpeningBadge) this.elMobOpeningBadge.textContent = txt;
         if (this.elMobSheetOpening) this.elMobSheetOpening.textContent = txt;
       }
     }
@@ -1075,6 +1169,7 @@
       }
       const order = [
         this.elExitConfirmModal,
+        this.elResumeModal,
         this.elMenuModal,
         this.elPgnImportModal,
         this.elCareerModal,

@@ -845,6 +845,50 @@
     return cache;
   }
 
+  function createEvalLabelSprite(text, bgHex, borderHex) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 68;
+    const ctx = canvas.getContext('2d');
+
+    const r = 18;
+    ctx.fillStyle = bgHex;
+    ctx.strokeStyle = borderHex;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(r, 6);
+    ctx.lineTo(160 - r, 6);
+    ctx.quadraticCurveTo(154, 6, 154, r);
+    ctx.lineTo(154, 68 - r);
+    ctx.quadraticCurveTo(154, 62, 160 - r, 62);
+    ctx.lineTo(r, 62);
+    ctx.quadraticCurveTo(6, 62, 6, 68 - r);
+    ctx.lineTo(6, r);
+    ctx.quadraticCurveTo(6, 6, r, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '700 28px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 80, 35);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(0.84, 0.36, 1);
+    sprite.renderOrder = 25;
+    return sprite;
+  }
+
   // =========================================================================
   // Animated Energy-Flow Holographic Arrow ShaderMaterial
   // =========================================================================
@@ -1251,7 +1295,7 @@
       const marbleDeskMaps = createMarbleStudioTableTextureSet(texSize);
 
       this.tableMats = {
-        salon: new THREE.MeshStandardMaterial({
+        walnut: new THREE.MeshStandardMaterial({
           map: deskMaps.map,
           bumpMap: this.isMobile ? null : deskMaps.bumpMap,
           bumpScale: this.isMobile ? 0 : 0.018,
@@ -1269,16 +1313,19 @@
           metalness: 0.04,
           envMapIntensity: 0.72
         }),
-        cyber: new THREE.MeshStandardMaterial({
-          map: createCyberGridTableTexture(),
-          color: 0x162233,
-          roughness: 0.16,
-          metalness: 0.34,
-          envMapIntensity: 1.05
+        tournament: new THREE.MeshStandardMaterial({
+          map: deskMaps.map,
+          bumpMap: this.isMobile ? null : deskMaps.bumpMap,
+          bumpScale: this.isMobile ? 0 : 0.014,
+          color: 0x3b4d3e,
+          roughness: 0.48,
+          metalness: 0.01,
+          envMapIntensity: 0.36
         })
       };
+      this.tableMats.salon = this.tableMats.walnut;
 
-      this.tableMesh = new THREE.Mesh(new THREE.BoxGeometry(40, 0.30, 30), this.tableMats.salon);
+      this.tableMesh = new THREE.Mesh(new THREE.BoxGeometry(40, 0.30, 30), this.tableMats.walnut);
       this.tableMesh.position.y = -0.50;
       this.tableMesh.receiveShadow = true;
       this.scene.add(this.tableMesh);
@@ -2147,9 +2194,12 @@
       while (this.arrowGroup.children.length > 0) {
         const child = this.arrowGroup.children[0];
         child.traverse((obj) => {
-          if (obj.isMesh) {
+          if (obj.isMesh || obj.isSprite) {
             if (obj.geometry) obj.geometry.dispose();
-            if (obj.material) obj.material.dispose();
+            if (obj.material) {
+              if (obj.material.map) obj.material.map.dispose();
+              obj.material.dispose();
+            }
           }
         });
         this.arrowGroup.remove(child);
@@ -2158,13 +2208,16 @@
 
       if (!this.showBestArrow || ucis.length === 0) return;
 
+      // 1: Gold/Green, 2: Blue, 3: Slate Gray (X-Ray Multi-PV palette)
       const palette = [
-        { color: 0xe8be5a, radius: 0.022, arc: 0.88, opacity: 0.56 }, // 1st: warm gold
-        { color: 0x34a876, radius: 0.017, arc: 0.74, opacity: 0.44 }, // 2nd: baize green
-        { color: 0xd48a46, radius: 0.014, arc: 0.62, opacity: 0.36 }  // 3rd: copper-amber
+        { color: 0xeab308, radius: 0.024, arc: 0.88, opacity: 0.68, bg: 'rgba(20, 36, 22, 0.90)', border: '#22c55e' },
+        { color: 0x38bdf8, radius: 0.018, arc: 0.74, opacity: 0.56, bg: 'rgba(12, 30, 48, 0.88)', border: '#38bdf8' },
+        { color: 0x94a3b8, radius: 0.014, arc: 0.62, opacity: 0.48, bg: 'rgba(26, 30, 36, 0.86)', border: '#94a3b8' }
       ];
 
-      ucis.forEach((uci, idx) => {
+      rawLines.forEach((ln, idx) => {
+        const uci = ln && (ln.bestMove || (ln.pv && ln.pv[0]));
+        if (!uci || uci.length < 4) return;
         const fromSq = global.ChessRules.algToSq(uci.slice(0, 2));
         const toSq = global.ChessRules.algToSq(uci.slice(2, 4));
         if (fromSq >= 0 && toSq >= 0) {
@@ -2172,6 +2225,16 @@
           this.arrowGroup.add(
             this._buildAnimatedHolographicArrow(fromSq, toSq, style.color, style.arc, style.opacity, style.radius)
           );
+          if (ln.scoreCp !== undefined || ln.scoreMate !== undefined) {
+            const evalTxt = global.ChessRules.formatEvalShort(ln.scoreCp ?? 0, ln.scoreMate ?? null);
+            const fw = sqToWorld(fromSq);
+            const tw = sqToWorld(toSq);
+            const spr = createEvalLabelSprite(evalTxt, style.bg, style.border);
+            const lx = tw.x + (fw.x - tw.x) * 0.16 + (idx === 1 ? 0.22 : idx === 2 ? -0.22 : 0);
+            const lz = tw.z + (fw.z - tw.z) * 0.16 + (idx === 1 ? -0.14 : idx === 2 ? 0.14 : 0);
+            spr.position.set(lx, 0.58 + (2 - idx) * 0.08, lz);
+            this.arrowGroup.add(spr);
+          }
         }
       });
     }
@@ -2241,8 +2304,9 @@
     }
 
     setTheme(themeKey) {
+      const normalizedKey = themeKey === 'salon' ? 'walnut' : themeKey;
       const presets = {
-        salon: {
+        walnut: {
           bg: 0x140e0a,
           fogDensity: 0.028,
           wallColor: 0x261a13,
@@ -2261,12 +2325,18 @@
           deskIntensity: 2.2,
           spillIntensity: 0.55,
           dustColor: 0xffdc8a,
-          coneColor: 0xffdfb0
+          coneColor: 0xffdfb0,
+          lightSqColor: 0xffffff,
+          darkSqColor: 0xffffff,
+          ebonyColor: 0x1c130e,
+          whitePieceColor: 0xffffff,
+          blackPieceColor: 0xffffff,
+          sqRoughness: 0.27
         },
         marble: {
-          bg: 0x2c3036,
+          bg: 0x252a31,
           fogDensity: 0.024,
-          wallColor: 0x3c424b,
+          wallColor: 0x353b44,
           wallVisible: true,
           lambriVisible: false,
           spotColor: 0xf8fbff,
@@ -2274,45 +2344,69 @@
           wallLightColor: 0xdbeafe,
           wallLightIntensity: 1.15,
           rimColor: 0xe2e8f0,
-          rimIntensity: 0.68,
+          rimIntensity: 0.72,
           hemiSky: 0xe2e8f0,
-          hemiGround: 0x2c3036,
-          hemiIntensity: 0.62,
+          hemiGround: 0x252a31,
+          hemiIntensity: 0.65,
           deskColor: 0xe2e8f0,
           deskIntensity: 0.7,
           spillIntensity: 0.15,
           dustColor: 0xe2e8f0,
-          coneColor: 0xe2e8f0
+          coneColor: 0xe2e8f0,
+          lightSqColor: 0xeaf0f6,
+          darkSqColor: 0x5c6674,
+          ebonyColor: 0x1f242c,
+          whitePieceColor: 0xf6f9fc,
+          blackPieceColor: 0x9ca6b5,
+          sqRoughness: 0.22
         },
-        cyber: {
-          bg: 0x0a0f18,
-          fogDensity: 0.028,
-          wallColor: 0x0d1522,
-          wallVisible: false,
+        tournament: {
+          bg: 0x111a14,
+          fogDensity: 0.026,
+          wallColor: 0x1b2b20,
+          wallVisible: true,
           lambriVisible: false,
-          spotColor: 0xdbeafe,
-          spotIntensity: 1.80,
-          wallLightColor: 0x38bdf8,
-          wallLightIntensity: 1.1,
-          rimColor: 0x00e5ff,
-          rimIntensity: 0.92,
-          hemiSky: 0x38bdf8,
-          hemiGround: 0x0a0f18,
-          hemiIntensity: 0.32,
-          deskColor: 0x00f0ff,
-          deskIntensity: 1.1,
-          spillIntensity: 0.2,
-          dustColor: 0x00e5ff,
-          coneColor: 0x38bdf8
+          spotColor: 0xfff8e6,
+          spotIntensity: 1.8,
+          wallLightColor: 0x86efac,
+          wallLightIntensity: 0.9,
+          rimColor: 0xf0fdf4,
+          rimIntensity: 0.74,
+          hemiSky: 0xeef5e8,
+          hemiGround: 0x111a14,
+          hemiIntensity: 0.56,
+          deskColor: 0xfef3c7,
+          deskIntensity: 1.35,
+          spillIntensity: 0.25,
+          dustColor: 0xbbf7d0,
+          coneColor: 0xdcfce7,
+          lightSqColor: 0xf3f2da,
+          darkSqColor: 0x4f8354,
+          ebonyColor: 0x231a13,
+          whitePieceColor: 0xfbf5e4,
+          blackPieceColor: 0xe8e0d5,
+          sqRoughness: 0.52
         }
       };
 
-      const p = presets[themeKey] || presets.salon;
-      this.currentTheme = themeKey;
+      const p = presets[normalizedKey] || presets.walnut;
+      this.currentTheme = normalizedKey in presets ? normalizedKey : 'walnut';
 
-      if (this.tableMesh && this.tableMats[themeKey]) {
-        this.tableMesh.material = this.tableMats[themeKey];
+      if (this.tableMesh && (this.tableMats[this.currentTheme] || this.tableMats.walnut)) {
+        this.tableMesh.material = this.tableMats[this.currentTheme] || this.tableMats.walnut;
       }
+      if (this.lightSquareMat) {
+        this.lightSquareMat.color.setHex(p.lightSqColor);
+        this.lightSquareMat.roughness = p.sqRoughness;
+      }
+      if (this.darkSquareMat) {
+        this.darkSquareMat.color.setHex(p.darkSqColor);
+        this.darkSquareMat.roughness = p.sqRoughness;
+      }
+      if (this.ebonyMat) this.ebonyMat.color.setHex(p.ebonyColor);
+      if (this.whitePieceMat) this.whitePieceMat.color.setHex(p.whitePieceColor);
+      if (this.blackPieceMat) this.blackPieceMat.color.setHex(p.blackPieceColor);
+
       if (this.clubBackWall) this.clubBackWall.visible = p.wallVisible;
       if (this.clubWallMat) this.clubWallMat.color.setHex(p.wallColor);
       if (this.lambriGroup) this.lambriGroup.visible = p.lambriVisible;
@@ -2337,7 +2431,7 @@
 
     resetAtmosphereAndCamera() {
       this.checkmateOrbit = null;
-      this.setTheme(this.currentTheme || 'salon');
+      this.setTheme(this.currentTheme || 'walnut');
       if (this.mateSpotlight) this.mateSpotlight.intensity = 0;
       this._applyCameraTarget(false);
     }

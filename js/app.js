@@ -8,11 +8,32 @@
   const { ChessRules, OpeningExplorer, StockfishBridge, SoundEngine, ChessScene3D, ChessHUD, NativeBridge, skillToElo } = global;
   const CAREER_KEY = 'gm_chess_lab_career_v1';
   const PLAYER_NAME_KEY = 'gm_chess_lab_player_name';
+  const THEME_KEY = 'gm_chess_lab_theme';
+  const AUTOSAVE_KEY = 'gm_chess_lab_autosave';
   const THEMES = [
-    { key: 'salon', label: 'SALON', toast: 'Tema: Grandmaster Salonu' },
+    { key: 'walnut', label: 'KLASİK CEVİZ', toast: 'Tema: Klasik Ceviz' },
     { key: 'marble', label: 'MERMER', toast: 'Tema: Mermer Stüdyo' },
-    { key: 'cyber', label: 'CYBER', toast: 'Tema: Cyber Lab' }
+    { key: 'tournament', label: 'TURNUVA YEŞİLİ', toast: 'Tema: Turnuva Yeşili' }
   ];
+  const BOT_PROFILES = [
+    { key: 'acemi', name: 'Acemi', skill: 2, elo: 800 },
+    { key: 'club', name: 'Kulüp Oyuncusu', skill: 7, elo: 1300 },
+    { key: 'candidate', name: 'Usta Adayı', skill: 13, elo: 1800 },
+    { key: 'gm', name: 'Büyükusta', skill: 20, elo: 2850 }
+  ];
+
+  function nearestBotProfileKey(skill) {
+    let best = BOT_PROFILES[BOT_PROFILES.length - 1];
+    let minDiff = Infinity;
+    for (const p of BOT_PROFILES) {
+      const d = Math.abs(p.skill - skill);
+      if (d < minDiff) {
+        minDiff = d;
+        best = p;
+      }
+    }
+    return best.key;
+  }
 
   function classifyMoveQuality(prevCp, postCp, mover, wasBestMove, isTacticalSac = false) {
     const loss = mover === 'w' ? (prevCp - postCp) : (postCp - prevCp);
@@ -43,6 +64,7 @@
       this.sound = new SoundEngine();
 
       this.skillLevel = 20;
+      this.botProfile = 'gm';
       this.sidePreference = 'w';
       this.humanColor = 'w';
       this.aiBattle = false;
@@ -50,7 +72,7 @@
       this.scenario = 'classic';
       this.scenarioLabel = 'TOURNAMENT MODE';
       this.endgameIndex = 0;
-      this.themeIdx = 0;
+      this.themeIdx = this._loadSavedThemeIdx();
 
       this.baseMinutes = 10;
       this.whiteSeconds = 600;
@@ -65,7 +87,7 @@
       this.isAnimating = false;
       this.latestBestMove = null;
       this.latestMultiPvLines = [];
-      this.showBestArrow = true;
+      this.showBestArrow = false;
       this.heatmapOn = false;
       this.puzzleState = null;
       this.toastTimer = null;
@@ -73,6 +95,8 @@
       this._aiMoveTimer = null;
       this._puzzleResetTimer = null;
       this._isPaused = false;
+      this._pendingAutosave = null;
+      this._lastBlunderPromptPly = -1;
       this.playerName = this._loadPlayerName();
 
       this._init();
@@ -121,6 +145,8 @@
 
       this.hud = new ChessHUD({
         onCycleTheme: () => this._cycleTheme(),
+        onSelectTheme: (key) => this._selectTheme(key),
+        onSelectBotProfile: (key) => this._selectBotProfile(key),
         onImportPGN: (pgnText) => this._importPGN(pgnText),
         onToggleView: () => {
           const mode = this.scene3d.toggleViewMode();
@@ -157,12 +183,21 @@
         onConfirmExit: () => NativeBridge?.exitApp(),
         onNewGame: () => this._startScenario(this.scenario),
         onReviewMistakes: () => this._reviewMistakes(),
+        onJumpCriticalMistake: () => this._jumpToCriticalMoment(),
+        onBlunderUndo: () => this._undoFromBlunder(),
+        onResumeSavedGame: () => this._resumePendingAutosave(),
+        onDiscardSavedGame: () => {
+          this._pendingAutosave = null;
+          this._clearAutosave();
+          this._showToast('Yeni maç başlatıldı');
+        },
         onFlipBoard: () => this._flipBoard(),
         onToggleBestArrow: () => {
           this.showBestArrow = !this.showBestArrow;
           this.scene3d.setShowBestArrow(this.showBestArrow);
           this.hud.updateArrowsToggle(this.showBestArrow);
           this._refreshArrows();
+          this._showToast(this.showBestArrow ? '👁 X-Ray Açık: En iyi 3 hamle gösteriliyor' : '👁 X-Ray Kapalı');
         },
         onNextEndgame: () => {
           this.endgameIndex = (this.endgameIndex + 1) % ChessRules.ENDGAME_DRILLS.length;
@@ -224,10 +259,24 @@
       // Clock ticker
       setInterval(() => this._tickClocks(), 200);
 
+      // Apply saved theme, bot profile, and default X-Ray state
+      const initTheme = THEMES[this.themeIdx] || THEMES[0];
+      this.scene3d.setTheme(initTheme.key);
+      this.hud.setThemeActive(initTheme.key, initTheme.label);
+      this.scene3d.setShowBestArrow(this.showBestArrow);
+      this.hud.updateArrowsToggle(this.showBestArrow);
+      this.hud.setBotProfileActive(this.botProfile);
+
+      // Check unfinished autosaved game before triggering initial engine turn
+      const savedGame = this._loadAutosave();
+
       // Apply saved player name or prompt on first launch
       this.hud.setPlayerName(this.playerName);
       if (!this._hasSavedPlayerName()) {
+        this._pendingAutosave = savedGame;
         this.hud.showWelcomeNameModal();
+      } else if (savedGame) {
+        this._promptResumeAutosave(savedGame);
       }
 
       // Screen Wake Lock & Background Clock Auto-Pause
@@ -291,11 +340,17 @@
       } catch (_) {}
       this.hud.setPlayerName(clean);
       this._showToast(`Oyuncu adı: ${clean}`);
+      if (this._pendingAutosave) {
+        const saved = this._pendingAutosave;
+        this._pendingAutosave = null;
+        this._promptResumeAutosave(saved);
+      }
     }
 
     _handleAppActiveChange(isActive) {
       if (!isActive) {
         this._isPaused = true;
+        this._saveAutosave();
         return;
       }
       NativeBridge?.requestWakeLock();
@@ -332,12 +387,42 @@
       this.toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
     }
 
-    _cycleTheme() {
-      this.themeIdx = (this.themeIdx + 1) % THEMES.length;
+    _loadSavedThemeIdx() {
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        const idx = THEMES.findIndex((t) => t.key === saved);
+        return idx >= 0 ? idx : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _applyThemeByIdx(idx, silent = false) {
+      this.themeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
       const t = THEMES[this.themeIdx];
+      try {
+        localStorage.setItem(THEME_KEY, t.key);
+      } catch (_) {}
       this.scene3d.setTheme(t.key);
-      this.hud.updateThemeLabel(t.label);
-      this._showToast(t.toast);
+      this.hud.setThemeActive(t.key, t.label);
+      if (!silent) this._showToast(t.toast);
+    }
+
+    _cycleTheme() {
+      this._applyThemeByIdx(this.themeIdx + 1);
+    }
+
+    _selectTheme(key) {
+      const idx = THEMES.findIndex((t) => t.key === key);
+      if (idx >= 0) this._applyThemeByIdx(idx);
+    }
+
+    _selectBotProfile(botKey) {
+      const prof = BOT_PROFILES.find((p) => p.key === botKey);
+      if (!prof) return;
+      this.botProfile = prof.key;
+      this._setSkill(prof.skill, true);
+      this._showToast(`Bot Profili: ${prof.name} (~${prof.elo} ELO)`);
     }
 
     _flipBoard() {
@@ -370,8 +455,12 @@
       this._showToast(`${prefix}${label}`);
     }
 
-    _setSkill(lvl) {
+    _setSkill(lvl, keepProfile = false) {
       this.skillLevel = lvl;
+      if (!keepProfile) {
+        this.botProfile = nearestBotProfileKey(lvl);
+      }
+      this.hud.setBotProfileActive(this.botProfile);
       this.engine.setSkillLevel(lvl);
       const elo = skillToElo(lvl);
       this.hud.updateEngineStatus({
@@ -401,6 +490,9 @@
     }
 
     _startScenario(scen) {
+      this._clearAutosave();
+      this.hud.hideBlunderBanner();
+      this._lastBlunderPromptPly = -1;
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
@@ -797,6 +889,68 @@
       }
     }
 
+    _jumpToCriticalMoment() {
+      this.scene3d.resetAtmosphereAndCamera();
+      let worstPly = -1;
+      let worstLoss = -1;
+      for (let i = 1; i < this.game.history.length; i++) {
+        const entry = this.game.history[i];
+        const loss = entry.classification ? (entry.classification.cpLoss || 0) : 0;
+        const isMistakeOrBlunder = entry.classification && (entry.classification.key === 'blunder' || entry.classification.key === 'mistake');
+        const score = loss + (isMistakeOrBlunder ? 1000 : 0);
+        if (score > worstLoss) {
+          worstLoss = score;
+          worstPly = i;
+        }
+      }
+      if (worstPly < 1) {
+        this._showToast('İncelenecek hamle bulunamadı');
+        return;
+      }
+
+      const targetPly = worstPly - 1;
+      this.showBestArrow = true;
+      this.scene3d.setShowBestArrow(true);
+      this.hud.updateArrowsToggle(true);
+
+      const errEntry = this.game.history[worstPly];
+      const preEntry = this.game.history[targetPly];
+      this.viewingPly = targetPly;
+      this._syncAllToCurrentGame();
+
+      const hintMove = errEntry?._preBest;
+      const moveNum = Math.ceil(worstPly / 2);
+      const playedSan = errEntry?.san || '';
+      this._showToast(`🎯 Kritik An (${moveNum}. Hamle ${playedSan}): Stockfish en iyi devamı gösteriyor`);
+
+      if (hintMove) {
+        this.latestBestMove = hintMove;
+        this.latestMultiPvLines = [{ rank: 1, bestMove: hintMove, scoreCp: preEntry?.evalCp ?? 0, scoreMate: preEntry?.evalMate ?? null, pv: [hintMove] }];
+        this.scene3d.setArrows(preEntry?.move || null, this.latestMultiPvLines);
+        this.hud.updateCoachTip(ChessRules.describeMoveCoachTR(preEntry.fen, hintMove));
+      } else if (preEntry?.fen) {
+        const sessId = this._sessionId;
+        this.engine.runSearch({
+          fen: preEntry.fen,
+          forMove: false,
+          movetime: 650,
+          multiPv: 3,
+          onBestMove: (bm, info) => {
+            if (sessId !== this._sessionId || this.viewingPly !== targetPly) return;
+            if (bm) this.latestBestMove = bm;
+            if (info?.lines) this.latestMultiPvLines = info.lines;
+            this.scene3d.setArrows(preEntry.move || null, (info?.lines && info.lines.length) ? info.lines : bm);
+            if (bm) this.hud.updateCoachTip(ChessRules.describeMoveCoachTR(preEntry.fen, bm));
+          }
+        });
+      }
+    }
+
+    _undoFromBlunder() {
+      this._lastBlunderPromptPly = -1;
+      this._undoMove();
+    }
+
     _handleSquareClick(sq) {
       if (this.isAnimating) return;
 
@@ -953,6 +1107,9 @@
         }
       }, isCheck);
 
+      if (mover === this.humanColor) {
+        this.hud.hideBlunderBanner();
+      }
       this._refreshCheckHighlight(this.game.state, !!(res.gameOver && res.gameOver.status === 'checkmate'));
       this._refreshHeatmap();
       this._refreshArrows();
@@ -960,10 +1117,13 @@
       this.hud.updateCapturedStrips(res.entry.capturedWhite, res.entry.capturedBlack);
       this.hud.updateOpening(OpeningExplorer.identifyOpening(this.game.history));
       this.hud.updateNotationAndChart(this.game, this.viewingPly);
+      this._saveAutosave();
       return true;
     }
 
     _finishGame(result) {
+      this._clearAutosave();
+      this.hud.hideBlunderBanner();
       this.hud.setAiThinking(false);
       this.sound.playGameEnd(result.winner === this.humanColor);
       if (result.status === 'checkmate') {
@@ -1002,6 +1162,134 @@
         white: calcSide(true),
         black: calcSide(false)
       };
+    }
+
+    // =========================================================================
+    // AUTOSAVE & RESUME UNFINISHED MATCH (localStorage)
+    // =========================================================================
+    _saveAutosave() {
+      if (this.game.result || this.aiBattle || this.isImportedPgn || this.puzzleState) return;
+      if (this.game.getPlyCount() < 1) return;
+      try {
+        const moves = [];
+        for (let i = 1; i < this.game.history.length; i++) {
+          const h = this.game.history[i];
+          moves.push({
+            uci: h.uci,
+            san: h.san,
+            evalCp: h.evalCp ?? 0,
+            evalMate: h.evalMate ?? null,
+            winPct: h.winPct ?? 50,
+            classification: h.classification || null,
+            _preBest: h._preBest || null,
+            _mover: h._mover || null
+          });
+        }
+        const payload = {
+          version: 1,
+          startFen: this.game.history[0]?.fen || ChessRules.START_FEN,
+          fen: this.game.getFEN(),
+          moves,
+          pgn: this.game.exportPGN(),
+          whiteTime: this.whiteSeconds,
+          blackTime: this.blackSeconds,
+          baseMinutes: this.baseMinutes,
+          playerColor: this.humanColor,
+          sidePreference: this.sidePreference,
+          scenario: this.scenario,
+          botProfile: this.botProfile,
+          skillLevel: this.skillLevel,
+          timestamp: Date.now()
+        };
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    _clearAutosave() {
+      try {
+        localStorage.removeItem(AUTOSAVE_KEY);
+      } catch (_) {}
+    }
+
+    _loadAutosave() {
+      try {
+        const raw = localStorage.getItem(AUTOSAVE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.moves) || data.moves.length === 0) return null;
+        return data;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    _promptResumeAutosave(saved) {
+      this._pendingAutosave = saved;
+      const moveNum = Math.ceil(saved.moves.length / 2);
+      const sideText = saved.playerColor === 'b' ? 'Siyah' : 'Beyaz';
+      this.hud.showResumeModal(
+        `Yarım kalan maç (${moveNum}. hamle, taraf: ${sideText}) bulundu. Kaldığınız yerden ve saatlerle devam etmek ister misiniz?`
+      );
+    }
+
+    _resumePendingAutosave() {
+      const saved = this._pendingAutosave;
+      this._pendingAutosave = null;
+      if (!saved) return;
+      this._sessionId++;
+      this.engine.stop();
+      this._clearTransientTimers();
+      this.hud.setAiThinking(false);
+      this.puzzleState = null;
+      this.hud.setPuzzleBanner(false);
+      this.isImportedPgn = false;
+      this.aiBattle = false;
+
+      this.scenario = saved.scenario || 'classic';
+      this.scenarioLabel = this.scenario === 'blitz' ? 'BLITZ TOURNEY' : this.scenario === 'endgame' ? 'ENDGAME DRILL' : 'TOURNAMENT MODE';
+      document.querySelectorAll('.scenario-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.scenario === this.scenario);
+      });
+
+      this.baseMinutes = saved.baseMinutes || 10;
+      this.hud.setTimeControlActive(this.baseMinutes);
+      this.whiteSeconds = typeof saved.whiteTime === 'number' ? saved.whiteTime : this.baseMinutes * 60;
+      this.blackSeconds = typeof saved.blackTime === 'number' ? saved.blackTime : this.baseMinutes * 60;
+
+      this.humanColor = saved.playerColor === 'b' ? 'b' : 'w';
+      this.sidePreference = saved.sidePreference || this.humanColor;
+      this.hud.setSideActive(this.sidePreference);
+
+      const skill = typeof saved.skillLevel === 'number' ? saved.skillLevel : 20;
+      this.botProfile = saved.botProfile || nearestBotProfileKey(skill);
+      this._setSkill(skill, true);
+
+      this.game.reset(saved.startFen || ChessRules.START_FEN);
+      for (const m of saved.moves) {
+        const res = this.game.makeUciMove(m.uci);
+        if (!res) break;
+        res.entry.evalCp = m.evalCp ?? 0;
+        res.entry.evalMate = m.evalMate ?? null;
+        res.entry.winPct = m.winPct ?? 50;
+        res.entry.classification = m.classification || null;
+        res.entry._preBest = m._preBest || null;
+        res.entry._mover = m._mover || null;
+      }
+
+      this.viewingPly = this.game.getPlyCount();
+      this.selectedSq = -1;
+      this.legalMovesForSelected = [];
+      this.latestBestMove = null;
+      this.latestMultiPvLines = [];
+      this.lastTickMs = performance.now();
+
+      const wantFlip = this.humanColor === 'b';
+      this.scene3d.setFlipped(wantFlip);
+      this.hud.setBoardFlipped(wantFlip);
+      this.scene3d.resetAtmosphereAndCamera();
+      this._syncAllToCurrentGame();
+      this._triggerEngineTurnOrAnalysis();
+      this._showToast('Yarım kalan oyun geri yüklendi');
     }
 
     // =========================================================================
@@ -1181,6 +1469,20 @@
           wasBest,
           !!entry._isSac
         );
+        const curPly = this.game.getPlyCount();
+        if (
+          entry._mover === this.humanColor &&
+          !this.aiBattle &&
+          !this.isImportedPgn &&
+          !this.puzzleState &&
+          !this.game.result &&
+          (entry.classification.key === 'blunder' || entry.classification.key === 'mistake') &&
+          this._lastBlunderPromptPly !== curPly
+        ) {
+          this._lastBlunderPromptPly = curPly;
+          const label = entry.classification.key === 'blunder' ? 'Büyük Hata (??)' : 'Hata (?)';
+          this.hud.showBlunderBanner(`⚠ ${entry.san || ''} • ${label}`, 6000);
+        }
       }
       this.hud.updateNotationAndChart(this.game, this.viewingPly);
     }
@@ -1227,7 +1529,13 @@
       this.legalMovesForSelected = [];
       this.latestBestMove = null;
       this.latestMultiPvLines = [];
+      this.hud.hideBlunderBanner();
       this._syncAllToCurrentGame();
+      if (this.game.getPlyCount() === 0) {
+        this._clearAutosave();
+      } else {
+        this._saveAutosave();
+      }
       this._triggerEngineTurnOrAnalysis();
       this._showToast('Hamle geri alındı');
     }
