@@ -8,6 +8,9 @@ on:
       - feature/mobile-capacitor
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -33,12 +36,45 @@ jobs:
       - name: Sync Capacitor Android project
         run: npm run cap:sync
 
+      - name: Package OTA web bundle
+        run: cd www && zip -r ../www-bundle.zip .
+
+      - name: Prepare signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/gm-upload.jks
+
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
-      - name: Build Debug APK
+      - name: Build Signed APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: /tmp/gm-upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
         run: ./gradlew assembleDebug
+
+      - name: Prepare direct APK file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk grandmaster-chess-lab.apk
+
+      - name: Publish GitHub Release (Direct APK + OTA Bundle)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" grandmaster-chess-lab.apk www-bundle.zip www/version.json --clobber
+          else
+            gh release create "$TAG" grandmaster-chess-lab.apk www-bundle.zip www/version.json \
+              --title "Grandmaster Chess Lab $TAG" \
+              --notes "Direct APK install + automatic in-app OTA bundle." \
+              --latest
+          fi
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
