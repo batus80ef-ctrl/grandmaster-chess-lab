@@ -1,0 +1,795 @@
+/**
+ * GRANDMASTER CHESS LAB - v42.0 TOURNAMENT EDITION
+ * Spatial Glassmorphism HUD Controller
+ */
+(function (global) {
+  'use strict';
+
+  function formatClock(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function formatNps(nps) {
+    if (!nps || nps <= 0) return '--';
+    if (nps >= 1000000) return (nps / 1000000).toFixed(2) + 'M';
+    if (nps >= 1000) return Math.round(nps / 1000) + 'K';
+    return String(nps);
+  }
+
+  class ChessHUD {
+    constructor(callbacks = {}) {
+      this.cb = callbacks;
+      this._cacheElements();
+      this._bindEvents();
+    }
+
+    _cacheElements() {
+      this.elStatusText = document.getElementById('engine-status-text');
+      this.elThemeLabel = document.getElementById('theme-label');
+      this.elArrowsBtn = document.getElementById('btn-arrows-toggle');
+      this.elHeatmapBtn = document.getElementById('btn-heatmap-toggle');
+      this.elViewLabel = document.getElementById('view-toggle-label');
+      this.elSoundIcon = document.getElementById('sound-icon');
+      this.elSoundLabel = document.getElementById('sound-label');
+
+      this.elEvalReadout = document.getElementById('eval-readout');
+      this.elNeedleGroup = document.getElementById('eval-needle-group');
+      this.elAdvBarWhite = document.getElementById('advantage-bar-white');
+
+      this.elSkillSlider = document.getElementById('skill-slider');
+      this.elSkillBadge = document.getElementById('skill-elo-badge');
+
+      this.elRightPanel = document.querySelector('.right-panel');
+      this.elCardBlack = document.getElementById('card-black');
+      this.elCardWhite = document.getElementById('card-white');
+      this.elAvatarBlack = document.getElementById('avatar-black');
+      this.elAvatarWhite = document.getElementById('avatar-white');
+      this.elNameBlack = document.getElementById('name-black');
+      this.elSideTagBlack = document.getElementById('side-tag-black');
+      this.elCareerChipBlack = document.getElementById('career-chip-black');
+      this.elRatingBlack = document.getElementById('rating-black');
+      this.elAiSpinnerB = document.getElementById('ai-thinking-spinner-b');
+      this.elAiSpinnerW = document.getElementById('ai-thinking-spinner-w');
+      this.elNameWhite = document.getElementById('name-white');
+      this.elSideTagWhite = document.getElementById('side-tag-white');
+      this.elCareerChipWhite = document.getElementById('career-chip-white');
+      this.elRatingWhite = document.getElementById('rating-white');
+      this.elClockBlack = document.getElementById('clock-black');
+      this.elClockWhite = document.getElementById('clock-white');
+      this.elCapturedBlack = document.getElementById('captured-black');
+      this.elCapturedWhite = document.getElementById('captured-white');
+      this.elFlipBoardBtn = document.getElementById('btn-flip-board');
+      this.elCheckWarningPill = document.getElementById('check-warning-pill');
+      this.elCheckWarningText = document.getElementById('check-warning-text');
+      this.elResignBtn = document.getElementById('btn-resign');
+      this.elClearCareerBtn = document.getElementById('btn-clear-career');
+      this._humanColor = 'w';
+      this._isAiBattle = false;
+      this._isPgnMode = false;
+      this._resignConfirmTimer = null;
+      this._clearConfirmTimer = null;
+
+      this.elHistoryBanner = document.getElementById('history-banner');
+      this.elHistoryBannerText = document.getElementById('history-banner-text');
+      this.elNotationTbody = document.getElementById('notation-tbody');
+      this.elNotationScroll = document.getElementById('notation-scroll');
+
+      this.elChartWinPct = document.getElementById('chart-win-pct');
+      this.elChartAreaPos = document.getElementById('eval-area-pos');
+      this.elChartAreaNeg = document.getElementById('eval-area-neg');
+      this.elChartLine = document.getElementById('eval-line-path');
+
+      this.elOpeningBadge = document.getElementById('opening-badge');
+      this.elMultiPvStrip = document.getElementById('multipv-strip');
+      this.elCoachTipText = document.getElementById('coach-tip-text');
+      this.elPuzzleBanner = document.getElementById('puzzle-banner');
+      this.elPuzzleBannerText = document.getElementById('puzzle-banner-text');
+      this.elBmMove = document.getElementById('bm-move');
+      this.elBmPv = document.getElementById('bm-pv');
+      this.elBmDepth = document.getElementById('bm-depth');
+      this.elBmNps = document.getElementById('bm-nps');
+
+      this.elPromoModal = document.getElementById('promotion-modal');
+      this.elMenuModal = document.getElementById('menu-modal');
+      this.elArrowStateLabel = document.getElementById('arrow-state-label');
+      this.elGameOverModal = document.getElementById('gameover-modal');
+      this.elGameOverBadge = document.getElementById('gameover-badge');
+      this.elGameOverTitle = document.getElementById('gameover-title');
+      this.elGameOverReason = document.getElementById('gameover-reason');
+      this.elGoAccWhite = document.getElementById('go-acc-white');
+      this.elGoAccBlack = document.getElementById('go-acc-black');
+      this.elGoCountsWhite = document.getElementById('go-counts-white');
+      this.elGoCountsBlack = document.getElementById('go-counts-black');
+
+      this.elPgnImportModal = document.getElementById('pgn-import-modal');
+      this.elPgnTextarea = document.getElementById('pgn-input-area');
+      this.elPgnImportErr = document.getElementById('pgn-import-error');
+
+      this.elCareerModal = document.getElementById('career-modal');
+      this.elCareerTotal = document.getElementById('career-total');
+      this.elCareerWinrate = document.getElementById('career-winrate');
+      this.elCareerAvgAcc = document.getElementById('career-avg-acc');
+      this.elCareerWdl = document.getElementById('career-wdl');
+      this.elCareerList = document.getElementById('career-history-list');
+    }
+
+    _bindEvents() {
+      document.getElementById('btn-theme-toggle')?.addEventListener('click', () => this.cb.onCycleTheme?.());
+      document.getElementById('btn-pgn-import')?.addEventListener('click', () => this.showPgnImportModal());
+      this.elArrowsBtn?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
+      this.elHeatmapBtn?.addEventListener('click', () => this.cb.onToggleHeatmap?.());
+      document.getElementById('btn-view-toggle')?.addEventListener('click', () => this.cb.onToggleView?.());
+      document.getElementById('btn-sound-toggle')?.addEventListener('click', () => this.cb.onToggleSound?.());
+      document.getElementById('btn-csv-export')?.addEventListener('click', () => this.cb.onExportCSV?.());
+      document.getElementById('btn-pgn-export')?.addEventListener('click', () => this.cb.onExportPGN?.());
+
+      document.getElementById('btn-exit-puzzle')?.addEventListener('click', () => this.cb.onExitPuzzle?.());
+      this.elFlipBoardBtn?.addEventListener('click', () => this.cb.onFlipBoard?.());
+
+      const bindCardCareer = (el, sideColor) => {
+        if (!el) return;
+        const trigger = () => {
+          if (!this._isAiBattle && this._humanColor === sideColor) {
+            this.cb.onOpenCareer?.();
+          }
+        };
+        el.addEventListener('click', trigger);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (!this._isAiBattle && this._humanColor === sideColor) {
+              e.preventDefault();
+              this.cb.onOpenCareer?.();
+            }
+          }
+        });
+      };
+      bindCardCareer(this.elCardWhite, 'w');
+      bindCardCareer(this.elCardBlack, 'b');
+
+      document.querySelectorAll('.side-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.setSideActive(btn.dataset.side);
+          this.cb.onSideSelect?.(btn.dataset.side);
+        });
+      });
+
+      // PGN Import Modal
+      document.getElementById('btn-close-pgn-import')?.addEventListener('click', () => this.hidePgnImportModal());
+      document.getElementById('btn-cancel-pgn-import')?.addEventListener('click', () => this.hidePgnImportModal());
+      document.getElementById('btn-sample-opera')?.addEventListener('click', () => {
+        if (this.elPgnTextarea) {
+          this.elPgnTextarea.value = `[Event "Paris Opera Game"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
+        }
+      });
+      document.getElementById('btn-sample-kasparov')?.addEventListener('click', () => {
+        if (this.elPgnTextarea) {
+          this.elPgnTextarea.value = `[Event "Sicilian Najdorf Master Demo"]\n[White "Grandmaster W"]\n[Black "Grandmaster B"]\n[Result "1-0"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Bg5 e6 7. f4 Be7 8. Qf3 Qc7 9. O-O-O Nbd7 10. g4 b5 11. Bxf6 Nxf6 12. g5 Nd7 1-0`;
+        }
+      });
+      document.getElementById('btn-run-pgn-import')?.addEventListener('click', () => {
+        const text = this.elPgnTextarea ? this.elPgnTextarea.value : '';
+        this.cb.onImportPGN?.(text);
+      });
+
+      // Career Modal
+      document.getElementById('btn-close-career')?.addEventListener('click', () => this.hideCareerModal());
+      document.getElementById('btn-close-career-2')?.addEventListener('click', () => this.hideCareerModal());
+      // Two-click confirmation for destructive actions (Clear Career & Resign)
+      this.elClearCareerBtn?.addEventListener('click', () => {
+        if (this.elClearCareerBtn.classList.contains('confirm-armed')) {
+          clearTimeout(this._clearConfirmTimer);
+          this.elClearCareerBtn.classList.remove('confirm-armed');
+          this.elClearCareerBtn.textContent = 'İstatistikleri Sıfırla';
+          this.cb.onClearCareer?.();
+          return;
+        }
+        this.elClearCareerBtn.classList.add('confirm-armed');
+        this.elClearCareerBtn.textContent = 'Emin misin? (Tekrar Tıkla)';
+        clearTimeout(this._clearConfirmTimer);
+        this._clearConfirmTimer = setTimeout(() => {
+          this.elClearCareerBtn?.classList.remove('confirm-armed');
+          if (this.elClearCareerBtn) this.elClearCareerBtn.textContent = 'İstatistikleri Sıfırla';
+        }, 2500);
+      });
+
+      this.elSkillSlider?.addEventListener('input', (e) => {
+        this.cb.onSkillChange?.(parseInt(e.target.value, 10));
+      });
+
+      document.querySelectorAll('.tc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tc-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.cb.onTimeControlChange?.(parseInt(btn.dataset.minutes, 10));
+        });
+      });
+
+      document.getElementById('btn-add-1m').addEventListener('click', () => this.cb.onAddTime?.(60));
+      document.getElementById('btn-add-5m').addEventListener('click', () => this.cb.onAddTime?.(300));
+
+      document.getElementById('btn-undo').addEventListener('click', () => this.cb.onUndo?.());
+      this.elResignBtn?.addEventListener('click', () => {
+        if (this.elResignBtn.classList.contains('confirm-armed')) {
+          clearTimeout(this._resignConfirmTimer);
+          this.elResignBtn.classList.remove('confirm-armed');
+          this.elResignBtn.innerHTML = '<span>⚑</span> TERK ET';
+          this.cb.onResign?.();
+          return;
+        }
+        this.elResignBtn.classList.add('confirm-armed');
+        this.elResignBtn.innerHTML = '<span>⚠</span> EMİN MİSİN?';
+        clearTimeout(this._resignConfirmTimer);
+        this._resignConfirmTimer = setTimeout(() => {
+          this.elResignBtn?.classList.remove('confirm-armed');
+          if (this.elResignBtn) this.elResignBtn.innerHTML = '<span>⚑</span> TERK ET';
+        }, 2500);
+      });
+      document.getElementById('btn-draw').addEventListener('click', () => this.cb.onDraw?.());
+      document.getElementById('btn-menu').addEventListener('click', () => this.toggleMenuModal(true));
+
+      document.querySelectorAll('.scenario-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.scenario-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.cb.onScenarioSelect?.(btn.dataset.scenario);
+        });
+      });
+
+      document.getElementById('btn-resume-live').addEventListener('click', () => this.cb.onResumeLive?.());
+
+      // Promotion buttons
+      document.querySelectorAll('.promo-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.hidePromotionModal();
+          this.cb.onPromotionPick?.(btn.dataset.piece);
+        });
+      });
+
+      // Menu modal buttons
+      document.getElementById('btn-close-menu').addEventListener('click', () => this.toggleMenuModal(false));
+      document.getElementById('menu-new-game').addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onNewGame?.();
+      });
+      document.getElementById('menu-flip-board').addEventListener('click', () => this.cb.onFlipBoard?.());
+      document.getElementById('menu-toggle-arrow').addEventListener('click', () => this.cb.onToggleBestArrow?.());
+      document.getElementById('menu-next-endgame').addEventListener('click', () => {
+        this.toggleMenuModal(false);
+        this.cb.onNextEndgame?.();
+      });
+
+      // Game over buttons
+      document.getElementById('go-new-game').addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onNewGame?.();
+      });
+      document.getElementById('go-review-mistakes').addEventListener('click', () => {
+        this.hideGameOverModal();
+        this.cb.onReviewMistakes?.();
+      });
+      document.getElementById('go-download-pgn').addEventListener('click', () => this.cb.onExportPGN?.());
+      document.getElementById('go-download-csv').addEventListener('click', () => this.cb.onExportCSV?.());
+      document.getElementById('go-inspect-board').addEventListener('click', () => this.hideGameOverModal());
+    }
+
+    updateEngineStatus({ mode, skill, elo, scenarioLabel }) {
+      const prefix = mode === 'FALLBACK' ? 'ALPHA-BETA ENGINE' : `STOCKFISH ${mode === 'WASM' ? 'WASM' : 'ENGINE'} ACTIVE`;
+      const scen = scenarioLabel || 'TOURNAMENT MODE';
+      this.elStatusText.textContent = `${prefix} • LEVEL ${skill} • ${scen.toUpperCase()}`;
+      this.elSkillSlider.value = String(skill);
+      this.elSkillBadge.textContent = `LVL ${skill} • ${elo} ELO`;
+      if (this._isPgnMode) return;
+      if (this._isAiBattle) {
+        if (this.elRatingWhite) this.elRatingWhite.textContent = `ELO ${elo} • Spectator Mode`;
+        if (this.elRatingBlack) this.elRatingBlack.textContent = `ELO ${elo} • Spectator Mode`;
+      } else {
+        const aiRatingEl = this._humanColor === 'w' ? this.elRatingBlack : this.elRatingWhite;
+        if (aiRatingEl) aiRatingEl.textContent = `ELO ${elo} • GM Engine`;
+      }
+    }
+
+    setPgnPlayers(whiteTitle, blackTitle, eventTitle) {
+      this._isPgnMode = true;
+      this._isAiBattle = false;
+      this.setAiThinking(false);
+      if (this.elNameWhite) this.elNameWhite.textContent = whiteTitle || 'Beyaz';
+      if (this.elNameBlack) this.elNameBlack.textContent = blackTitle || 'Siyah';
+      if (this.elSideTagWhite) this.elSideTagWhite.textContent = '(Beyaz)';
+      if (this.elSideTagBlack) this.elSideTagBlack.textContent = '(Siyah)';
+      if (this.elRatingWhite) this.elRatingWhite.textContent = eventTitle || 'Imported PGN';
+      if (this.elRatingBlack) this.elRatingBlack.textContent = 'PGN Analysis';
+      if (this.elCareerChipWhite) this.elCareerChipWhite.classList.add('hidden');
+      if (this.elCareerChipBlack) this.elCareerChipBlack.classList.add('hidden');
+      [this.elCardWhite, this.elCardBlack].forEach((c) => {
+        if (!c) return;
+        c.classList.remove('clickable-card');
+        c.removeAttribute('tabindex');
+        c.removeAttribute('role');
+        c.removeAttribute('title');
+      });
+    }
+
+    updatePlayersForMode(isAiBattle, elo, humanColor = 'w') {
+      this._isPgnMode = false;
+      const FLAG_SVG = `<svg viewBox="0 0 36 24" width="24" height="16"><rect width="36" height="24" rx="2" fill="#E30A17"/><circle cx="14.5" cy="12" r="5.5" fill="#FFFFFF"/><circle cx="15.9" cy="12" r="4.4" fill="#E30A17"/><polygon points="21.5,12 23.8,12.75 22.4,10.8 22.4,13.2 23.8,11.25" fill="#FFFFFF" transform="rotate(-12 22.5 12)"/></svg>`;
+      const AI_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4a3.5 3.5 0 0 0-3.3 4.7A3 3 0 0 0 5 11.5c0 1.2.7 2.2 1.7 2.7A3 3 0 0 0 9.5 18h1V4h-1z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.3 4.7A3 3 0 0 1 19 11.5c0 1.2-.7 2.2-1.7 2.7A3 3 0 0 1 14.5 18h-1V4h1z"/><circle cx="9.5" cy="9.5" r="0.8" fill="currentColor"/><circle cx="14.5" cy="9.5" r="0.8" fill="currentColor"/><circle cx="9.5" cy="14" r="0.8" fill="currentColor"/><circle cx="14.5" cy="14" r="0.8" fill="currentColor"/></svg>`;
+
+      this._isAiBattle = !!isAiBattle;
+      this._humanColor = humanColor === 'b' ? 'b' : 'w';
+
+      const setCardRole = (isHuman, cardEl, avatarEl, nameEl, sideTagEl, chipEl, ratingEl, sideText) => {
+        if (sideTagEl) sideTagEl.textContent = sideText;
+        if (isHuman) {
+          if (avatarEl) {
+            avatarEl.className = 'avatar-badge human-avatar';
+            avatarEl.title = 'Türkiye';
+            avatarEl.innerHTML = FLAG_SVG;
+          }
+          if (nameEl) nameEl.textContent = 'BATU';
+          if (ratingEl) ratingEl.textContent = 'Candidate Master • TR';
+          if (chipEl) chipEl.classList.remove('hidden');
+          if (cardEl) {
+            cardEl.classList.add('clickable-card');
+            cardEl.setAttribute('tabindex', '0');
+            cardEl.setAttribute('role', 'button');
+            cardEl.title = 'Kariyer İstatistiklerini Aç';
+          }
+        } else {
+          if (avatarEl) {
+            avatarEl.className = 'avatar-badge ai-avatar';
+            avatarEl.title = 'Stockfish Neural Engine';
+            avatarEl.innerHTML = AI_SVG;
+          }
+          if (nameEl) nameEl.textContent = 'STOCKFISH AI';
+          if (ratingEl) ratingEl.textContent = isAiBattle ? `ELO ${elo} • Spectator Mode` : `ELO ${elo} • GM Engine`;
+          if (chipEl) chipEl.classList.add('hidden');
+          if (cardEl) {
+            cardEl.classList.remove('clickable-card');
+            cardEl.removeAttribute('tabindex');
+            cardEl.removeAttribute('role');
+            cardEl.removeAttribute('title');
+          }
+        }
+      };
+
+      if (isAiBattle) {
+        setCardRole(false, this.elCardWhite, this.elAvatarWhite, this.elNameWhite, this.elSideTagWhite, this.elCareerChipWhite, this.elRatingWhite, '(Beyaz)');
+        setCardRole(false, this.elCardBlack, this.elAvatarBlack, this.elNameBlack, this.elSideTagBlack, this.elCareerChipBlack, this.elRatingBlack, '(Siyah)');
+        if (this.elNameWhite) this.elNameWhite.textContent = 'STOCKFISH AI (B)';
+        if (this.elNameBlack) this.elNameBlack.textContent = 'STOCKFISH AI (S)';
+      } else {
+        setCardRole(this._humanColor === 'w', this.elCardWhite, this.elAvatarWhite, this.elNameWhite, this.elSideTagWhite, this.elCareerChipWhite, this.elRatingWhite, '(Beyaz)');
+        setCardRole(this._humanColor === 'b', this.elCardBlack, this.elAvatarBlack, this.elNameBlack, this.elSideTagBlack, this.elCareerChipBlack, this.elRatingBlack, '(Siyah)');
+      }
+    }
+
+    setSideActive(sidePref) {
+      document.querySelectorAll('.side-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.side === sidePref);
+      });
+    }
+
+    setBoardFlipped(flipped) {
+      const f = !!flipped;
+      if (this.elRightPanel) this.elRightPanel.classList.toggle('is-flipped', f);
+      if (this.elFlipBoardBtn) this.elFlipBoardBtn.classList.toggle('is-flipped', f);
+    }
+
+    updateCheckWarning(checkedColor, isCheckmate = false) {
+      this.elCardWhite?.classList.toggle('in-check', checkedColor === 'w');
+      this.elCardBlack?.classList.toggle('in-check', checkedColor === 'b');
+      if (!this.elCheckWarningPill || !this.elCheckWarningText) return;
+      if (!checkedColor) {
+        this.elCheckWarningPill.classList.add('hidden');
+        return;
+      }
+      const sideLabel = checkedColor === 'w' ? 'Beyaz' : 'Siyah';
+      this.elCheckWarningText.textContent = isCheckmate
+        ? `♚ ŞAH-MAT! • ${sideLabel} Mat Oldu`
+        : `⚠ ŞAH! • ${sideLabel} Şah Tehdit Altında`;
+      this.elCheckWarningPill.classList.remove('hidden');
+    }
+
+    setAiThinking(active, thinkingColor = null) {
+      const targetColor = thinkingColor || (this._humanColor === 'w' ? 'b' : 'w');
+      if (this.elAiSpinnerB) {
+        this.elAiSpinnerB.classList.toggle('hidden', !active || (!this._isAiBattle && targetColor !== 'b') || (this._isAiBattle && targetColor !== 'b'));
+      }
+      if (this.elAiSpinnerW) {
+        this.elAiSpinnerW.classList.toggle('hidden', !active || (!this._isAiBattle && targetColor !== 'w') || (this._isAiBattle && targetColor !== 'w'));
+      }
+    }
+
+    updateViewLabel(mode) {
+      this.elViewLabel.textContent = mode === '3D' ? 'VIEW 3D / 2D' : 'VIEW 2D / 3D';
+    }
+
+    updateSoundState(enabled) {
+      this.elSoundIcon.textContent = enabled ? '🔊' : '🔇';
+      this.elSoundLabel.textContent = enabled ? 'SES AÇIK' : 'SES KAPALI';
+    }
+
+    updateTurnAndClocks(turn, whiteSec, blackSec) {
+      this.elCardWhite.classList.toggle('active-turn', turn === 'w');
+      this.elCardBlack.classList.toggle('active-turn', turn === 'b');
+
+      this.elClockWhite.textContent = formatClock(whiteSec);
+      this.elClockBlack.textContent = formatClock(blackSec);
+
+      this.elClockWhite.classList.toggle('low-time', whiteSec <= 20);
+      this.elClockBlack.classList.toggle('low-time', blackSec <= 20);
+    }
+
+    setTimeControlActive(minutes) {
+      document.querySelectorAll('.tc-btn').forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.minutes, 10) === minutes);
+      });
+    }
+
+    updateEvaluation(cp, mate) {
+      const { ChessRules } = global;
+      const winPct = ChessRules.cpToWinPct(cp, mate);
+
+      let readout = '';
+      if (mate !== null && mate !== undefined) {
+        readout = mate > 0 ? `+M${mate} White` : `-M${Math.abs(mate)} Black`;
+      } else {
+        const pawns = (cp || 0) / 100;
+        if (Math.abs(pawns) < 0.05) {
+          readout = '0.0 Equal';
+        } else {
+          readout = `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)} ${pawns > 0 ? 'White' : 'Black'}`;
+        }
+      }
+      this.elEvalReadout.textContent = readout;
+
+      // Map winPct [0..100] to angle [-84deg..+84deg] around instrument dial pivot (110, 102)
+      const angle = ((winPct - 50) / 50) * 84;
+      this.elNeedleGroup.setAttribute('transform', `rotate(${angle.toFixed(1)} 110 102)`);
+      this.elAdvBarWhite.style.width = `${winPct.toFixed(1)}%`;
+      this.elChartWinPct.textContent = `White Win: ${winPct.toFixed(1)}%`;
+    }
+
+    updateCapturedStrips(capturedWhite = [], capturedBlack = []) {
+      const VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
+      const GLYPH_W = { P: '♙', N: '♘', B: '♗', R: '♖', Q: '♕' };
+      const GLYPH_B = { P: '♟', N: '♞', B: '♝', R: '♜', Q: '♛' };
+      const ORDER = { Q: 0, R: 1, B: 2, N: 3, P: 4 };
+
+      const sortCaps = (arr) => arr.slice().sort((a, b) => (ORDER[a.toUpperCase()] ?? 9) - (ORDER[b.toUpperCase()] ?? 9));
+      const sumMat = (arr) => arr.reduce((acc, p) => acc + (VAL[p.toUpperCase()] || 0), 0);
+
+      const blackGained = sortCaps(capturedWhite); // White pieces captured by Black
+      const whiteGained = sortCaps(capturedBlack); // Black pieces captured by White
+      const delta = sumMat(whiteGained) - sumMat(blackGained);
+
+      if (this.elCapturedBlack) {
+        const glyphs = blackGained.map((p) => GLYPH_W[p.toUpperCase()] || '').join('');
+        const adv = delta < 0 ? `<span class="mat-adv-badge">+${Math.abs(delta)}</span>` : '';
+        this.elCapturedBlack.innerHTML = `<span class="captured-glyphs">${glyphs || '—'}</span>${adv}`;
+      }
+      if (this.elCapturedWhite) {
+        const glyphs = whiteGained.map((p) => GLYPH_B[p.toUpperCase()] || '').join('');
+        const adv = delta > 0 ? `<span class="mat-adv-badge">+${delta}</span>` : '';
+        this.elCapturedWhite.innerHTML = `<span class="captured-glyphs">${glyphs || '—'}</span>${adv}`;
+      }
+    }
+
+    updateArrowsToggle(enabled) {
+      if (this.elArrowsBtn) {
+        this.elArrowsBtn.classList.toggle('is-on', enabled);
+        this.elArrowsBtn.setAttribute('aria-pressed', String(enabled));
+      }
+      this.updateArrowStateLabel(enabled);
+    }
+
+    updateHeatmapToggle(enabled) {
+      if (this.elHeatmapBtn) {
+        this.elHeatmapBtn.classList.toggle('heatmap-on', enabled);
+        this.elHeatmapBtn.setAttribute('aria-pressed', String(enabled));
+      }
+    }
+
+    updateThemeLabel(label) {
+      if (this.elThemeLabel) {
+        this.elThemeLabel.textContent = label;
+      }
+    }
+
+    updateCoachTip(text) {
+      if (this.elCoachTipText) {
+        this.elCoachTipText.textContent = text || 'Konum dengeli, taş koordinasyonu korunuyor.';
+      }
+    }
+
+    setPuzzleBanner(active, text) {
+      if (!this.elPuzzleBanner) return;
+      this.elPuzzleBanner.classList.toggle('hidden', !active);
+      if (text && this.elPuzzleBannerText) {
+        this.elPuzzleBannerText.textContent = text;
+      }
+    }
+
+    showPgnImportModal() {
+      if (this.elPgnImportErr) this.elPgnImportErr.classList.add('hidden');
+      this.elPgnImportModal?.classList.remove('hidden');
+    }
+
+    hidePgnImportModal() {
+      this.elPgnImportModal?.classList.add('hidden');
+    }
+
+    showPgnImportError(msg) {
+      if (!this.elPgnImportErr) return;
+      this.elPgnImportErr.textContent = msg;
+      this.elPgnImportErr.classList.remove('hidden');
+    }
+
+    showCareerModal(stats) {
+      if (!this.elCareerModal) return;
+      this.elCareerTotal.textContent = String(stats.total);
+      this.elCareerWinrate.textContent = `${stats.winRate.toFixed(0)}%`;
+      this.elCareerAvgAcc.textContent = `${stats.avgAccuracy.toFixed(1)}%`;
+      this.elCareerWdl.textContent = `${stats.wins} Galibiyet • ${stats.draws} Beraberlik • ${stats.losses} Mağlubiyet`;
+
+      this.elCareerList.innerHTML = '';
+      if (stats.matches.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding: 14px; text-align: center; color: #94a3b8; font-family: var(--font-mono); font-size: 11px;';
+        empty.textContent = 'Henüz tamamlanmış maç yok.';
+        this.elCareerList.appendChild(empty);
+      } else {
+        for (const m of stats.matches.slice(0, 20)) {
+          const row = document.createElement('div');
+          row.className = 'career-history-row';
+          const resSpan = document.createElement('span');
+          resSpan.className = m.result === 'win' ? 'res-win' : m.result === 'draw' ? 'res-draw' : 'res-loss';
+          resSpan.textContent = m.result === 'win' ? 'GALİBİYET' : m.result === 'draw' ? 'BERABERE' : 'MAĞLUBİYET';
+
+          const opSpan = document.createElement('span');
+          opSpan.style.overflow = 'hidden';
+          opSpan.style.textOverflow = 'ellipsis';
+          opSpan.style.whiteSpace = 'nowrap';
+          opSpan.textContent = m.opening || 'Turnuva Maçı';
+
+          const accSpan = document.createElement('span');
+          accSpan.textContent = `${(m.accuracy || 0).toFixed(1)}%`;
+
+          const dateSpan = document.createElement('span');
+          dateSpan.style.color = '#94a3b8';
+          dateSpan.textContent = m.date || '';
+
+          row.append(resSpan, opSpan, accSpan, dateSpan);
+          this.elCareerList.appendChild(row);
+        }
+      }
+      this.elCareerModal.classList.remove('hidden');
+    }
+
+    hideCareerModal() {
+      this.elCareerModal?.classList.add('hidden');
+    }
+
+    updateOpening(opening) {
+      if (this.elOpeningBadge && opening) {
+        this.elOpeningBadge.textContent = `${opening.eco} • ${opening.name}`;
+      }
+    }
+
+    updateBestMoveBar({ bestMove, pv, depth, nps, fen, lines }) {
+      const { ChessRules } = global;
+      this.elBmMove.textContent = bestMove || '--';
+      if (pv && pv.length > 0 && fen) {
+        const sanLine = ChessRules.pvUciToSan(fen, pv, 5);
+        this.elBmPv.textContent = sanLine ? `(${sanLine})` : '';
+      } else {
+        this.elBmPv.textContent = '';
+      }
+      this.elBmDepth.textContent = depth ? String(depth) : '--';
+      this.elBmNps.textContent = formatNps(nps);
+
+      if (this.elMultiPvStrip) {
+        const items = (lines && lines.length > 0) ? lines.slice(0, 3) : [];
+        if (items.length === 0) {
+          this.elMultiPvStrip.innerHTML = '';
+        } else {
+          this.elMultiPvStrip.innerHTML = items.map((ln, idx) => {
+            const rank = idx + 1;
+            const sc = ChessRules.formatEvalShort(ln.scoreCp, ln.scoreMate);
+            const sanShort = fen && ln.pv ? ChessRules.pvUciToSan(fen, ln.pv, 3) : (ln.bestMove || '');
+            return `<span class="mpv-item mpv-${rank}"><span>#${rank}</span><span class="mpv-score">${sc}</span><span>${sanShort}</span></span>`;
+          }).join('');
+        }
+      }
+    }
+
+    updateNotationAndChart(game, activePly) {
+      const { ChessRules } = global;
+      const rows = game.getMoveRows();
+      const prevScrollTop = this.elNotationScroll.scrollTop;
+      const tbody = this.elNotationTbody;
+      tbody.innerHTML = '';
+
+      const buildMoveCell = (ply, san, classif) => {
+        const td = document.createElement('td');
+        td.className = 'move-cell' + (activePly === ply ? ' active-ply' : '');
+        const textSpan = document.createElement('span');
+        textSpan.textContent = san;
+        td.appendChild(textSpan);
+        if (classif && classif.symbol) {
+          const b = document.createElement('span');
+          b.className = `mq-badge ${classif.cssClass}`;
+          b.title = classif.label;
+          b.textContent = classif.symbol;
+          td.appendChild(b);
+          if (classif.key === 'mistake' || classif.key === 'blunder') {
+            const retry = document.createElement('button');
+            retry.className = 'retry-btn';
+            retry.textContent = 'Tekrar Dene';
+            retry.title = 'Bu hatadan bulmaca olarak tekrar dene';
+            retry.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.cb.onRetryMistake?.(ply);
+            });
+            td.appendChild(retry);
+          }
+        }
+        td.addEventListener('click', () => this.cb.onSelectPly?.(ply));
+        return td;
+      };
+
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.className = 'notation-row';
+
+        const tdNum = document.createElement('td');
+        tdNum.className = 'move-num';
+        tdNum.textContent = `${row.moveNumber}.`;
+
+        const wEntry = game.history[row.whitePly];
+        const tdW = buildMoveCell(row.whitePly, row.whiteSan, wEntry?.classification);
+
+        let tdB;
+        if (row.blackPly) {
+          const bEntry = game.history[row.blackPly];
+          tdB = buildMoveCell(row.blackPly, row.blackSan, bEntry?.classification);
+        } else {
+          tdB = document.createElement('td');
+          tdB.className = 'move-cell';
+        }
+
+        const tdEval = document.createElement('td');
+        tdEval.className = 'eval-cell';
+        tdEval.textContent = ChessRules.formatEvalShort(row.displayEvalCp, row.displayEvalMate);
+
+        const tdWin = document.createElement('td');
+        tdWin.className = 'win-cell';
+        const wp = row.displayWinPct !== null && row.displayWinPct !== undefined ? row.displayWinPct : 50;
+        tdWin.textContent = `${wp.toFixed(0)}%`;
+
+        tr.append(tdNum, tdW, tdB, tdEval, tdWin);
+        tbody.appendChild(tr);
+      }
+
+      if (activePly === game.getPlyCount() && this._lastRenderedPly !== activePly) {
+        this.elNotationScroll.scrollTop = this.elNotationScroll.scrollHeight;
+      } else {
+        this.elNotationScroll.scrollTop = prevScrollTop;
+      }
+      this._lastRenderedPly = activePly;
+
+      // History review banner
+      if (activePly < game.getPlyCount()) {
+        this.elHistoryBanner.classList.remove('hidden');
+        this.elHistoryBannerText.textContent = `GEÇMİŞ HAMLE: ${activePly} / ${game.getPlyCount()}`;
+      } else {
+        this.elHistoryBanner.classList.add('hidden');
+      }
+
+      this._renderEvalChart(game.history);
+    }
+
+    _renderEvalChart(history) {
+      const W = 310;
+      const H = 76;
+      const MID = 38;
+      if (!history || history.length === 0) return;
+
+      const pts = [];
+      const count = history.length;
+      for (let i = 0; i < count; i++) {
+        const e = history[i];
+        const x = count === 1 ? W : (i / (count - 1)) * W;
+        const winPct = e.winPct !== undefined ? e.winPct : 50;
+        // 100% -> y = 4, 50% -> y = 38, 0% -> y = 72
+        const y = H - 4 - (winPct / 100) * (H - 8);
+        pts.push({ x, y });
+      }
+
+      if (pts.length === 1) {
+        pts.unshift({ x: 0, y: pts[0].y });
+      }
+
+      let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        lineD += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
+      }
+      const areaD = `${lineD} L ${W} ${MID} L 0 ${MID} Z`;
+      this.elChartLine.setAttribute('d', lineD);
+      if (this.elChartAreaPos) this.elChartAreaPos.setAttribute('d', areaD);
+      if (this.elChartAreaNeg) this.elChartAreaNeg.setAttribute('d', areaD);
+    }
+
+    showPromotionModal() {
+      this.elPromoModal.classList.remove('hidden');
+    }
+
+    hidePromotionModal() {
+      this.elPromoModal.classList.add('hidden');
+    }
+
+    toggleMenuModal(force) {
+      if (force === undefined) {
+        this.elMenuModal.classList.toggle('hidden');
+      } else if (force) {
+        this.elMenuModal.classList.remove('hidden');
+      } else {
+        this.elMenuModal.classList.add('hidden');
+      }
+    }
+
+    updateArrowStateLabel(enabled) {
+      this.elArrowStateLabel.textContent = enabled ? 'AÇIK' : 'KAPALI';
+    }
+
+    showGameOverModal(result, review) {
+      let badge = '½ - ½';
+      let title = 'MAÇ ÖZETİ & BERABERE';
+      if (result.winner === 'w') {
+        badge = '1 - 0';
+        title = result.status === 'checkmate' ? 'ŞAH-MAT! BEYAZ KAZANDI' : 'MAÇ ÖZETİ • BEYAZ KAZANDI';
+      } else if (result.winner === 'b') {
+        badge = '0 - 1';
+        title = result.status === 'checkmate' ? 'ŞAH-MAT! SİYAH KAZANDI' : 'MAÇ ÖZETİ • SİYAH KAZANDI';
+      }
+      this.elGameOverBadge.textContent = badge;
+      this.elGameOverTitle.textContent = title;
+      this.elGameOverReason.textContent = result.reason;
+
+      if (review) {
+        if (this.elGoAccWhite) this.elGoAccWhite.textContent = `${review.white.accuracy.toFixed(1)}%`;
+        if (this.elGoAccBlack) this.elGoAccBlack.textContent = `${review.black.accuracy.toFixed(1)}%`;
+        if (this.elGoCountsWhite) {
+          const c = review.white.counts;
+          this.elGoCountsWhite.textContent = `!! ${c.brilliant} • ! ${c.best} • ? ${c.mistake} • ?? ${c.blunder}`;
+        }
+        if (this.elGoCountsBlack) {
+          const c = review.black.counts;
+          this.elGoCountsBlack.textContent = `!! ${c.brilliant} • ! ${c.best} • ? ${c.mistake} • ?? ${c.blunder}`;
+        }
+      }
+      this.elGameOverModal.classList.remove('hidden');
+    }
+
+    hideGameOverModal() {
+      this.elGameOverModal.classList.add('hidden');
+    }
+
+    downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  global.ChessHUD = ChessHUD;
+})(window);

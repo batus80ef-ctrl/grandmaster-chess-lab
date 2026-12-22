@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRANDMASTER CHESS LAB - v42.0 TOURNAMENT EDITION</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=51.0" />
+</head>
+<body>
+  <!-- F1-Aerospace Telemetry & Brushed Aluminum 3-Column Cockpit Grid -->
+  <div id="hud-overlay">
+    <!-- A) TOP TELEMETRY HEADER (Spans all 3 columns) -->
+    <header class="top-telemetry-header glass-panel">
+      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+      <div class="brand-block">
+        <div class="brand-emblem" title="Grandmaster Chess Lab">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <defs>
+              <linearGradient id="goldEmblem" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFE699" />
+                <stop offset="50%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#9A721C" />
+              </linearGradient>
+            </defs>
+            <path d="M18 3v4M15.5 5h5M12 10c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5l-1.8 4.2c2.2 1.8 3.3 4.8 2.4 8.3H11.4c-.9-3.5.2-6.5 2.4-8.3L12 10z" stroke="url(#goldEmblem)" stroke-width="2" stroke-linejoin="round" fill="rgba(212,175,55,0.16)"/>
+            <rect x="9" y="25" width="18" height="3.2" rx="1.2" fill="url(#goldEmblem)"/>
+            <rect x="7" y="29.5" width="22" height="3" rx="1.2" fill="url(#goldEmblem)"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <span class="brand-title">GRANDMASTER CHESS LAB - v42.0</span>
+          <span class="brand-sub">TOURNAMENT EDITION • SPATIAL 3D LAB</span>
+        </div>
+      </div>
+
+      <div class="engine-status-pill" id="engine-status-pill">
+        <span class="status-dot"></span>
+        <span id="engine-status-text">STOCKFISH ENGINE ACTIVE • LEVEL 20 • TOURNAMENT MODE</span>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-theme-toggle" class="glass-btn gold-glow" title="3D Sahne Temasını Değiştir (Salonu / Mermer / Cyber)">
+          <span>🎨 THEME: <strong id="theme-label">SALON</strong></span>
+        </button>
+        <button id="btn-pgn-import" class="glass-btn" title="PGN Maç İçe Aktar & Analiz Et">
+          <span>📥 PGN IMPORT</span>
+        </button>
+        <button id="btn-view-toggle" class="glass-btn cyan-glow" title="3D / 2D Görünüm Geçişi (V)">
+          <span class="btn-icon">◈</span> <span id="view-toggle-label">VIEW 3D / 2D</span>
+        </button>
+        <button id="btn-sound-toggle" class="glass-btn" title="Sesleri Aç/Kapat">
+          <span class="btn-icon" id="sound-icon">🔊</span> <span id="sound-label">SES AÇIK</span>
+        </button>
+        <button id="btn-csv-export" class="glass-btn" title="Hamle Analiz Verilerini CSV İndir">
+          <span>CSV</span>
+        </button>
+        <button id="btn-pgn-export" class="glass-btn" title="Resmi Turnuva PGN Raporu İndir">
+          <span>PGN</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- B) LEFT PANEL: PRECISION EVALUATION INSTRUMENT & TACTILE CONTROLS (260px) -->
+    <aside class="left-panel glass-panel">
+      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+      <!-- Live Evaluation Precision Instrument Gauge -->
+      <section class="panel-section instrument-dial-section">
+        <div class="section-header">
+          <span>ENGINE EVALUATION</span>
+          <span class="eval-badge digital-readout" id="eval-readout">+0.2 White</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="eval-arc-svg" viewBox="0 0 220 124">
+            <defs>
+              <linearGradient id="gaugeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ff3b5c" />
+                <stop offset="50%" stop-color="#64748b" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+              <radialGradient id="dialGlassSheen" cx="50%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.12)" />
+                <stop offset="65%" stop-color="rgba(255,255,255,0.02)" />
+                <stop offset="100%" stop-color="rgba(0,0,0,0.35)" />
+              </radialGradient>
+              <linearGradient id="needleMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#b88924" />
+                <stop offset="50%" stop-color="#ffe799" />
+                <stop offset="100%" stop-color="#9e7318" />
+              </linearGradient>
+              <filter id="needleShadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#000" flood-opacity="0.85"/>
+              </filter>
+            </defs>
+            <!-- Recessed Instrument Bezel -->
+            <path d="M 18 104 A 92 92 0 0 1 202 104 Z" fill="rgba(4,9,13,0.78)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            <path d="M 18 104 A 92 92 0 0 1 202 104 Z" fill="url(#dialGlassSheen)" />
+            <!-- Scale Arc -->
+            <path d="M 28 102 A 82 82 0 0 1 192 102" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="9" stroke-linecap="round"/>
+            <path d="M 28 102 A 82 82 0 0 1 192 102" fill="none" stroke="url(#gaugeTrackGrad)" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+            <!-- Precision Calibration Tick Marks (-5, -2, 0, +2, +5) -->
+            <g stroke="rgba(226,232,240,0.55)" stroke-linecap="round">
+              <line x1="28" y1="102" x2="38" y2="102" stroke-width="1.5"/>
+              <line x1="36" y1="68" x2="45" y2="73" stroke-width="1.1"/>
+              <line x1="56" y1="42" x2="63" y2="50" stroke-width="1.5"/>
+              <line x1="82" y1="26" x2="86" y2="35" stroke-width="1.1"/>
+              <line x1="110" y1="20" x2="110" y2="32" stroke-width="1.8" stroke="#e0b454"/>
+              <line x1="138" y1="26" x2="134" y2="35" stroke-width="1.1"/>
+              <line x1="164" y1="42" x2="157" y2="50" stroke-width="1.5"/>
+              <line x1="184" y1="68" x2="175" y2="73" stroke-width="1.1"/>
+              <line x1="192" y1="102" x2="182" y2="102" stroke-width="1.5"/>
+            </g>
+            <!-- Scale Labels -->
+            <g fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" font-weight="700">
+              <text x="41" y="100" text-anchor="start">-5</text>
+              <text x="64" y="59" text-anchor="middle">-2</text>
+              <text x="110" y="42" text-anchor="middle" fill="#cbd5e1">0</text>
+              <text x="156" y="59" text-anchor="middle">+2</text>
+              <text x="179" y="100" text-anchor="end">+5</text>
+            </g>
+            <!-- Metallic Shadowed Needle -->
+            <g id="eval-needle-group" transform="rotate(0 110 102)" filter="url(#needleShadow)">
+              <polygon points="107.6,102 110,27 112.4,102" fill="url(#needleMetal)" />
+              <circle cx="110" cy="102" r="7.5" fill="#1e293b" stroke="#d4af37" stroke-width="1.8"/>
+              <circle cx="110" cy="102" r="3" fill="#ffe07d"/>
+            </g>
+          </svg>
+          <div class="advantage-bar-track">
+            <div class="advantage-bar-white" id="advantage-bar-white" style="width: 52%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Skill Level Card -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span>AI SKILL LEVEL</span>
+          <span class="elo-badge" id="skill-elo-badge">LVL 20 • 2850 ELO</span>
+        </div>
+        <div class="skill-slider-row">
+          <input type="range" id="skill-slider" min="0" max="20" value="20" />
+          <div class="skill-scale-labels">
+            <span>800</span>
+            <span>1800</span>
+            <span>2850 ELO</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Time Controls -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span>TIME CONTROLS</span>
+          <div class="time-add-group">
+            <button class="mini-btn" id="btn-add-1m" title="Her iki saate +1 dakika ekle">+1m</button>
+            <button class="mini-btn" id="btn-add-5m" title="Her iki saate +5 dakika ekle">+5m</button>
+          </div>
+        </div>
+        <div class="time-grid">
+          <button class="tc-btn" data-minutes="1">1 Min<span>Bullet</span></button>
+          <button class="tc-btn" data-minutes="3">3 Min<span>Blitz</span></button>
+          <button class="tc-btn" data-minutes="5">5 Min<span>Blitz</span></button>
+          <button class="tc-btn active" data-minutes="10">10 Min<span>Rapid</span></button>
+        </div>
+      </section>
+
+      <!-- Action Buttons (2x2 Grid) -->
+      <section class="panel-section">
+        <div class="section-header"><span>OYUN AKSİYONLARI</span></div>
+        <div class="actions-grid">
+          <button class="action-btn" id="btn-undo" title="Hamleyi Geri Al (U)"><span>↶</span> GERİ AL</button>
+          <button class="action-btn danger" id="btn-resign" title="Maçı Terk Et (2 Tık Onay)"><span>⚑</span> TERK ET</button>
+          <button class="action-btn" id="btn-draw" title="Beraberlik Teklif Et"><span>½</span> BERABERE</button>
+          <button class="action-btn gold" id="btn-menu" title="Menü (ESC)"><span>☰</span> MENÜ</button>
+        </div>
+      </section>
+
+      <!-- Side Selection (White / Black / Random) -->
+      <section class="panel-section">
+        <div class="section-header"><span>TARAF SEÇİMİ</span></div>
+        <div class="side-grid">
+          <button type="button" class="side-btn active" data-side="w" title="Beyaz Taşlarla Oyna">♔ Beyaz</button>
+          <button type="button" class="side-btn" data-side="b" title="Siyah Taşlarla Oyna">♚ Siyah</button>
+          <button type="button" class="side-btn" data-side="random" title="Rastgele Taraf Seç">🎲 Rastgele</button>
+        </div>
+      </section>
+
+      <!-- Game Scenarios (2x2 Compact Grid) -->
+      <section class="panel-section">
+        <div class="section-header"><span>OYUN MODLARI</span></div>
+        <div class="scenarios-list">
+          <button class="scenario-btn" data-scenario="blitz">⚡ Blitz</button>
+          <button class="scenario-btn active" data-scenario="classic">🏆 Classic</button>
+          <button class="scenario-btn" data-scenario="endgame">♟ Endgame</button>
+          <button class="scenario-btn" data-scenario="ai_battle">🤖 AI Battle</button>
+        </div>
+      </section>
+
+      <!-- Tactical Overlay Toggle Switches -->
+      <section class="panel-section toggles-section">
+        <div class="section-header"><span>TACTICAL OVERLAYS</span></div>
+        <div class="toggles-grid">
+          <button type="button" id="btn-heatmap-toggle" class="hw-switch" aria-pressed="false">
+            <span class="hw-switch-label">❖ HEATMAP</span>
+            <span class="hw-track"><span class="hw-knob"></span></span>
+          </button>
+          <button type="button" id="btn-arrows-toggle" class="hw-switch is-on" aria-pressed="true">
+            <span class="hw-switch-label">➔ ARROWS</span>
+            <span class="hw-track"><span class="hw-knob"></span></span>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER STAGE (1fr): 3D WebGL Viewport + BestMove Bar -->
+    <main id="center-stage">
+      <div id="scene-container"></div>
+
+      <div id="check-warning-pill" class="check-warning-pill glass-panel hidden" role="status" aria-live="polite">
+        <span class="check-pulse-dot"></span>
+        <span id="check-warning-text">⚠ ŞAH! • Şah Tehdit Altında</span>
+      </div>
+
+      <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
+        <span>⇅</span> <span>Tahtayı Çevir</span>
+      </button>
+
+      <!-- D) BOTTOM CENTER: CANLI MOTOR ANALİZ, AÇILIŞ, MULTI-PV & TÜRKÇE KOÇ -->
+      <footer class="bestmove-bar glass-panel">
+        <div class="bm-top-line">
+          <span class="opening-badge" id="opening-badge">A00 • Starting Position</span>
+          <span class="bm-sep">|</span>
+          <span class="bm-tag">BESTMOVE:</span>
+          <span class="bm-move" id="bm-move">e2e4</span>
+          <span class="bm-pv" id="bm-pv">(1. e4 e5 2. Nf3 Nc6 3. Bb5)</span>
+          <span class="bm-sep">|</span>
+          <span class="bm-stat">Depth: <strong id="bm-depth">--</strong></span>
+          <span class="bm-sep">|</span>
+          <span class="bm-stat">Nodes/s: <strong id="bm-nps">--</strong></span>
+          <span class="bm-sep">|</span>
+          <span class="bm-multipv-pill">Multi-PV: <strong>3 Active</strong></span>
+        </div>
+        <div class="multipv-strip" id="multipv-strip"></div>
+        <div class="coach-line" id="coach-tip-line">
+          <span class="coach-tag">💡 KOÇ:</span>
+          <span id="coach-tip-text">Merkez karelere hakimiyet kurup alan kazanıyor.</span>
+        </div>
+      </footer>
+
+      <div id="puzzle-banner" class="puzzle-banner glass-panel hidden">
+        <span id="puzzle-banner-text">🧩 BULMACA MODU: Hata yapılan konumda en iyi hamleyi bulun!</span>
+        <button class="mini-btn cyan" id="btn-exit-puzzle">Çıkış</button>
+      </div>
+
+      <div id="hud-toast" class="hud-toast glass-panel hidden"></div>
+    </main>
+
+    <!-- C) RIGHT PANEL: DGT TURNUVA SAATİ, NOTASYON & CANLI ANALİZ (290px) -->
+    <aside class="right-panel glass-panel">
+      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+      <!-- Top Player Card (Black) -->
+      <div class="player-card" id="card-black">
+        <div class="player-top-row">
+          <div class="player-info">
+            <div class="avatar-badge ai-avatar" id="avatar-black" title="Stockfish Neural Engine">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.5 4a3.5 3.5 0 0 0-3.3 4.7A3 3 0 0 0 5 11.5c0 1.2.7 2.2 1.7 2.7A3 3 0 0 0 9.5 18h1V4h-1z"/>
+                <path d="M14.5 4a3.5 3.5 0 0 1 3.3 4.7A3 3 0 0 1 19 11.5c0 1.2-.7 2.2-1.7 2.7A3 3 0 0 1 14.5 18h-1V4h1z"/>
+                <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor"/>
+                <circle cx="14.5" cy="9.5" r="0.8" fill="currentColor"/>
+                <circle cx="9.5" cy="14" r="0.8" fill="currentColor"/>
+                <circle cx="14.5" cy="14" r="0.8" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="player-meta">
+              <div class="player-name-row">
+                <span class="player-name" id="name-black">STOCKFISH AI</span>
+                <span class="player-side-tag" id="side-tag-black">(Siyah)</span>
+                <span class="career-chip hidden" id="career-chip-black">📊 Kariyer</span>
+                <span class="ai-spinner hidden" id="ai-thinking-spinner-b" aria-label="Düşünüyor"></span>
+              </div>
+              <div class="player-rating" id="rating-black">ELO 2850 • GM Engine</div>
+            </div>
+          </div>
+          <div class="dgt-clock-shell dgt-red">
+            <span class="dgt-led"></span>
+            <div class="dgt-lcd-screen" data-ghost="88:88">
+              <span class="lcd-clock" id="clock-black">10:00</span>
+            </div>
+          </div>
+        </div>
+        <div class="captured-strip" id="captured-black"></div>
+      </div>
+
+      <!-- History Review Banner (Hidden unless inspecting past move) -->
+      <div class="history-banner hidden" id="history-banner">
+        <span id="history-banner-text">GEÇMİŞ İNCELEME</span>
+        <button class="mini-btn cyan" id="btn-resume-live">CANLIYA DÖN</button>
+      </div>
+
+      <!-- Live Tournament Move Notation Table -->
+      <div class="notation-container">
+        <div class="notation-head">
+          <span>#</span>
+          <span>Beyaz</span>
+          <span>Siyah</span>
+          <span>Eval</span>
+          <span>Win %</span>
+        </div>
+        <div class="notation-scroll" id="notation-scroll">
+          <table class="notation-table">
+            <tbody id="notation-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Player Card (White) — Clickable for Career Stats -->
+      <div class="player-card active-turn clickable-card" id="card-white" role="button" tabindex="0" title="Kariyer İstatistiklerini Aç">
+        <div class="player-top-row">
+          <div class="player-info">
+            <div class="avatar-badge human-avatar" id="avatar-white" title="Türkiye">
+              <svg viewBox="0 0 36 24" width="24" height="16">
+                <rect width="36" height="24" rx="2" fill="#E30A17"/>
+                <circle cx="14.5" cy="12" r="5.5" fill="#FFFFFF"/>
+                <circle cx="15.9" cy="12" r="4.4" fill="#E30A17"/>
+                <polygon points="21.5,12 23.8,12.75 22.4,10.8 22.4,13.2 23.8,11.25" fill="#FFFFFF" transform="rotate(-12 22.5 12)"/>
+              </svg>
+            </div>
+            <div class="player-meta">
+              <div class="player-name-row">
+                <span class="player-name" id="name-white">BATU</span>
+                <span class="player-side-tag" id="side-tag-white">(Beyaz)</span>
+                <span class="career-chip" id="career-chip-white">📊 Kariyer</span>
+                <span class="ai-spinner hidden" id="ai-thinking-spinner-w" aria-label="Düşünüyor"></span>
+              </div>
+              <div class="player-rating" id="rating-white">Candidate Master • TR</div>
+            </div>
+          </div>
+          <div class="dgt-clock-shell dgt-cyan">
+            <span class="dgt-led"></span>
+            <div class="dgt-lcd-screen" data-ghost="88:88">
+              <span class="lcd-clock" id="clock-white">10:00</span>
+            </div>
+          </div>
+        </div>
+        <div class="captured-strip" id="captured-white"></div>
+      </div>
+
+      <!-- Live Engine Evaluation Graph (Precision Grid + Positive/Negative Split Area) -->
+      <div class="eval-chart-box">
+        <div class="section-header">
+          <span>LIVE ENGINE EVALUATION</span>
+          <span class="chart-win-label" id="chart-win-pct">White Win: 51.5%</span>
+        </div>
+        <svg id="eval-area-chart" viewBox="0 0 310 76" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="evalAreaPos" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(244, 236, 225, 0.42)" />
+              <stop offset="100%" stop-color="rgba(46, 158, 107, 0.16)" />
+            </linearGradient>
+            <linearGradient id="evalAreaNeg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(15, 23, 32, 0.55)" />
+              <stop offset="100%" stop-color="rgba(0, 0, 0, 0.85)" />
+            </linearGradient>
+            <clipPath id="clipAboveZero">
+              <rect x="0" y="0" width="310" height="38" />
+            </clipPath>
+            <clipPath id="clipBelowZero">
+              <rect x="0" y="38" width="310" height="38" />
+            </clipPath>
+          </defs>
+          <!-- Recessed Plot Background -->
+          <rect x="0" y="0" width="310" height="38" fill="rgba(255,255,255,0.025)" />
+          <rect x="0" y="38" width="310" height="38" fill="rgba(0,0,0,0.28)" />
+          <!-- Hairline Precision Grid -->
+          <g stroke="rgba(255,255,255,0.065)" stroke-width="0.8">
+            <line x1="0" y1="19" x2="310" y2="19" />
+            <line x1="0" y1="57" x2="310" y2="57" />
+            <line x1="62" y1="0" x2="62" y2="76" />
+            <line x1="124" y1="0" x2="124" y2="76" />
+            <line x1="186" y1="0" x2="186" y2="76" />
+            <line x1="248" y1="0" x2="248" y2="76" />
+          </g>
+          <!-- 0.0 Center Baseline -->
+          <line x1="0" y1="38" x2="310" y2="38" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+          <!-- Positive (White/Emerald) & Negative (Dark Charcoal) Clipped Area Paths -->
+          <path id="eval-area-pos" d="M 0 38 L 310 38 Z" fill="url(#evalAreaPos)" clip-path="url(#clipAboveZero)" />
+          <path id="eval-area-neg" d="M 0 38 L 310 38 Z" fill="url(#evalAreaNeg)" clip-path="url(#clipBelowZero)" />
+          <path id="eval-line-path" d="M 0 38 L 310 38" fill="none" stroke="#d8b467" stroke-width="1.6" />
+        </svg>
+      </div>
+    </aside>
+  </div>
+
+  <!-- PAWN PROMOTION MODAL -->
+  <div id="promotion-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel promotion-card">
+      <h3>PİYON TERFİSİ</h3>
+      <p>Taşınızı yükseltmek için bir figür seçin</p>
+      <div class="promotion-options">
+        <button class="promo-btn" data-piece="q"><span class="promo-glyph">♕</span><span>Vezir</span></button>
+        <button class="promo-btn" data-piece="r"><span class="promo-glyph">♖</span><span>Kale</span></button>
+        <button class="promo-btn" data-piece="b"><span class="promo-glyph">♗</span><span>Fil</span></button>
+        <button class="promo-btn" data-piece="n"><span class="promo-glyph">♘</span><span>At</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOURNAMENT MENU MODAL (ESC) -->
+  <div id="menu-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel menu-card">
+      <div class="modal-head">
+        <h3>TURNUVA LABORATUVARI MENÜSÜ</h3>
+        <button class="close-btn" id="btn-close-menu">✕</button>
+      </div>
+      <div class="menu-grid">
+        <button class="menu-action-btn" id="menu-new-game">♻ Yeni Maç Başlat</button>
+        <button class="menu-action-btn" id="menu-flip-board">⇅ Tahtayı Çevir (Bakış Açısı)</button>
+        <button class="menu-action-btn" id="menu-toggle-arrow">➔ En İyi Hamle Oku: <strong id="arrow-state-label">AÇIK</strong></button>
+        <button class="menu-action-btn" id="menu-next-endgame">♟ Sıradaki Oyun Sonu Alıştırması</button>
+      </div>
+      <div class="shortcuts-box">
+        <div><kbd>V</kbd> 3D / 2D Kamera Geçişi</div>
+        <div><kbd>F</kbd> Tahta Bakışını Çevir</div>
+        <div><kbd>U</kbd> Hamleyi Geri Al</div>
+        <div><kbd>ESC</kbd> Menüyü Aç / Kapat</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER & GAME REVIEW MODAL (MAÇ ÖZETİ & ACCURACY RAPORU) -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel gameover-card review-card">
+      <div class="gameover-badge" id="gameover-badge">1 - 0</div>
+      <h2 id="gameover-title">MAÇ ÖZETİ & ACCURACY RAPORU</h2>
+      <p id="gameover-reason">Beyaz Şah-Mat ile kazandı!</p>
+
+      <div class="accuracy-grid">
+        <div class="acc-box">
+          <div class="acc-label">BEYAZ DOĞRULUK</div>
+          <div class="acc-value white-acc" id="go-acc-white">94.2%</div>
+          <div class="acc-counts" id="go-counts-white">!! 0 • ! 0 • ? 0 • ?? 0</div>
+        </div>
+        <div class="acc-box">
+          <div class="acc-label">SİYAH DOĞRULUK</div>
+          <div class="acc-value black-acc" id="go-acc-black">88.7%</div>
+          <div class="acc-counts" id="go-counts-black">!! 0 • ! 0 • ? 0 • ?? 0</div>
+        </div>
+      </div>
+
+      <div class="gameover-actions">
+        <button class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele / Tekrar İzle</button>
+        <button class="glass-btn gold-glow" id="go-download-pgn">PGN İndir</button>
+        <button class="glass-btn" id="go-download-csv">CSV İndir</button>
+        <button class="glass-btn" id="go-new-game">♻ Yeni Maç</button>
+        <button class="glass-btn" id="go-inspect-board">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 Core + Controls + Environment + GLTF + Post-Processing -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/VignetteShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+  <!-- PGN IMPORT MODAL -->
+  <div id="pgn-import-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel pgn-import-card">
+      <div class="modal-head">
+        <h3>PGN İÇE AKTAR & ANALİZ ET</h3>
+        <button class="close-btn" id="btn-close-pgn-import">✕</button>
+      </div>
+      <p class="modal-sub">Herhangi bir PGN metnini yapıştırın veya örnek usta maçlarından birini yükleyin:</p>
+      <div class="sample-pgn-row">
+        <button class="mini-btn cyan" id="btn-sample-opera">♟ Opera Game (Morphy 1858)</button>
+        <button class="mini-btn cyan" id="btn-sample-kasparov">♟ Sicilian Najdorf (Demo)</button>
+      </div>
+      <textarea id="pgn-input-area" class="pgn-textarea" rows="7" placeholder='[Event "Tournament"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ...'></textarea>
+      <div id="pgn-import-error" class="pgn-error hidden"></div>
+      <div class="gameover-actions">
+        <button class="glass-btn cyan-glow" id="btn-run-pgn-import">📥 İçe Aktar & 3D Tahtada İzle</button>
+        <button class="glass-btn" id="btn-cancel-pgn-import">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAREER STATISTICS MODAL -->
+  <div id="career-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel career-card">
+      <div class="modal-head">
+        <h3>BATU • KARİYER İSTATİSTİĞİ</h3>
+        <button class="close-btn" id="btn-close-career">✕</button>
+      </div>
+      <div class="career-kpi-grid">
+        <div class="acc-box">
+          <div class="acc-label">TOPLAM MAÇ</div>
+          <div class="acc-value" id="career-total">0</div>
+        </div>
+        <div class="acc-box">
+          <div class="acc-label">GALİBİYET ORANI</div>
+          <div class="acc-value white-acc" id="career-winrate">0%</div>
+        </div>
+        <div class="acc-box">
+          <div class="acc-label">ORT. DOĞRULUK</div>
+          <div class="acc-value black-acc" id="career-avg-acc">0.0%</div>
+        </div>
+      </div>
+      <div class="career-wdl" id="career-wdl">0 Galibiyet • 0 Beraberlik • 0 Mağlubiyet</div>
+      <div class="career-history-wrap">
+        <div class="career-history-head"><span>Sonuç</span><span>Açılış</span><span>Acc %</span><span>Tarih</span></div>
+        <div class="career-history-list" id="career-history-list"></div>
+      </div>
+      <div class="gameover-actions" style="margin-top: 12px;">
+        <button class="glass-btn danger" id="btn-clear-career">İstatistikleri Sıfırla</button>
+        <button class="glass-btn" id="btn-close-career-2">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grandmaster Chess Lab Modules -->
+  <script src="js/chess-rules.js?v=51.0"></script>
+  <script src="js/openings.js?v=51.0"></script>
+  <script src="js/chess-ai.js?v=51.0"></script>
+  <script src="js/stockfish-bridge.js?v=51.0"></script>
+  <script src="js/audio.js?v=51.0"></script>
+  <script src="js/scene3d.js?v=51.0"></script>
+  <script src="js/hud.js?v=51.0"></script>
+  <script src="js/app.js?v=51.0"></script>
+</body>
+</html>
