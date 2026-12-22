@@ -28,8 +28,9 @@ for (const item of ['index.html', 'css', 'js', 'vendor']) {
   }
 }
 
-const buildNum = Math.max(1, parseInt(process.env.GITHUB_RUN_NUMBER || '9', 10) || 9);
-const versionStr = `1.0.${buildNum}`;
+const buildNum = Math.max(10, parseInt(process.env.GITHUB_RUN_NUMBER || '10', 10) || 10);
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const versionStr = pkg.version || `2.0.${buildNum}`;
 
 const metaJs = `/**\n * Build metadata stamped during CI build.\n */\nwindow.APP_META = {\n  version: '${versionStr}',\n  build: ${buildNum}\n};\n`;
 fs.writeFileSync(path.join(WWW, 'js', 'app-version.js'), metaJs, 'utf8');

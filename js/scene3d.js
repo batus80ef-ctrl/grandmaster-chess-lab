@@ -930,7 +930,8 @@
     constructor(container, callbacks = {}) {
       this.container = container;
       this.callbacks = callbacks;
-      this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 900;
+      const isCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || isCoarse || window.innerWidth <= 900;
       this._showSideRacks = true;
       this._activePointers = new Set();
       this._multiTouchGesture = false;
@@ -949,6 +950,8 @@
       this.shards = [];
       this.smokePuffs = [];
       this.heatmapMeshes = [];
+      this.threatMeshes = [];
+      this.threatMat = null;
       this.shaderUniforms = [];
 
       this.legalIndicators = [];
@@ -1007,7 +1010,7 @@
       }
       this.renderer.setClearColor(0x140e0a, 1);
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.1 : 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 2));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = this.isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
@@ -2106,6 +2109,36 @@
       }
     }
 
+    setThreatRadar(hangingSquares = [], visible = false) {
+      for (const m of this.threatMeshes) {
+        this.indicatorGroup.remove(m);
+        if (m.geometry) m.geometry.dispose();
+      }
+      this.threatMeshes = [];
+      if (!visible || !Array.isArray(hangingSquares) || hangingSquares.length === 0) return;
+
+      if (!this.threatMat) {
+        this.threatMat = new THREE.MeshBasicMaterial({
+          color: 0xff3b5c,
+          transparent: true,
+          opacity: 0.85,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+      }
+      const geo = new THREE.RingGeometry(0.38, 0.48, 36);
+      for (const sq of hangingSquares) {
+        if (sq < 0 || sq > 63) continue;
+        const w = sqToWorld(sq);
+        const ring = new THREE.Mesh(geo.clone(), this.threatMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(w.x, 0.119, w.z);
+        this.indicatorGroup.add(ring);
+        this.threatMeshes.push(ring);
+      }
+      geo.dispose();
+    }
+
     setHeatmap(controlData, visible) {
       this.heatmapVisible = !!visible;
       if (!visible || !controlData) {
@@ -2682,7 +2715,7 @@
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.1 : 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 2));
       this._updateSideRackVisibility(w, h);
       if (this.composer) {
         try {
@@ -2697,6 +2730,11 @@
     dispose() {
       if (this._disposed) return;
       this._disposed = true;
+      for (const m of this.threatMeshes) {
+        if (m.geometry) m.geometry.dispose();
+      }
+      this.threatMeshes = [];
+      if (this.threatMat) this.threatMat.dispose();
       if (this._rafId) cancelAnimationFrame(this._rafId);
       const dom = this.renderer?.domElement;
       if (dom) {
@@ -2918,6 +2956,14 @@
         this.checkPointLight.intensity = 0.85 + Math.sin(elapsed * 3.2) * 0.35;
         if (this.checkLaserMat) {
           this.checkLaserMat.opacity = 0.52 + Math.sin(elapsed * 3.2) * 0.18;
+        }
+      }
+      if (this.threatMeshes.length > 0 && this.threatMat) {
+        const pulse = 0.55 + Math.sin(elapsed * 4.4) * 0.35;
+        this.threatMat.opacity = pulse;
+        const s = 1 + Math.sin(elapsed * 4.4) * 0.055;
+        for (let i = 0; i < this.threatMeshes.length; i++) {
+          this.threatMeshes[i].scale.setScalar(s);
         }
       }
       for (let i = 0; i < this.legalIndicators.length; i++) {

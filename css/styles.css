@@ -2543,6 +2543,160 @@ kbd {
   font-size: 10.5px;
 }
 
+/* Stage Corner Tools (Mic, Zen Mode, Flip) & Zen Mode Focus Layout (v2.0.0) */
+.stage-corner-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-corner-tools .stage-flip-btn {
+  position: static;
+}
+
+.stage-tool-btn {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+}
+
+.stage-tool-btn.is-active,
+.stage-tool-btn.listening {
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.28) !important;
+  color: #fee2e2 !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+}
+
+.zen-clocks-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+body.zen-mode #hud-overlay {
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr !important;
+  padding: 6px !important;
+}
+
+body.zen-mode .top-telemetry-header,
+body.zen-mode .left-panel,
+body.zen-mode .right-panel,
+body.zen-mode .bestmove-bar,
+body.zen-mode .mobile-top-bar,
+body.zen-mode .mobile-player-bar,
+body.zen-mode .mobile-action-bar,
+body.zen-mode .mob-opening-badge {
+  display: none !important;
+}
+
+body.zen-mode #center-stage {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  flex: 1 1 100% !important;
+  height: 100% !important;
+  min-height: calc(100dvh - 12px) !important;
+}
+
+body.zen-mode #btn-zen-mode {
+  border-color: var(--gold-bright) !important;
+  background: rgba(224, 180, 84, 0.26) !important;
+}
+
+/* Match Report Card: Performance ELO & Phase Bars */
+.gameover-perf-card {
+  margin: 10px 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(224, 180, 84, 0.12), rgba(10, 14, 18, 0.85));
+  border: 1px solid rgba(224, 180, 84, 0.36);
+  text-align: left;
+}
+
+.go-perf-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.go-perf-elo {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.go-phases-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.go-phase-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.go-phase-head strong {
+  color: var(--text-main);
+}
+
+.go-phase-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.go-phase-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e0b454, #10b981);
+  transition: width 0.3s ease;
+}
+
+.go-coach-summary {
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
+.puzzle-rush-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fecdd3;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
 /* Responsive Adjustments for Narrower Viewports */
 @media (max-width: 1180px) {
   .brand-sub, .engine-status-pill {
@@ -3317,15 +3471,45 @@ kbd {
     gap: 2px;
   }
 
+  .stage-corner-tools {
+    top: 30px;
+    bottom: auto;
+    right: 6px;
+    gap: 5px;
+  }
+
+  .stage-tool-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .zen-clocks-pill {
+    top: 8px;
+    left: 8px;
+    font-size: 10.5px;
+    padding: 4px 9px;
+  }
+
+  .go-phases-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
   /* Modals responsive sizing on narrow mobile screens */
+  .modal-backdrop {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
   .modal-card,
   .online-card,
   .puzzles-card,
   .masters-card,
   .editor-card {
     min-width: 0 !important;
-    width: calc(100% - 20px) !important;
-    max-width: 410px !important;
+    width: calc(100vw - 24px) !important;
+    max-width: min(410px, calc(100vw - 24px)) !important;
     max-height: 88dvh;
     overflow-x: hidden;
     overflow-y: auto;

@@ -8,7 +8,8 @@
   const {
     ChessRules, OpeningExplorer, StockfishBridge, SoundEngine,
     ChessScene3D, ChessHUD, NativeBridge, PeerMultiplayer,
-    TacticalPuzzles, MasterGamesLibrary, TurkishVoiceAnnouncer, skillToElo
+    TacticalPuzzles, MasterGamesLibrary, TurkishVoiceAnnouncer,
+    VoiceCommandRecognizer, matchTurkishSpokenMove, MatchShareCard, skillToElo
   } = global;
   const CAREER_KEY = 'gm_chess_lab_career_v1';
   const PLAYER_NAME_KEY = 'gm_chess_lab_player_name';
@@ -17,6 +18,7 @@
   const CINEMATIC_KEY = 'gm_chess_lab_cinematic_mate';
   const AUTOSAVE_KEY = 'gm_chess_lab_autosave';
   const PUZZLE_STATS_KEY = 'gm_chess_lab_puzzle_stats';
+  const RUSH_BEST_KEY = 'gm_chess_lab_puzzle_rush_best';
   const MISTAKES_KEY = 'gm_chess_lab_mistakes';
   const THEMES = [
     { key: 'walnut', label: 'KLASİK CEVİZ', toast: 'Tema: Klasik Ceviz' },
@@ -71,6 +73,7 @@
       this.engine = new StockfishBridge();
       this.sound = new SoundEngine();
       this.voice = TurkishVoiceAnnouncer ? new TurkishVoiceAnnouncer() : null;
+      this.voiceCmd = VoiceCommandRecognizer ? new VoiceCommandRecognizer() : null;
 
       this.skillLevel = 20;
       this.botProfile = 'gm';
@@ -106,6 +109,9 @@
       this.latestMultiPvLines = [];
       this.showBestArrow = false;
       this.heatmapOn = false;
+      this.threatRadarOn = false;
+      this.zenMode = false;
+      this.rushState = null;
       this.puzzleState = null;
       this.puzzleFilter = 'all';
       this.puzzleStats = this._loadPuzzleStats();
@@ -284,6 +290,16 @@
           this.hud.showMistakesModal([]);
           this._showToast('Hata Defteri temizlendi');
         },
+        onToggleZenMode: () => this._toggleZenMode(),
+        onVoiceCommandTrigger: () => this._triggerVoiceCommand(),
+        onToggleThreatRadar: () => {
+          this.threatRadarOn = !this.threatRadarOn;
+          this.hud.updateThreatRadarToggle(this.threatRadarOn);
+          this._refreshThreatRadar();
+          this._showToast(this.threatRadarOn ? '🎯 Tehdit Radarı Açık: Boştaki taşlar işaretli' : 'Tehdit Radarı Kapalı');
+        },
+        onStartPuzzleRush: () => this._startPuzzleRush(),
+        onShareMatchCard: () => this._shareMatchCard(),
         onSkillChange: (lvl) => this._setSkill(lvl),
         onTimeControlChange: (mins) => this._setTimeControl(mins),
         onAddTime: (secs) => this._addTime(secs),
@@ -827,12 +843,23 @@
       this.scene3d.setSelection(-1, []);
       this._refreshCheckHighlight(topEntry.state);
       this._refreshHeatmap();
+      this._refreshThreatRadar();
       this._refreshArrows();
       this.hud.updateTurnAndClocks(this.game.getTurn(), this.whiteSeconds, this.blackSeconds);
       this.hud.updateEvaluation(topEntry.evalCp, topEntry.evalMate);
       this.hud.updateCapturedStrips(topEntry.capturedWhite, topEntry.capturedBlack);
       this.hud.updateOpening(OpeningExplorer.identifyOpening(this.game.history.slice(0, this.viewingPly + 1)));
       this.hud.updateNotationAndChart(this.game, this.viewingPly);
+    }
+
+    _refreshThreatRadar() {
+      const state = this.puzzleState ? this.puzzleState.game.state : this.game.history[this.viewingPly]?.state;
+      if (!state || !this.threatRadarOn || typeof ChessRules.computeHangingSquares !== 'function') {
+        this.scene3d.setThreatRadar([], false);
+        return;
+      }
+      const hanging = ChessRules.computeHangingSquares(state);
+      this.scene3d.setThreatRadar(hanging, true);
     }
 
     _refreshHeatmap() {
@@ -994,13 +1021,18 @@
         }
 
         const playedUci = res.move.uci;
-        if (ps.mode === 'library') {
+        if (ps.mode === 'library' || ps.mode === 'rush') {
+          const isRush = ps.mode === 'rush';
           const expectedUci = ps.solutionMoves[ps.stepIdx];
           const isMateWin = ps.game.result && ps.game.result.status === 'checkmate';
           if (playedUci === expectedUci || (isMateWin && ps.stepIdx >= ps.solutionMoves.length - 1)) {
             ps.stepIdx++;
             if (ps.stepIdx >= ps.solutionMoves.length || isMateWin) {
-              this._markPuzzleSolved(res.move);
+              if (isRush && this.rushState?.active) {
+                this._onRushPuzzleSolved(res.move);
+              } else {
+                this._markPuzzleSolved(res.move);
+              }
             } else {
               const replyUci = ps.solutionMoves[ps.stepIdx];
               ps.stepIdx++;
@@ -1011,20 +1043,51 @@
                   this.scene3d.animateMove(replyRes.move, () => {
                     this.sound.playMove(false);
                     this._refreshCheckHighlight(ps.game.state);
-                    this.hud.setPuzzleBanner(true, `🧩 ${ps.title} — Doğru! Devam hamlesini bulun`, {
+                    this.hud.setPuzzleBanner(true, `🧩 ${ps.title} — Devam hamlesini bulun`, {
                       streak: this.puzzleStats.streak,
-                      hasHint: !!ps.hint,
+                      isRush,
+                      rushScore: this.rushState?.score,
+                      rushLives: this.rushState?.lives,
+                      rushSec: this.rushState?.timeLeft,
+                      hasHint: !isRush && !!ps.hint,
                       showNext: false
                     });
                   });
                 }
-              }, 340);
+              }, 260);
             }
           } else {
+            NativeBridge?.hapticSelect();
+            if (isRush && this.rushState?.active) {
+              this.rushState.lives = Math.max(0, this.rushState.lives - 1);
+              if (this.rushState.lives <= 0) {
+                this._finishPuzzleRush('3 yanlış hakkı doldu!');
+                return;
+              }
+              this._showToast(`❌ Yanlış! Kalan can: ${'❤️'.repeat(this.rushState.lives)}`);
+              const preStepFen = ps.game.history[ps.game.history.length - 2]?.fen || ps.preFen;
+              const curPs = ps;
+              clearTimeout(this._puzzleResetTimer);
+              this._puzzleResetTimer = setTimeout(() => {
+                this._puzzleResetTimer = null;
+                if (this.puzzleState !== curPs || !curPs.active || !this.rushState?.active) return;
+                curPs.game = new ChessRules.ChessGame(preStepFen);
+                this.scene3d.syncBoard(curPs.game.state.board, [], []);
+                this._refreshCheckHighlight(curPs.game.state);
+                this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${curPs.title}`, {
+                  isRush: true,
+                  rushScore: this.rushState.score,
+                  rushLives: this.rushState.lives,
+                  rushSec: this.rushState.timeLeft,
+                  hasHint: false,
+                  showNext: false
+                });
+              }, 480);
+              return;
+            }
             ps.hadError = true;
             this.puzzleStats.streak = 0;
             this._savePuzzleStats();
-            NativeBridge?.hapticSelect();
             this._showToast('❌ Tekrar dene — yanlış hamle!');
             const preStepFen = ps.game.history[ps.game.history.length - 2]?.fen || ps.preFen;
             const curPs = ps;
@@ -1127,7 +1190,8 @@
     }
 
     _exitPuzzle() {
-      if (!this.puzzleState) return;
+      if (!this.puzzleState && !this.rushState) return;
+      this.rushState = null;
       this._sessionId++;
       this._clearTransientTimers();
       this.puzzleState = null;
@@ -1409,6 +1473,7 @@
       }
       this._refreshCheckHighlight(this.game.state, !!(res.gameOver && res.gameOver.status === 'checkmate'));
       this._refreshHeatmap();
+      this._refreshThreatRadar();
       this._refreshArrows();
       this.hud.updateTurnAndClocks(this.game.getTurn(), this.whiteSeconds, this.blackSeconds);
       this.hud.updateCapturedStrips(res.entry.capturedWhite, res.entry.capturedBlack);
@@ -1434,39 +1499,124 @@
           this.scene3d.triggerCheckmateCamera(this.game.getKingSquare(this.game.getTurn()));
         }
       }
-      const review = this._computeGameReview();
+      const review = this._computeGameReview(result);
+      this._lastGameReview = review;
+      this._lastGameResult = result;
       if (!this.passPlay && !this.onlineMode) {
         this._saveMatchToCareer(result, review);
       }
       this.hud.showGameOverModal(result, review, this.game.history, { isOnline: this.onlineMode });
     }
 
-    _computeGameReview() {
+    _computeGameReview(result = null) {
+      const PIECE_MAT = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
+      const countBoardMaterial = (board) => {
+        let sum = 0;
+        for (let i = 0; i < 64; i++) {
+          const p = board[i];
+          if (p) sum += PIECE_MAT[p.toUpperCase()] || 0;
+        }
+        return sum;
+      };
+      const accFromLosses = (arr) => {
+        if (!arr.length) return null;
+        const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+        return Math.max(0, Math.min(99.9, 103.1668 * Math.exp(-0.004354 * avg) - 3.1669));
+      };
+
       const calcSide = (isWhiteSide) => {
         const losses = [];
         const counts = { brilliant: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+        const phaseLosses = { opening: [], middlegame: [], endgame: [] };
+        const phaseErrs = { opening: 0, middlegame: 0, endgame: 0 };
         for (let i = 1; i < this.game.history.length; i++) {
           const isW = i % 2 === 1;
           if (isW !== isWhiteSide) continue;
-          const cl = this.game.history[i].classification;
-          if (cl) {
-            losses.push(Math.min(400, cl.cpLoss || 0));
-            if (counts[cl.key] !== undefined) counts[cl.key]++;
-          } else {
-            losses.push(15);
-            counts.best++;
+          const entry = this.game.history[i];
+          const cl = entry.classification;
+          const lossVal = cl ? Math.min(400, cl.cpLoss || 0) : 15;
+          losses.push(lossVal);
+          if (cl && counts[cl.key] !== undefined) counts[cl.key]++;
+          else counts.best++;
+
+          const matTotal = entry.state?.board ? countBoardMaterial(entry.state.board) : 40;
+          const phKey = i <= 20 ? 'opening' : matTotal < 26 ? 'endgame' : 'middlegame';
+          phaseLosses[phKey].push(lossVal);
+          if (cl && (cl.key === 'mistake' || cl.key === 'blunder')) {
+            phaseErrs[phKey]++;
           }
         }
         const avgAcpl = losses.length ? losses.reduce((a, b) => a + b, 0) / losses.length : 10;
         const rawAcc = 103.1668 * Math.exp(-0.004354 * avgAcpl) - 3.1669;
         return {
           accuracy: Math.max(0, Math.min(99.9, rawAcc)),
-          counts
+          avgAcpl,
+          counts,
+          phaseErrs,
+          phases: {
+            opening: accFromLosses(phaseLosses.opening),
+            middlegame: accFromLosses(phaseLosses.middlegame),
+            endgame: accFromLosses(phaseLosses.endgame)
+          }
         };
       };
+
+      const white = calcSide(true);
+      const black = calcSide(false);
+      const humanIsWhite = this.humanColor === 'w';
+      const humanStats = humanIsWhite ? white : black;
+
+      // Estimated Performance ELO blending accuracy, ACPL, opponent ELO & outcome
+      const oppElo = this.passPlay || this.onlineMode ? 1500 : skillToElo(this.skillLevel);
+      const basePerf = 2850 - humanStats.avgAcpl * 10.5;
+      const blendedElo = basePerf * 0.65 + oppElo * 0.35;
+      const resultBonus = result
+        ? (result.winner === this.humanColor ? 110 : result.winner === 'draw' ? 0 : -110)
+        : 0;
+      const estElo = Math.max(450, Math.min(2900, Math.round((blendedElo + resultBonus) / 10) * 10));
+      const perfTitle = estElo >= 2400
+        ? 'Büyükusta Formu'
+        : estElo >= 2100
+          ? 'Uluslararası Usta'
+          : estElo >= 1800
+            ? 'Usta Adayı'
+            : estElo >= 1350
+              ? 'Kulüp Ustası'
+              : 'Gelişen Oyuncu';
+
+      // Constructive Turkish Coach Phase Summary
+      const phaseLabels = [
+        { k: 'opening', name: 'Açılışta', errName: 'açılışta' },
+        { k: 'middlegame', name: 'Oyun ortasında', errName: 'oyun ortasında' },
+        { k: 'endgame', name: 'Oyun sonunda', errName: 'oyun sonunda' }
+      ].filter((p) => typeof humanStats.phases[p.k] === 'number');
+
+      let summary = 'Maç boyunca dengeli bir pozisyonel disiplin sergiledin.';
+      if (phaseLabels.length >= 2) {
+        const sorted = phaseLabels.slice().sort((a, b) => humanStats.phases[b.k] - humanStats.phases[a.k]);
+        const bestPh = sorted[0];
+        const worstPh = sorted[sorted.length - 1];
+        const worstErrCount = humanStats.phaseErrs[worstPh.k] || 0;
+        const bestVal = humanStats.phases[bestPh.k].toFixed(0);
+        if (worstErrCount > 0) {
+          summary = `${bestPh.name} %${bestVal} ile çok sağlamdın; ancak ${worstPh.errName} ${worstErrCount} taktik fırsat kaçtı.`;
+        } else {
+          summary = `${bestPh.name} %${bestVal} doğruluğa ulaştın ve kritik hata yapmadan oynadın.`;
+        }
+      } else if (phaseLabels.length === 1) {
+        const p = phaseLabels[0];
+        summary = `${p.name} %${humanStats.phases[p.k].toFixed(0)} doğruluk oranıyla oynadın.`;
+      }
+
       return {
-        white: calcSide(true),
-        black: calcSide(false)
+        white,
+        black,
+        perf: {
+          elo: estElo,
+          title: perfTitle,
+          phases: humanStats.phases,
+          summary
+        }
       };
     }
 
@@ -1864,6 +2014,25 @@
     }
 
     _resignGame() {
+      if (this.rushState && this.rushState.active) {
+        const dtRush = Math.max(0, (now - this.rushState.lastMs) / 1000);
+        this.rushState.lastMs = now;
+        this.rushState.timeLeft = Math.max(0, this.rushState.timeLeft - dtRush);
+        const ps = this.puzzleState;
+        this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${ps?.title || ''}`, {
+          isRush: true,
+          rushScore: this.rushState.score,
+          rushLives: this.rushState.lives,
+          rushSec: this.rushState.timeLeft,
+          hasHint: false,
+          showNext: false
+        });
+        if (this.rushState.timeLeft <= 0) {
+          this._finishPuzzleRush('3 dakikalık süre doldu!');
+        }
+        return;
+      }
+
       if (this.game.result || this.isImportedPgn || this.puzzleState) return;
       this._sessionId++;
       this.engine.stop();
@@ -1881,6 +2050,25 @@
     }
 
     _offerDraw() {
+      if (this.rushState && this.rushState.active) {
+        const dtRush = Math.max(0, (now - this.rushState.lastMs) / 1000);
+        this.rushState.lastMs = now;
+        this.rushState.timeLeft = Math.max(0, this.rushState.timeLeft - dtRush);
+        const ps = this.puzzleState;
+        this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${ps?.title || ''}`, {
+          isRush: true,
+          rushScore: this.rushState.score,
+          rushLives: this.rushState.lives,
+          rushSec: this.rushState.timeLeft,
+          hasHint: false,
+          showNext: false
+        });
+        if (this.rushState.timeLeft <= 0) {
+          this._finishPuzzleRush('3 dakikalık süre doldu!');
+        }
+        return;
+      }
+
       if (this.game.result || this.isImportedPgn || this.puzzleState) return;
       if (this.onlineMode && this.mp?.isConnected()) {
         this.mp.sendDrawOffer();
@@ -1918,6 +2106,25 @@
       }
       const dt = (now - this.lastTickMs) / 1000;
       this.lastTickMs = now;
+
+      if (this.rushState && this.rushState.active) {
+        const dtRush = Math.max(0, (now - this.rushState.lastMs) / 1000);
+        this.rushState.lastMs = now;
+        this.rushState.timeLeft = Math.max(0, this.rushState.timeLeft - dtRush);
+        const ps = this.puzzleState;
+        this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${ps?.title || ''}`, {
+          isRush: true,
+          rushScore: this.rushState.score,
+          rushLives: this.rushState.lives,
+          rushSec: this.rushState.timeLeft,
+          hasHint: false,
+          showNext: false
+        });
+        if (this.rushState.timeLeft <= 0) {
+          this._finishPuzzleRush('3 dakikalık süre doldu!');
+        }
+        return;
+      }
 
       if (this.game.result || this.isImportedPgn || this.puzzleState) return;
       if (this.game.getPlyCount() === 0 && !this.aiBattle) return;
@@ -2410,6 +2617,123 @@
     }
 
     // =========================================================================
+    // ZEN MODE, HANDS-FREE VOICE COMMANDS & PNG MATCH SCORE CARD
+    // =========================================================================
+    _toggleZenMode() {
+      this.zenMode = !this.zenMode;
+      this.hud.setZenMode(this.zenMode);
+      setTimeout(() => this.scene3d?.resize?.(true), 40);
+      this._showToast(this.zenMode ? '⛶ Zen Odak Modu Açık' : 'Zen Odak Modu Kapalı');
+    }
+
+    _triggerVoiceCommand() {
+      if (!this.voiceCmd || !this.voiceCmd.isSupported()) {
+        this._showToast('Bu cihazda sesli komut (SpeechRecognition) desteklenmiyor');
+        return;
+      }
+      if (this.voiceCmd.active) {
+        this.voiceCmd.stop();
+        this.hud.setVoiceCommandListening(false);
+        return;
+      }
+      if (this.masterGameState || this.game.result || this.isImportedPgn || this.onlineSpectator) return;
+
+      const targetGame = this.puzzleState?.active ? this.puzzleState.game : this.game;
+      const legal = targetGame.getAllLegalMoves().map((m) => ({
+        move: m,
+        san: ChessRules.moveToSan(targetGame.state, m)
+      }));
+
+      this.hud.setVoiceCommandListening(true);
+      this._showToast('🎙 Dinleniyor... Türkçe hamle söyleyin (örn: "At f3")');
+      this.voiceCmd.start({
+        onResult: (transcripts) => {
+          this.hud.setVoiceCommandListening(false);
+          if (!transcripts || !transcripts.length) return;
+          let matched = null;
+          for (const t of transcripts) {
+            matched = matchTurkishSpokenMove?.(t, legal);
+            if (matched) break;
+          }
+          if (!matched) {
+            this._showToast(`🎙 "${transcripts[0]}" yasal bir hamleyle eşleşmedi`);
+            return;
+          }
+          this._showToast(`🎙 Anlaşılan hamle: ${matched.san}`);
+          if (this.puzzleState?.active) {
+            this._handlePuzzleMove(matched.move.from, matched.move.to, matched.move.promotion || null);
+          } else {
+            this._commitMove(matched.move.from, matched.move.to, matched.move.promotion || null, false);
+          }
+        },
+        onError: (err) => {
+          this.hud.setVoiceCommandListening(false);
+          if (err === 'not-allowed') {
+            this._showToast('🎙 Mikrofon izni verilmedi');
+          } else if (err === 'unsupported') {
+            this._showToast('Bu cihazda sesli komut desteklenmiyor');
+          } else {
+            this._showToast('🎙 Ses algılanamadı, tekrar deneyin');
+          }
+        },
+        onEnd: () => {
+          this.hud.setVoiceCommandListening(false);
+        }
+      });
+    }
+
+    async _shareMatchCard() {
+      if (!MatchShareCard || typeof MatchShareCard.generatePngBlob !== 'function') return;
+      const res = this._lastGameResult || this.game.result || { winner: 'draw', reason: 'Maç Özeti' };
+      const rev = this._lastGameReview || this._computeGameReview(res);
+      const isHumanW = this.humanColor === 'w';
+      const humanStats = isHumanW ? rev.white : rev.black;
+      const outcome = res.winner === this.humanColor ? 'win' : res.winner === 'draw' ? 'draw' : 'loss';
+      const scoreBadge = res.winner === 'w' ? '1 - 0' : res.winner === 'b' ? '0 - 1' : '½ - ½';
+      const op = OpeningExplorer.identifyOpening(this.game.history);
+      const oppName = this.passPlay
+        ? '2. Oyuncu'
+        : this.onlineMode
+          ? (this.mp?.opponentName || 'Online Rakip')
+          : `Stockfish (${skillToElo(this.skillLevel)} ELO)`;
+
+      this._showToast('🖼 Skor kartı hazırlanıyor...');
+      const blob = await MatchShareCard.generatePngBlob({
+        playerName: this.playerName || 'OYUNCU',
+        opponentName: oppName,
+        outcome,
+        scoreBadge,
+        humanAccuracy: humanStats.accuracy,
+        counts: humanStats.counts,
+        perfElo: rev.perf?.elo || 1500,
+        perfTitle: rev.perf?.title || 'Turnuva',
+        openingName: op?.name || 'Turnuva Maçı',
+        phases: rev.perf?.phases || {},
+        coachSummary: rev.perf?.summary || '',
+        history: this.game.history
+      });
+      if (!blob) return;
+
+      const fileName = `grandmaster-chess-${Date.now()}.png`;
+      try {
+        if (typeof File === 'function' && global.navigator?.share && global.navigator.canShare) {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (global.navigator.canShare({ files: [file] })) {
+            await global.navigator.share({
+              title: 'Grandmaster Chess Lab — Maç Skor Kartı',
+              files: [file]
+            });
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      this.hud.downloadBlob(fileName, blob);
+      this._showToast('🖼 PNG Skor Kartı indirildi!');
+    }
+
+    // =========================================================================
     // OFFLINE TACTICAL PUZZLES LIBRARY (32 Puzzles + Persistent Streak)
     // =========================================================================
     _loadPuzzleStats() {
@@ -2441,11 +2765,132 @@
         stats: {
           streak: this.puzzleStats.streak || 0,
           bestStreak: this.puzzleStats.bestStreak || 0,
+          rushBest: this._loadRushBest(),
           solvedCount
         },
         filter: this.puzzleFilter,
         solvedIds: this.puzzleStats.solvedIds || {}
       });
+    }
+
+    _loadRushBest() {
+      try {
+        return Math.max(0, parseInt(localStorage.getItem(RUSH_BEST_KEY) || '0', 10) || 0);
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _saveRushBest(score) {
+      const prev = this._loadRushBest();
+      if (score > prev) {
+        try { localStorage.setItem(RUSH_BEST_KEY, String(score)); } catch (_) {}
+        return true;
+      }
+      return false;
+    }
+
+    _startPuzzleRush() {
+      const all = (TacticalPuzzles?.list || []).slice();
+      if (!all.length) return;
+      const orderRank = { Kolay: 0, Orta: 1, Zor: 2 };
+      all.sort((a, b) => (orderRank[a.difficulty] ?? 1) - (orderRank[b.difficulty] ?? 1));
+
+      this._sessionId++;
+      this.engine.stop();
+      this._clearTransientTimers();
+      this.masterGameState = null;
+      this.hud.setMasterPlaybackBar(false);
+      this.hud.hideGameOverModal();
+      this.hud.hideBlunderBanner();
+
+      this.rushState = {
+        active: true,
+        score: 0,
+        lives: 3,
+        timeLeft: 180,
+        lastMs: performance.now(),
+        queue: all,
+        idx: 0
+      };
+      this._loadNextRushPuzzle();
+      this._showToast('⚡ Puzzle Rush Başladı! 3 dakika ve 3 can!');
+    }
+
+    _loadNextRushPuzzle() {
+      if (!this.rushState || !this.rushState.active) return;
+      const q = this.rushState.queue;
+      const item = q[this.rushState.idx % q.length];
+      this.rushState.idx++;
+      this.scene3d.resetAtmosphereAndCamera();
+
+      const pGame = new ChessRules.ChessGame(item.fen);
+      const side = pGame.getTurn();
+      this.puzzleState = {
+        active: true,
+        mode: 'rush',
+        solved: false,
+        id: item.id,
+        title: item.title,
+        difficulty: item.difficulty,
+        solutionMoves: item.solutionMoves.slice(),
+        stepIdx: 0,
+        preFen: item.fen,
+        side,
+        game: pGame
+      };
+      this.selectedSq = -1;
+      this.legalMovesForSelected = [];
+      this.scene3d.setFlipped(side === 'b');
+      this.hud.setBoardFlipped(side === 'b');
+      this.scene3d.syncBoard(pGame.state.board, [], []);
+      this.scene3d.setSelection(-1, []);
+      this.scene3d.setArrows(null, null);
+      this._refreshCheckHighlight(pGame.state);
+      this._refreshHeatmap();
+      this._refreshThreatRadar();
+      this.hud.setPuzzleBanner(true, `⚡ PUZZLE RUSH: ${item.title}`, {
+        isRush: true,
+        rushScore: this.rushState.score,
+        rushLives: this.rushState.lives,
+        rushSec: this.rushState.timeLeft,
+        hasHint: false,
+        showNext: false
+      });
+    }
+
+    _onRushPuzzleSolved(move) {
+      if (!this.puzzleState || !this.rushState?.active) return;
+      this.puzzleState.solved = true;
+      this.rushState.score += 1;
+      this.sound.playPromotion();
+      NativeBridge?.hapticMove();
+      this.scene3d.setArrows(move, null);
+      this._showToast(`⚡ +1 Puan! Rush Skoru: ${this.rushState.score}`);
+      setTimeout(() => {
+        if (this.rushState && this.rushState.active) {
+          this._loadNextRushPuzzle();
+        }
+      }, 260);
+    }
+
+    _finishPuzzleRush(reason) {
+      if (!this.rushState) return;
+      const finalScore = this.rushState.score;
+      const isNewRecord = this._saveRushBest(finalScore);
+      const best = this._loadRushBest();
+      this.rushState.active = false;
+      this.rushState = null;
+      this.sound.playGameEnd(finalScore >= 5);
+      NativeBridge?.hapticCheckmate(isNewRecord);
+      if (this.puzzleState) this.puzzleState.solved = true;
+      const recordTag = isNewRecord ? ' 🏆 YENİ REKOR!' : '';
+      this.hud.setPuzzleBanner(
+        true,
+        `🏁 PUZZLE RUSH BİTTİ (${reason}) • Skor: ${finalScore} • Rekor: ${best}${recordTag}`,
+        { isRush: true, rushScore: finalScore, rushLives: 0, rushSec: 0, hasHint: false, showNext: false }
+      );
+      this._showToast(`⚡ Rush Bitti! Skor: ${finalScore} • En İyi: ${best}${recordTag}`);
     }
 
     _startLibraryPuzzleById(puzzleId) {

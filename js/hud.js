@@ -242,6 +242,21 @@
       this.elClockShellWhite = this.elClockWhite?.closest('.dgt-clock-shell') || null;
       this.elClockShellBlack = this.elClockBlack?.closest('.dgt-clock-shell') || null;
 
+      // v2.0.0 Studio Elements (Zen, Mic, Threat Radar, Puzzle Rush, Match Report & Share Card)
+      this.elZenBtn = document.getElementById('btn-zen-mode');
+      this.elZenBtnLabel = document.getElementById('zen-btn-label');
+      this.elZenClocksPill = document.getElementById('zen-clocks-pill');
+      this.elZenClockW = document.getElementById('zen-clock-w');
+      this.elZenClockB = document.getElementById('zen-clock-b');
+      this.elVoiceCmdBtn = document.getElementById('btn-voice-cmd');
+      this.elThreatRadarBtn = document.getElementById('btn-threat-radar-toggle');
+      this.elPuzzleRushLives = document.getElementById('puzzle-rush-lives');
+      this.elPuzzleRushClock = document.getElementById('puzzle-rush-clock');
+      this.elModalRushBest = document.getElementById('modal-rush-best');
+      this.elGoPerfElo = document.getElementById('go-perf-elo');
+      this.elGoPerfTitle = document.getElementById('go-perf-title');
+      this.elGoCoachSummary = document.getElementById('go-coach-summary');
+
       this.elSheetBackdrop = document.getElementById('mobile-sheet-backdrop');
       this.elDrawerShell = document.getElementById('cockpit-drawer-shell');
       this.elSheetChrome = this.elDrawerShell?.querySelector('.mobile-sheet-chrome') || null;
@@ -345,6 +360,16 @@
       document.getElementById('btn-close-mistakes')?.addEventListener('click', () => this.hideMistakesModal());
       document.getElementById('btn-close-mistakes-2')?.addEventListener('click', () => this.hideMistakesModal());
       document.getElementById('btn-clear-mistakes')?.addEventListener('click', () => this.cb.onClearMistakes?.());
+
+      // v2.0.0 Listeners
+      this.elZenBtn?.addEventListener('click', () => this.cb.onToggleZenMode?.());
+      this.elVoiceCmdBtn?.addEventListener('click', () => this.cb.onVoiceCommandTrigger?.());
+      this.elThreatRadarBtn?.addEventListener('click', () => this.cb.onToggleThreatRadar?.());
+      document.getElementById('btn-start-puzzle-rush')?.addEventListener('click', () => {
+        this.hidePuzzlesModal();
+        this.cb.onStartPuzzleRush?.();
+      });
+      document.getElementById('go-share-card')?.addEventListener('click', () => this.cb.onShareMatchCard?.());
       this.elBlunderUndoBtn?.addEventListener('click', () => {
         this.hideBlunderBanner();
         this.cb.onBlunderUndo?.();
@@ -950,6 +975,8 @@
       this.elClockBlack.classList.toggle('low-time', bLow);
       this.elClockShellWhite?.classList.toggle('low-time-shell', wLow && turn === 'w');
       this.elClockShellBlack?.classList.toggle('low-time-shell', bLow && turn === 'b');
+      if (this.elZenClockW) this.elZenClockW.textContent = `⬜ ${wTxt}`;
+      if (this.elZenClockB) this.elZenClockB.textContent = `⬛ ${bTxt}`;
       this._syncMobileClocksOnly(turnChanged);
     }
 
@@ -1121,8 +1148,26 @@
       if (text && this.elPuzzleBannerText) {
         this.elPuzzleBannerText.textContent = text;
       }
-      if (this.elPuzzleStreakPill && opts.streak !== undefined) {
-        this.elPuzzleStreakPill.textContent = `🔥 ${opts.streak}`;
+      if (this.elPuzzleStreakPill) {
+        if (opts.rushScore !== undefined) {
+          this.elPuzzleStreakPill.textContent = `⚡ ${opts.rushScore}`;
+        } else if (opts.streak !== undefined) {
+          this.elPuzzleStreakPill.textContent = `🔥 ${opts.streak}`;
+        }
+      }
+      if (this.elPuzzleRushLives) {
+        const isRush = opts.isRush === true;
+        this.elPuzzleRushLives.classList.toggle('hidden', !isRush);
+        if (isRush && typeof opts.rushLives === 'number') {
+          this.elPuzzleRushLives.textContent = '❤️'.repeat(Math.max(0, opts.rushLives)) + '🖤'.repeat(Math.max(0, 3 - opts.rushLives));
+        }
+      }
+      if (this.elPuzzleRushClock) {
+        const isRush = opts.isRush === true;
+        this.elPuzzleRushClock.classList.toggle('hidden', !isRush);
+        if (isRush && typeof opts.rushSec === 'number') {
+          this.elPuzzleRushClock.textContent = `⏱ ${formatClock(opts.rushSec)}`;
+        }
       }
       if (this.elBtnPuzzleHint) {
         this.elBtnPuzzleHint.classList.toggle('hidden', !opts.hasHint);
@@ -1245,6 +1290,28 @@
         this.elUpdateBannerLink.href = info.apkUrl || info.releaseUrl;
       }
       this.elUpdateBanner.classList.remove('hidden');
+    }
+
+    setZenMode(enabled) {
+      const on = !!enabled;
+      document.body.classList.toggle('zen-mode', on);
+      if (this.elZenBtn) {
+        this.elZenBtn.classList.toggle('is-active', on);
+        this.elZenBtn.setAttribute('aria-pressed', String(on));
+      }
+      if (this.elZenBtnLabel) this.elZenBtnLabel.textContent = on ? 'Çık' : 'Zen';
+      if (this.elZenClocksPill) this.elZenClocksPill.classList.toggle('hidden', !on);
+    }
+
+    setVoiceCommandListening(listening) {
+      this.elVoiceCmdBtn?.classList.toggle('listening', !!listening);
+    }
+
+    updateThreatRadarToggle(enabled) {
+      if (this.elThreatRadarBtn) {
+        this.elThreatRadarBtn.classList.toggle('is-on', !!enabled);
+        this.elThreatRadarBtn.setAttribute('aria-pressed', String(!!enabled));
+      }
     }
 
     hideUpdateBanner() {
@@ -1423,6 +1490,7 @@
       if (!this.elPuzzlesModal || !this.elPuzzlesList) return;
       if (this.elModalPuzzleStreak) this.elModalPuzzleStreak.textContent = String(stats.streak || 0);
       if (this.elModalPuzzleBest) this.elModalPuzzleBest.textContent = String(stats.bestStreak || 0);
+      if (this.elModalRushBest) this.elModalRushBest.textContent = String(stats.rushBest || 0);
       if (this.elModalPuzzleSolved) this.elModalPuzzleSolved.textContent = `${stats.solvedCount || 0}/${puzzles.length}`;
 
       this.elPuzzlesList.innerHTML = '';
@@ -1923,6 +1991,26 @@
           const c = review.black.counts;
           this.elGoCountsBlack.textContent = `!! ${c.brilliant} • ! ${c.best} • ? ${c.mistake} • ?? ${c.blunder}`;
         }
+        if (review.perf) {
+          if (this.elGoPerfElo) {
+            this.elGoPerfElo.textContent = `Bu maçta ~${review.perf.elo} ELO seviyesinde oynadın!`;
+          }
+          if (this.elGoPerfTitle) {
+            this.elGoPerfTitle.textContent = review.perf.title || 'Turnuva Seviyesi';
+          }
+          if (this.elGoCoachSummary) {
+            this.elGoCoachSummary.textContent = review.perf.summary || '';
+          }
+          const setPhaseBar = (pctElId, fillElId, val) => {
+            const pEl = document.getElementById(pctElId);
+            const fEl = document.getElementById(fillElId);
+            if (pEl) pEl.textContent = typeof val === 'number' ? `${val.toFixed(0)}%` : '—';
+            if (fEl) fEl.style.width = typeof val === 'number' ? `${Math.max(4, Math.min(100, val))}%` : '0%';
+          };
+          setPhaseBar('go-phase-op-pct', 'go-phase-op-fill', review.perf.phases?.opening);
+          setPhaseBar('go-phase-mid-pct', 'go-phase-mid-fill', review.perf.phases?.middlegame);
+          setPhaseBar('go-phase-end-pct', 'go-phase-end-fill', review.perf.phases?.endgame);
+        }
       }
       if (this.elGoRematchBtn) {
         this.elGoRematchBtn.classList.toggle('hidden', !opts.isOnline);
@@ -2022,6 +2110,11 @@
 
     downloadFile(filename, content, mimeType) {
       const blob = new Blob([content], { type: mimeType });
+      this.downloadBlob(filename, blob);
+    }
+
+    downloadBlob(filename, blob) {
+      if (!blob) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

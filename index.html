@@ -114,9 +114,23 @@
         <button type="button" class="blunder-dismiss-btn" id="btn-blunder-dismiss" aria-label="Kapat">✕</button>
       </div>
 
-      <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
-        <span>⇅</span> <span>Tahtayı Çevir</span>
-      </button>
+      <div class="stage-corner-tools">
+        <button type="button" id="btn-voice-cmd" class="glass-btn stage-tool-btn" title="Türkçe Sesli Hamle (Örn: At f3)">
+          <span>🎙</span>
+        </button>
+        <button type="button" id="btn-zen-mode" class="glass-btn stage-tool-btn" title="Odak / Zen Modu" aria-pressed="false">
+          <span>⛶</span> <span id="zen-btn-label">Zen</span>
+        </button>
+        <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
+          <span>⇅</span> <span>Tahtayı Çevir</span>
+        </button>
+      </div>
+
+      <div id="zen-clocks-pill" class="zen-clocks-pill glass-panel hidden" aria-hidden="true">
+        <span class="zen-clock-w" id="zen-clock-w">⬜ 10:00</span>
+        <span class="zen-sep">|</span>
+        <span class="zen-clock-b" id="zen-clock-b">⬛ 10:00</span>
+      </div>
 
       <!-- D) BOTTOM CENTER: CANLI MOTOR ANALİZ, AÇILIŞ, MULTI-PV & TÜRKÇE KOÇ -->
       <footer class="bestmove-bar glass-panel">
@@ -142,6 +156,8 @@
 
       <div id="puzzle-banner" class="puzzle-banner glass-panel hidden">
         <span class="puzzle-streak-pill" id="puzzle-streak-pill">🔥 0</span>
+        <span class="puzzle-rush-pill hidden" id="puzzle-rush-lives">❤️❤️❤️</span>
+        <span class="puzzle-rush-pill hidden" id="puzzle-rush-clock">⏱ 03:00</span>
         <span id="puzzle-banner-text">🧩 BULMACA MODU: Hata yapılan konumda en iyi hamleyi bulun!</span>
         <div class="puzzle-banner-actions">
           <button type="button" class="mini-btn" id="btn-puzzle-hint">💡 İpucu</button>
@@ -465,6 +481,10 @@
             <span class="hw-switch-label">👁 X-RAY (EN İYİ 3)</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
           </button>
+          <button type="button" id="btn-threat-radar-toggle" class="hw-switch" aria-pressed="false">
+            <span class="hw-switch-label">🎯 TEHDİT RADARI</span>
+            <span class="hw-track"><span class="hw-knob"></span></span>
+          </button>
           <button type="button" id="btn-blindfold-toggle" class="hw-switch" aria-pressed="false">
             <span class="hw-switch-label">🙈 KÖRLEME</span>
             <span class="hw-track"><span class="hw-knob"></span></span>
@@ -701,6 +721,28 @@
         </div>
       </div>
 
+      <div class="gameover-perf-card" id="gameover-perf-card">
+        <div class="go-perf-top">
+          <span class="go-perf-elo" id="go-perf-elo">Bu maçta ~1500 ELO seviyesinde oynadın!</span>
+          <span class="elo-badge" id="go-perf-title">Turnuva Seviyesi</span>
+        </div>
+        <div class="go-phases-grid">
+          <div class="go-phase-item">
+            <div class="go-phase-head"><span>Açılış</span><strong id="go-phase-op-pct">—</strong></div>
+            <div class="go-phase-bar"><div class="go-phase-fill" id="go-phase-op-fill"></div></div>
+          </div>
+          <div class="go-phase-item">
+            <div class="go-phase-head"><span>Oyun Ortası</span><strong id="go-phase-mid-pct">—</strong></div>
+            <div class="go-phase-bar"><div class="go-phase-fill" id="go-phase-mid-fill"></div></div>
+          </div>
+          <div class="go-phase-item">
+            <div class="go-phase-head"><span>Oyun Sonu</span><strong id="go-phase-end-pct">—</strong></div>
+            <div class="go-phase-bar"><div class="go-phase-fill" id="go-phase-end-fill"></div></div>
+          </div>
+        </div>
+        <div class="go-coach-summary" id="go-coach-summary">Hamle kalitesi dengeli ilerliyor.</div>
+      </div>
+
       <!-- Zero-Library Interactive Match Eval Timeline -->
       <div class="gameover-eval-wrap" id="gameover-eval-wrap">
         <div class="gameover-eval-head">
@@ -712,6 +754,7 @@
 
       <div class="gameover-actions">
         <button class="glass-btn cyan-glow hidden" id="go-rematch">🔁 Rövanş İste</button>
+        <button class="glass-btn gold-glow" id="go-share-card">🖼 Skor Kartını Paylaş / İndir</button>
         <button class="glass-btn gold-glow" id="go-critical-mistake">🎯 Kritik Hatayı Gör</button>
         <button class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele / Tekrar İzle</button>
         <button class="glass-btn cyan-glow" id="go-share-pgn">📤 PGN Paylaş</button>
@@ -856,7 +899,13 @@
       <div class="puzzle-stats-bar">
         <span>🔥 Seri: <strong id="modal-puzzle-streak">0</strong></span>
         <span>🏆 En İyi: <strong id="modal-puzzle-best">0</strong></span>
+        <span>⚡ Rush Rekor: <strong id="modal-rush-best">0</strong></span>
         <span>✅ Çözülen: <strong id="modal-puzzle-solved">0/32</strong></span>
+      </div>
+      <div class="puzzle-rush-cta">
+        <button type="button" class="glass-btn gold-glow" id="btn-start-puzzle-rush" style="width:100%; margin-bottom:8px;">
+          ⚡ PUZZLE RUSH BAŞLAT (3 Dk / 3 Can)
+        </button>
       </div>
       <div class="puzzle-filter-row" id="puzzle-filter-row">
         <button type="button" class="mini-btn cyan active" data-diff="all">Tümü (32)</button>
@@ -986,13 +1035,14 @@
   <script src="js/puzzles.js?v=54.0"></script>
   <script src="js/master-games.js?v=54.0"></script>
   <script src="js/multiplayer.js?v=54.0"></script>
-  <script src="js/voice.js?v=54.0"></script>
-  <script src="js/chess-ai.js?v=54.0"></script>
-  <script src="js/stockfish-bridge.js?v=54.0"></script>
-  <script src="js/audio.js?v=54.0"></script>
-  <script src="js/native-bridge.js?v=54.0"></script>
-  <script src="js/scene3d.js?v=54.0"></script>
-  <script src="js/hud.js?v=54.0"></script>
-  <script src="js/app.js?v=54.0"></script>
+  <script src="js/voice.js?v=55.0"></script>
+  <script src="js/share-card.js?v=55.0"></script>
+  <script src="js/chess-ai.js?v=55.0"></script>
+  <script src="js/stockfish-bridge.js?v=55.0"></script>
+  <script src="js/audio.js?v=55.0"></script>
+  <script src="js/native-bridge.js?v=55.0"></script>
+  <script src="js/scene3d.js?v=55.0"></script>
+  <script src="js/hud.js?v=55.0"></script>
+  <script src="js/app.js?v=55.0"></script>
 </body>
 </html>

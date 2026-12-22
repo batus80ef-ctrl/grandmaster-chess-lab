@@ -1045,6 +1045,50 @@
     return 'Konumsal üstünlüğü ve taş koordinasyonunu artırıyor.';
   }
 
+  function computeHangingSquares(st) {
+    const PIECE_VALS = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 99 };
+    const pseudoByColor = {};
+    const getPseudo = (color) => {
+      if (!pseudoByColor[color]) {
+        const tmp = cloneState(st);
+        tmp.turn = color;
+        pseudoByColor[color] = generatePseudoMoves(tmp);
+      }
+      return pseudoByColor[color];
+    };
+    const hanging = [];
+    for (let sq = 0; sq < 64; sq++) {
+      const p = st.board[sq];
+      if (!p) continue;
+      const pType = p.toUpperCase();
+      if (pType === 'K') continue;
+      const myColor = pieceColor(p);
+      const oppColor = myColor === 'w' ? 'b' : 'w';
+      if (!isSquareAttacked(st.board, sq, oppColor)) continue;
+
+      const isProtected = isSquareAttacked(st.board, sq, myColor);
+      const pVal = PIECE_VALS[pType] || 1;
+      let minAttackerVal = 99;
+      const oppMoves = getPseudo(oppColor);
+      for (let i = 0; i < oppMoves.length; i++) {
+        const m = oppMoves[i];
+        if (m.to === sq) {
+          const av = PIECE_VALS[m.piece.toUpperCase()] || 1;
+          if (av < minAttackerVal) minAttackerVal = av;
+        }
+      }
+      if (!isProtected || minAttackerVal < pVal) {
+        hanging.push(sq);
+      }
+    }
+    return hanging;
+  }
+
+  function moveToSan(st, move, allLegal) {
+    const all = allLegal || generateLegalMoves(st);
+    return formatSAN(st, move, all, applyMoveToState(st, move));
+  }
+
   global.ChessRules = {
     START_FEN,
     ENDGAME_DRILLS,
@@ -1059,6 +1103,8 @@
     isSquareAttacked,
     findKing,
     computeSquareControl,
+    computeHangingSquares,
+    moveToSan,
     sqToRC,
     rcToSq,
     sqToAlg,
