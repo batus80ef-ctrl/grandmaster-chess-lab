@@ -403,8 +403,11 @@
         onDiscardSavedGame: () => {
           this._pendingAutosave = null;
           this._clearAutosave();
+          this.hud.setResumeStrip(false);
           this._showToast('Yeni maç başlatıldı');
         },
+        onMobileTabChange: (tab) => this._handleMobileTabChange(tab),
+        onStartConfiguredBotGame: (cfg) => this._startConfiguredBotGame(cfg),
         onFlipBoard: () => this._flipBoard(),
         onToggleBestArrow: () => {
           this.showBestArrow = !this.showBestArrow;
@@ -497,6 +500,7 @@
 
       // Apply saved player name or prompt on first launch
       this.hud.setPlayerName(this.playerName);
+      this._syncProfileSummary();
       if (!this._hasSavedPlayerName()) {
         this._pendingAutosave = savedGame;
         this.hud.showWelcomeNameModal();
@@ -567,6 +571,7 @@
         localStorage.setItem(PLAYER_NAME_KEY, clean);
       } catch (_) {}
       this.hud.setPlayerName(clean);
+      this._syncProfileSummary();
       this._showToast(`Oyuncu adı: ${clean}`);
       if (this._pendingAutosave) {
         const saved = this._pendingAutosave;
@@ -665,6 +670,7 @@
       } catch (_) {}
       this.scene3d.setTheme(t.key);
       this.hud.setThemeActive(t.key, t.label);
+      this._syncProfileSummary();
       if (!silent) this._showToast(t.toast);
     }
 
@@ -751,7 +757,73 @@
       this._showToast(`+${seconds / 60} dakika eklendi`);
     }
 
+    _handleMobileTabChange(tab) {
+      if (tab === 'play') {
+        if (!this._isPaused) {
+          this.scene3d?.setPaused?.(false);
+          this.scene3d?.handleResize?.();
+        }
+      } else {
+        this.scene3d?.setPaused?.(true);
+        if (tab === 'profile') this._syncProfileSummary();
+      }
+    }
+
+    _syncProfileSummary() {
+      const matches = this._loadCareerMatches();
+      let wins = 0;
+      for (const m of matches) {
+        if (m.result === 'win') wins++;
+      }
+      const total = matches.length;
+      const badges = AchievementsSystem ? AchievementsSystem.getAllWithStatus() : [];
+      const unlocked = badges.filter((b) => b.unlocked).length;
+      this.hud.updateProfileSummary({
+        name: this.playerName || 'OYUNCU',
+        matchesCount: total,
+        winRate: total ? (wins / total) * 100 : 0,
+        badgesUnlocked: unlocked,
+        badgesTotal: badges.length || 7,
+        themeLabel: THEMES[this.themeIdx]?.label || 'Klasik Ceviz'
+      });
+    }
+
+    _syncPostAnalysisStrip() {
+      const visible = !!(
+        (this.game?.result || this.isImportedPgn || this.sandboxSnapshot || this.viewingPly < this.game.getPlyCount()) &&
+        !this.puzzleState
+      );
+      const isGameOver = !!(this.game?.result && !this.sandboxSnapshot);
+      this.hud.setPostAnalysisStrip({ visible, isGameOver });
+    }
+
+    _startConfiguredBotGame(cfg = {}) {
+      if (cfg.bot) {
+        const prof = BOT_PROFILES.find((p) => p.key === cfg.bot);
+        if (prof) {
+          this.botProfile = prof.key;
+          this._setSkill(prof.skill, true);
+        }
+      }
+      if (cfg.side) {
+        this.sidePreference = cfg.side;
+        this.humanColor = cfg.side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : cfg.side;
+        this.hud.setSideActive(cfg.side);
+      }
+      if (cfg.handicap) {
+        this.handicap = cfg.handicap;
+        this.hud.setHandicapState(this.handicap, this.handicapTarget);
+      }
+      this.hud.setResumeStrip(false);
+      this._startScenario(cfg.chess960 ? 'chess960' : 'classic');
+      if (cfg.minutes && this.handicap !== 'time_odds') {
+        this._setTimeControl(cfg.minutes);
+      }
+    }
+
     _startScenario(scen, opts = {}) {
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
       if (scen !== 'online' && this.onlineMode) {
         this.onlineMode = false;
         this.mp?.disconnect(true);
@@ -889,6 +961,8 @@
         this.hud.showPgnImportError(parsed.error);
         return;
       }
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
 
       if (this.onlineMode) {
         this.onlineMode = false;
@@ -1004,6 +1078,7 @@
       this.hud.updateCapturedStrips(topEntry.capturedWhite, topEntry.capturedBlack);
       this._updateVariantOpeningBadge(this.game.history.slice(0, this.viewingPly + 1));
       this.hud.updateNotationAndChart(this.game, this.viewingPly);
+      this._syncPostAnalysisStrip();
     }
 
     _updateVariantOpeningBadge(historySlice) {
@@ -1116,6 +1191,7 @@
           this.hud.updateCapturedStrips(entry.capturedWhite, entry.capturedBlack);
           this._updateVariantOpeningBadge(this.game.history.slice(0, clamped + 1));
           this.hud.updateNotationAndChart(this.game, this.viewingPly);
+          this._syncPostAnalysisStrip();
           if (this.masterGameState) {
             this.hud.setMasterPlaybackBar(true, this.masterGameState.meta.title, this.masterGameState.playing, `${this.viewingPly}/${this.game.getPlyCount()}`);
           }
@@ -1751,6 +1827,8 @@
         isOnline: this.onlineMode,
         isTournamentMatch: !!(this.activeTournamentMatchId && this.passPlay)
       });
+      this._syncPostAnalysisStrip();
+      this._syncProfileSummary();
     }
 
     _computeGameReview(result = null) {
@@ -1930,15 +2008,21 @@
       this._pendingAutosave = saved;
       const moveNum = Math.ceil(saved.moves.length / 2);
       const sideText = saved.playerColor === 'b' ? 'Siyah' : 'Beyaz';
-      this.hud.showResumeModal(
-        `Yarım kalan maç (${moveNum}. hamle, taraf: ${sideText}) bulundu. Kaldığınız yerden ve saatlerle devam etmek ister misiniz?`
-      );
+      if (window.innerWidth <= 900) {
+        this.hud.setResumeStrip(true, `⏯ Yarım kalan maç (${moveNum}. hamle • ${sideText})`);
+      } else {
+        this.hud.showResumeModal(
+          `Yarım kalan maç (${moveNum}. hamle, taraf: ${sideText}) bulundu. Kaldığınız yerden ve saatlerle devam etmek ister misiniz?`
+        );
+      }
     }
 
     _resumePendingAutosave() {
       const saved = this._pendingAutosave;
       this._pendingAutosave = null;
       if (!saved) return;
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
@@ -2059,6 +2143,7 @@
       try {
         localStorage.removeItem(CAREER_KEY);
       } catch (_) {}
+      this._syncProfileSummary();
       this._openCareerModal();
       this._showToast('Kariyer istatistikleri sıfırlandı');
     }
@@ -2582,6 +2667,8 @@
     }
 
     _startOnlineMatch(info = {}) {
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
       this._clearAutosave();
       this.hud.hideOnlineModal();
       this.hud.hideGameOverModal();
@@ -2732,6 +2819,8 @@
     }
 
     _startFromCustomFEN(fen, analyzeOnly = false) {
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
       if (this.onlineMode) {
         this.onlineMode = false;
         this.onlineSpectator = false;
@@ -3061,6 +3150,9 @@
     _startPuzzleRush() {
       const all = (TacticalPuzzles?.list || []).slice();
       if (!all.length) return;
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
+      this.hud.setPostAnalysisStrip({ visible: false, isGameOver: false });
       const orderRank = { Kolay: 0, Orta: 1, Zor: 2 };
       all.sort((a, b) => (orderRank[a.difficulty] ?? 1) - (orderRank[b.difficulty] ?? 1));
 
@@ -3172,6 +3264,10 @@
       const item = idx >= 0 ? list[idx] : list[0];
       if (!item) return;
 
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
+      this.hud.setPostAnalysisStrip({ visible: false, isGameOver: false });
+
       this._sessionId++;
       this.engine.stop();
       this._clearTransientTimers();
@@ -3257,6 +3353,9 @@
         this._showToast(parsed.error || 'Maç yüklenemedi');
         return;
       }
+
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
 
       if (this.onlineMode) {
         this.onlineMode = false;
@@ -3371,6 +3470,7 @@
       AchievementsSystem.unlock(id, (badge) => {
         this.sound.playPromotion();
         NativeBridge?.hapticCheck();
+        this._syncProfileSummary();
         this._showToast(`🏅 Yeni Rozet: ${badge.icon} ${badge.title}!`, 3200);
       });
     }
@@ -3379,6 +3479,8 @@
       if (!EndgameTrainer) return;
       const drill = EndgameTrainer.getById(drillId);
       if (!drill) return;
+      this.hud.setMobileNavTab('play');
+      this.hud.setResumeStrip(false);
       if (this.onlineMode) {
         this.onlineMode = false;
         this.onlineSpectator = false;
@@ -3710,6 +3812,7 @@
             this.voice.setPreferredVoice(data.settings.voiceUri);
           }
         }
+        this._syncProfileSummary();
         this._showToast('✅ Yedek başarıyla içe aktarıldı!');
       } catch (_) {
         this._showToast('❌ Yedek JSON dosyası okunamadı');

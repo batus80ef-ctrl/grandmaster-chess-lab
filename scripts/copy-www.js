@@ -28,7 +28,7 @@ for (const item of ['index.html', 'css', 'js', 'vendor']) {
   }
 }
 
-const buildNum = Math.max(12, parseInt(process.env.GITHUB_RUN_NUMBER || '12', 10) || 12);
+const buildNum = Math.max(13, parseInt(process.env.GITHUB_RUN_NUMBER || '13', 10) || 13);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const versionStr = pkg.version || `2.0.${buildNum}`;
 

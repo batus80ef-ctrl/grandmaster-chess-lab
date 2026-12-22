@@ -91,9 +91,16 @@
         </div>
       </div>
       <div class="mob-top-icons">
-        <button type="button" id="mob-btn-theme" class="mob-icon-btn" aria-label="Tema Değiştir" title="Tema Değiştir">🎨</button>
-        <button type="button" id="mob-btn-view" class="mob-icon-btn mob-view-btn" aria-label="3D/2D Geçiş" title="3D / 2D Geçiş">3D</button>
         <button type="button" id="mob-btn-sound" class="mob-icon-btn" aria-label="Ses Aç/Kapat" title="Ses Aç/Kapat">🔊</button>
+      </div>
+    </div>
+
+    <!-- MOBILE INLINE RESUME BAR (Shown on Play tab only when unfinished match exists) -->
+    <div id="mob-resume-strip" class="mob-resume-strip glass-panel hidden" role="status">
+      <span class="mob-resume-text" id="mob-resume-text">⏯ Yarım kalan maç bulundu</span>
+      <div class="mob-resume-btns">
+        <button type="button" class="mini-btn cyan" id="mob-btn-resume-inline">▶ Devam Et</button>
+        <button type="button" class="blunder-dismiss-btn" id="mob-btn-resume-dismiss" aria-label="Kapat">✕</button>
       </div>
     </div>
 
@@ -115,11 +122,13 @@
       </div>
 
       <div class="stage-corner-tools">
-        <button type="button" id="btn-voice-cmd" class="glass-btn stage-tool-btn" title="Türkçe Sesli Hamle (Örn: At f3)">
+        <button type="button" id="mob-btn-view" class="glass-btn stage-tool-btn mob-stage-only-btn" aria-label="3D/2D Geçiş" title="3D / 2D Geçiş">3D</button>
+        <button type="button" id="mob-stage-btn-xray" class="glass-btn stage-tool-btn mob-stage-only-btn" aria-pressed="false" title="Motoru Gör (X-Ray)">👁</button>
+        <button type="button" id="btn-voice-cmd" class="glass-btn stage-tool-btn desktop-only-stage-tool" title="Türkçe Sesli Hamle (Örn: At f3)">
           <span>🎙</span>
         </button>
         <button type="button" id="btn-zen-mode" class="glass-btn stage-tool-btn" title="Odak / Zen Modu" aria-pressed="false">
-          <span>⛶</span> <span id="zen-btn-label">Zen</span>
+          <span>⛶</span> <span id="zen-btn-label" class="desktop-zen-lbl">Zen</span>
         </button>
         <button type="button" id="btn-flip-board" class="glass-btn cyan-glow stage-flip-btn" title="Tahtayı Çevir (F)">
           <span>⇅</span> <span>Tahtayı Çevir</span>
@@ -272,8 +281,20 @@
       </div>
     </div>
 
-    <!-- MOBILE FIXED BOTTOM ACTION BAR (Min 44px touch targets) -->
-    <nav class="mobile-action-bar glass-panel" id="mobile-action-bar" aria-label="Mobil Kontroller">
+    <!-- MOBILE POST-GAME / ANALYSIS TOOLBAR (Hidden during active play!) -->
+    <div id="mob-post-analysis-strip" class="mob-post-analysis-strip glass-panel hidden">
+      <button type="button" class="mini-btn" id="mob-post-heatmap">🔥 Isı Haritası</button>
+      <button type="button" class="mini-btn" id="mob-post-pawn-struct">♟ Piyon Yapısı</button>
+      <button type="button" class="mini-btn gold" id="mob-post-sandbox">🧪 Deneme Modu</button>
+      <button type="button" class="mini-btn cyan hidden" id="mob-post-share-card">🖼 Skor Kartı</button>
+    </div>
+
+    <!-- MOBILE PLAY QUICK ACTION BAR (4 Thumb Buttons) -->
+    <nav class="mobile-action-bar glass-panel" id="mobile-action-bar" aria-label="Oyun Kontrolleri">
+      <button type="button" class="mob-action-btn mob-action-primary" id="mob-btn-new-game-sheet">
+        <span class="mob-act-ico">➕</span>
+        <span class="mob-act-lbl">Yeni Oyun</span>
+      </button>
       <button type="button" class="mob-action-btn" id="mob-btn-undo">
         <span class="mob-act-ico">↶</span>
         <span class="mob-act-lbl">Geri Al</span>
@@ -282,17 +303,179 @@
         <span class="mob-act-ico">⇅</span>
         <span class="mob-act-lbl">Çevir</span>
       </button>
-      <button type="button" class="mob-action-btn" id="mob-btn-xray" aria-pressed="false" title="Motoru Gör (X-Ray)">
-        <span class="mob-act-ico">👁</span>
-        <span class="mob-act-lbl">X-Ray</span>
-      </button>
       <button type="button" class="mob-action-btn" id="mob-btn-analysis">
         <span class="mob-act-ico">📊</span>
         <span class="mob-act-lbl">Analiz</span>
       </button>
-      <button type="button" class="mob-action-btn" id="mob-btn-settings">
-        <span class="mob-act-ico">⚙</span>
-        <span class="mob-act-lbl">Ayarlar</span>
+    </nav>
+
+    <!-- MOBILE TAB SCREEN 2: ÇALIŞ (2x2 Card Grid) -->
+    <section id="mob-tab-study" class="mobile-tab-screen hidden" aria-label="Çalışma Modları">
+      <div class="mob-tab-header">
+        <h2>🎓 ÇALIŞ &amp; GELİŞTİR</h2>
+        <p>Taktik reflekslerini, oyun sonunu ve eski hatalarını güçlendir.</p>
+      </div>
+      <div class="mob-study-grid">
+        <button type="button" class="mob-card-tile" id="mob-study-puzzles">
+          <span class="mob-card-ico">🧩</span>
+          <strong class="mob-card-title">Bulmaca &amp; Rush</strong>
+          <span class="mob-card-desc">32 taktik bulmaca ve 3 dakikalık Puzzle Rush yarışı.</span>
+        </button>
+        <button type="button" class="mob-card-tile" id="mob-study-endgames">
+          <span class="mob-card-ico">🎓</span>
+          <strong class="mob-card-title">Oyun Sonu Eğitimi</strong>
+          <span class="mob-card-desc">Lucena, Philidor ve temel mat tekniklerini Stockfish ile çalış.</span>
+        </button>
+        <button type="button" class="mob-card-tile" id="mob-study-mistakes">
+          <span class="mob-card-ico">📓</span>
+          <strong class="mob-card-title">Hata Defteri</strong>
+          <span class="mob-card-desc">Maçlarda yaptığın ? ve ?? hatalarını tekrar çözerek sil.</span>
+        </button>
+        <button type="button" class="mob-card-tile" id="mob-study-masters">
+          <span class="mob-card-ico">🏛</span>
+          <strong class="mob-card-title">Efsanevi Maçlar</strong>
+          <span class="mob-card-desc">Morphy, Fischer, Kasparov ve Carlsen şaheserlerini izle.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- MOBILE TAB SCREEN 3: ARAÇLAR (Clean List Cards) -->
+    <section id="mob-tab-tools" class="mobile-tab-screen hidden" aria-label="Satranç Araçları">
+      <div class="mob-tab-header">
+        <h2>🛠 LABORATUVAR ARAÇLARI</h2>
+        <p>Tahta düzenleme, yerel lig turnuvası ve PGN analiz araçları.</p>
+      </div>
+      <div class="mob-tools-list">
+        <button type="button" class="mob-list-card" id="mob-tool-editor">
+          <span class="mob-card-ico">📐</span>
+          <div class="mob-list-body">
+            <strong class="mob-card-title">Pozisyon Kur (Board Editor)</strong>
+            <span class="mob-card-desc">Taş diz, FEN al ve Stockfish ile dene.</span>
+          </div>
+          <span class="mob-card-chev">›</span>
+        </button>
+        <button type="button" class="mob-list-card" id="mob-tool-tournament">
+          <span class="mob-card-ico">🏆</span>
+          <div class="mob-list-body">
+            <strong class="mob-card-title">Mini Turnuva (4 Kişilik Lig)</strong>
+            <span class="mob-card-desc">Round-Robin fikstür ve canlı puan tablosu.</span>
+          </div>
+          <span class="mob-card-chev">›</span>
+        </button>
+        <button type="button" class="mob-list-card" id="mob-tool-pgn-import">
+          <span class="mob-card-ico">📥</span>
+          <div class="mob-list-body">
+            <strong class="mob-card-title">PGN İçe Aktar &amp; Analiz Et</strong>
+            <span class="mob-card-desc">PGN metnini yapıştırıp 3D tahtada incele.</span>
+          </div>
+          <span class="mob-card-chev">›</span>
+        </button>
+        <div class="mob-list-card mob-list-split">
+          <div class="mob-list-head-row">
+            <span class="mob-card-ico">📤</span>
+            <div class="mob-list-body">
+              <strong class="mob-card-title">PGN / CSV Dışa Aktar</strong>
+              <span class="mob-card-desc">Aktif maçın notasyon veya analiz raporunu indir.</span>
+            </div>
+          </div>
+          <div class="mob-split-btns">
+            <button type="button" class="action-btn" id="mob-tool-pgn-export">⬇ PGN İndir</button>
+            <button type="button" class="action-btn" id="mob-tool-pgn-share">📤 PGN Paylaş</button>
+            <button type="button" class="action-btn" id="mob-tool-csv-export">📊 CSV İndir</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOBILE TAB SCREEN 4: PROFİL & AYARLAR (Accordion Cards) -->
+    <section id="mob-tab-profile" class="mobile-tab-screen hidden" aria-label="Profil ve Ayarlar">
+      <div class="mob-tab-header">
+        <h2>👤 PROFİL &amp; AYARLAR</h2>
+        <p>Kariyer rozetleri, tahta stili, ses ve veri yedekleme.</p>
+      </div>
+      <div class="mob-acc-list">
+        <details class="mob-acc-card" open>
+          <summary class="mob-acc-head">
+            <span>🏆 Oyuncu Adı, Kariyer &amp; Rozetler</span>
+            <span class="mob-acc-meta" id="mob-prof-name-badge">OYUNCU</span>
+          </summary>
+          <div class="mob-acc-body">
+            <p class="mob-acc-sub" id="mob-prof-stats-summary">Kariyer istatistiklerini, maç geçmişini ve 7 başarım rozetini gör.</p>
+            <div class="mob-acc-actions">
+              <button type="button" class="glass-btn gold-glow" id="mob-prof-open-career">📊 Kariyer &amp; Rozetleri Aç</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="mob-acc-card">
+          <summary class="mob-acc-head">
+            <span>🎨 Tahta Teması &amp; Taş Stili</span>
+            <span class="mob-acc-meta" id="mob-prof-theme-badge">Klasik Ceviz</span>
+          </summary>
+          <div class="mob-acc-body">
+            <div class="mob-sub-label">Tahta Teması</div>
+            <div class="theme-picker-grid">
+              <button type="button" class="theme-pick-btn active" data-theme="walnut">🪵 Ceviz</button>
+              <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
+              <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Yeşil</button>
+            </div>
+            <div class="mob-sub-label" style="margin-top:8px;">Taş Tasarımı</div>
+            <div class="theme-picker-grid">
+              <button type="button" class="piece-style-btn active" data-piece-style="staunton">♔ Staunton</button>
+              <button type="button" class="piece-style-btn" data-piece-style="matte_marble">🪨 Mermer</button>
+              <button type="button" class="piece-style-btn" data-piece-style="gold_bronze">🏆 Altın</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="mob-acc-card">
+          <summary class="mob-acc-head">
+            <span>🔊 Ses, Körleme Modu &amp; Kamera</span>
+            <span class="mob-acc-meta">Tercihler</span>
+          </summary>
+          <div class="mob-acc-body">
+            <div class="mob-acc-toggles">
+              <button type="button" class="glass-btn" id="mob-prof-voice-toggle">🗣 Türkçe Sesli Spiker Aç/Kapat</button>
+              <button type="button" class="glass-btn" id="mob-prof-voice-cmd">🎙 Sesli Komutla Hamle Yap</button>
+              <button type="button" class="glass-btn" id="mob-prof-blindfold">🙈 Körleme Modu Aç/Kapat</button>
+              <button type="button" class="glass-btn" id="mob-prof-cinematic">🎬 Sinematik Mat Kamerası</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="mob-acc-card">
+          <summary class="mob-acc-head">
+            <span>💾 Veri Yedekleme (.JSON)</span>
+            <span class="mob-acc-meta">Aktar</span>
+          </summary>
+          <div class="mob-acc-body">
+            <p class="mob-acc-sub">Tüm istatistik, rozet, hata defteri ve ayarlarını yedekle.</p>
+            <div class="backup-actions-row">
+              <button type="button" class="action-btn" id="mob-prof-backup-export">💾 Yedek İndir</button>
+              <button type="button" class="action-btn" id="mob-prof-backup-import">📂 Yedek Yükle</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- MOBILE FIXED 4-TAB BOTTOM NAVIGATION BAR (56px + Safe Area) -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Ana Sekmeler">
+      <button type="button" class="mob-nav-btn is-active" id="mob-nav-play" data-mob-tab="play">
+        <span class="mob-nav-ico">♟</span>
+        <span class="mob-nav-lbl">Oyna</span>
+      </button>
+      <button type="button" class="mob-nav-btn" id="mob-nav-study" data-mob-tab="study">
+        <span class="mob-nav-ico">🎓</span>
+        <span class="mob-nav-lbl">Çalış</span>
+      </button>
+      <button type="button" class="mob-nav-btn" id="mob-nav-tools" data-mob-tab="tools">
+        <span class="mob-nav-ico">🛠</span>
+        <span class="mob-nav-lbl">Araçlar</span>
+      </button>
+      <button type="button" class="mob-nav-btn" id="mob-nav-profile" data-mob-tab="profile">
+        <span class="mob-nav-ico">👤</span>
+        <span class="mob-nav-lbl">Profil</span>
       </button>
     </nav>
 
@@ -1130,6 +1313,79 @@
     </div>
   </div>
 
+  <!-- MOBILE NEW GAME 3-TAB BOTTOM SHEET -->
+  <div id="new-game-sheet-backdrop" class="mobile-sheet-backdrop" aria-hidden="true"></div>
+  <div id="new-game-sheet" class="new-game-sheet" data-ng-tab="bot" aria-hidden="true">
+    <div class="mobile-sheet-chrome">
+      <div class="sheet-handle-bar" aria-hidden="true"><span></span></div>
+      <div class="ng-sheet-head">
+        <h3>♟ YENİ OYUN BAŞLAT</h3>
+        <button type="button" class="sheet-close-btn" id="btn-close-ng-sheet" aria-label="Kapat">✕</button>
+      </div>
+      <div class="ng-tabs-row">
+        <button type="button" class="sheet-tab-btn active" data-ng-tab="bot">🤖 Bot'a Karşı</button>
+        <button type="button" class="sheet-tab-btn" data-ng-tab="online">🌐 Online Oda</button>
+        <button type="button" class="sheet-tab-btn" data-ng-tab="pass">👥 2 Kişi</button>
+      </div>
+    </div>
+    <div class="ng-sheet-body">
+      <div class="ng-pane" data-ng-pane="bot">
+        <div class="mob-sub-label">Rakip Seviyesi</div>
+        <div class="bot-profile-grid">
+          <button type="button" class="bot-profile-btn" data-bot="acemi"><span class="bot-name">Acemi</span><span class="bot-elo">~800</span></button>
+          <button type="button" class="bot-profile-btn" data-bot="club"><span class="bot-name">Kulüp</span><span class="bot-elo">~1300</span></button>
+          <button type="button" class="bot-profile-btn" data-bot="candidate"><span class="bot-name">Usta Adayı</span><span class="bot-elo">~1800</span></button>
+          <button type="button" class="bot-profile-btn active" data-bot="gm"><span class="bot-name">Büyükusta</span><span class="bot-elo">Max SF</span></button>
+        </div>
+
+        <div class="mob-sub-label" style="margin-top:8px;">Süre Kontrolü</div>
+        <div class="ng-time-grid">
+          <button type="button" class="tc-btn" data-minutes="1">1 Dk</button>
+          <button type="button" class="tc-btn" data-minutes="3">3 Dk</button>
+          <button type="button" class="tc-btn" data-minutes="5">5 Dk</button>
+          <button type="button" class="tc-btn active" data-minutes="10">10 Dk</button>
+        </div>
+
+        <div class="mob-sub-label" style="margin-top:8px;">Varyant &amp; Taraf</div>
+        <div class="ng-variant-row">
+          <button type="button" class="side-btn active" id="ng-var-standard">♟ Standart</button>
+          <button type="button" class="side-btn" id="ng-var-chess960">🎲 Chess960</button>
+        </div>
+        <div class="side-grid" style="margin-top:6px;">
+          <button type="button" class="side-btn active" data-side="w">♔ Beyaz</button>
+          <button type="button" class="side-btn" data-side="b">♚ Siyah</button>
+          <button type="button" class="side-btn" data-side="random">🎲 Rastgele</button>
+        </div>
+
+        <div class="mob-sub-label" style="margin-top:8px;">Handikap / Avantaj</div>
+        <div class="handicap-grid">
+          <button type="button" class="handicap-btn active" data-handicap="none">Standart</button>
+          <button type="button" class="handicap-btn" data-handicap="no_queen">Vezirsiz</button>
+          <button type="button" class="handicap-btn" data-handicap="no_rook">Kalesiz</button>
+          <button type="button" class="handicap-btn" data-handicap="no_knight">Atsız</button>
+          <button type="button" class="handicap-btn" data-handicap="time_odds">3v10 Dk</button>
+        </div>
+
+        <div class="ng-start-cta">
+          <button type="button" class="glass-btn gold-glow" id="mob-ng-start-bot" style="width:100%;">♟ Maçı Başlat</button>
+        </div>
+      </div>
+
+      <div class="ng-pane hidden" data-ng-pane="online">
+        <p class="modal-sub">Sunucusuz WebRTC ile arkadaşınızla anında oda kurun veya oda koduyla katılın.</p>
+        <div class="ng-online-actions">
+          <button type="button" class="glass-btn gold-glow" id="mob-ng-open-online-modal" style="width:100%;">🌐 Online Oda Kur / Katıl / İzle</button>
+        </div>
+      </div>
+
+      <div class="ng-pane hidden" data-ng-pane="pass">
+        <p class="modal-sub">İnternet olmadan iki kişi aynı telefonda karşılıklı oynayın.</p>
+        <button type="button" class="glass-btn cyan-glow" id="mob-ng-start-pass" style="width:100%; margin-bottom:8px;">👥 2 Kişilik Maçı Başlat</button>
+        <button type="button" class="glass-btn" id="mob-ng-pass-rotate" style="width:100%;">🔄 Her Hamlede 180° Döndür</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ANDROID EXIT CONFIRMATION MODAL -->
   <div id="exit-confirm-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel exit-confirm-card">
@@ -1146,23 +1402,23 @@
   <script src="vendor/peerjs/peerjs.min.js"></script>
 
   <!-- Grandmaster Chess Lab Modules -->
-  <script src="js/app-version.js?v=56.0"></script>
-  <script src="js/chess-rules.js?v=56.0"></script>
-  <script src="js/openings.js?v=56.0"></script>
-  <script src="js/puzzles.js?v=56.0"></script>
-  <script src="js/endgames.js?v=56.0"></script>
-  <script src="js/achievements.js?v=56.0"></script>
-  <script src="js/tournament.js?v=56.0"></script>
-  <script src="js/master-games.js?v=56.0"></script>
-  <script src="js/multiplayer.js?v=56.0"></script>
-  <script src="js/voice.js?v=56.0"></script>
-  <script src="js/share-card.js?v=56.0"></script>
-  <script src="js/chess-ai.js?v=56.0"></script>
-  <script src="js/stockfish-bridge.js?v=56.0"></script>
-  <script src="js/audio.js?v=56.0"></script>
-  <script src="js/native-bridge.js?v=56.0"></script>
-  <script src="js/scene3d.js?v=56.0"></script>
-  <script src="js/hud.js?v=56.0"></script>
-  <script src="js/app.js?v=56.0"></script>
+  <script src="js/app-version.js?v=58.0"></script>
+  <script src="js/chess-rules.js?v=58.0"></script>
+  <script src="js/openings.js?v=58.0"></script>
+  <script src="js/puzzles.js?v=58.0"></script>
+  <script src="js/endgames.js?v=58.0"></script>
+  <script src="js/achievements.js?v=58.0"></script>
+  <script src="js/tournament.js?v=58.0"></script>
+  <script src="js/master-games.js?v=58.0"></script>
+  <script src="js/multiplayer.js?v=58.0"></script>
+  <script src="js/voice.js?v=58.0"></script>
+  <script src="js/share-card.js?v=58.0"></script>
+  <script src="js/chess-ai.js?v=58.0"></script>
+  <script src="js/stockfish-bridge.js?v=58.0"></script>
+  <script src="js/audio.js?v=58.0"></script>
+  <script src="js/native-bridge.js?v=58.0"></script>
+  <script src="js/scene3d.js?v=58.0"></script>
+  <script src="js/hud.js?v=58.0"></script>
+  <script src="js/app.js?v=58.0"></script>
 </body>
 </html>

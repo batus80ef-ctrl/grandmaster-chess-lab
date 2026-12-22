@@ -2708,6 +2708,12 @@ body.zen-mode #btn-zen-mode {
 .mobile-top-bar,
 .mobile-player-bar,
 .mobile-action-bar,
+.mobile-bottom-nav,
+.mobile-tab-screen,
+.mob-resume-strip,
+.mob-post-analysis-strip,
+.mob-stage-only-btn,
+.new-game-sheet,
 .mobile-sheet-backdrop,
 .mobile-sheet-chrome,
 .mobile-only-sheet-section {
@@ -2741,25 +2747,54 @@ body.zen-mode #btn-zen-mode {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     padding:
       calc(6px + env(safe-area-inset-top))
       calc(8px + env(safe-area-inset-right))
-      calc(6px + env(safe-area-inset-bottom))
+      calc(62px + env(safe-area-inset-bottom))
       calc(8px + env(safe-area-inset-left));
   }
 
-  /* Hide desktop-only header, floating flip btn & desktop bestmove bar */
+  /* Hide desktop-only header, floating flip btn, voice mic corner & desktop bestmove bar */
   .top-telemetry-header,
   .stage-flip-btn,
-  .bestmove-bar {
+  .bestmove-bar,
+  .desktop-only-stage-tool,
+  .desktop-zen-lbl,
+  #sheet-tab-settings {
     display: none !important;
+  }
+
+  .mob-stage-only-btn {
+    display: inline-flex !important;
   }
 
   .mobile-top-bar,
   .mobile-player-bar,
   .mobile-action-bar {
     display: flex;
+  }
+
+  /* Hide mobile play cockpit when viewing Çalış / Araçlar / Profil tabs */
+  body[data-mob-tab="study"] .mobile-top-bar,
+  body[data-mob-tab="study"] #center-stage,
+  body[data-mob-tab="study"] .mobile-player-bar,
+  body[data-mob-tab="study"] .mobile-action-bar,
+  body[data-mob-tab="study"] .mob-resume-strip,
+  body[data-mob-tab="study"] .mob-post-analysis-strip,
+  body[data-mob-tab="tools"] .mobile-top-bar,
+  body[data-mob-tab="tools"] #center-stage,
+  body[data-mob-tab="tools"] .mobile-player-bar,
+  body[data-mob-tab="tools"] .mobile-action-bar,
+  body[data-mob-tab="tools"] .mob-resume-strip,
+  body[data-mob-tab="tools"] .mob-post-analysis-strip,
+  body[data-mob-tab="profile"] .mobile-top-bar,
+  body[data-mob-tab="profile"] #center-stage,
+  body[data-mob-tab="profile"] .mobile-player-bar,
+  body[data-mob-tab="profile"] .mobile-action-bar,
+  body[data-mob-tab="profile"] .mob-resume-strip,
+  body[data-mob-tab="profile"] .mob-post-analysis-strip {
+    display: none !important;
   }
 
   /* Avoid expensive WebGL framebuffer blur readback & SVG turbulence on mobile GPUs */
@@ -3119,11 +3154,405 @@ body.zen-mode #btn-zen-mode {
   .mobile-action-bar {
     flex-shrink: 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
     padding: 5px 6px;
     border-radius: 10px;
     width: 100%;
+  }
+
+  .mob-action-primary {
+    border-color: rgba(224, 180, 84, 0.55) !important;
+    background: linear-gradient(180deg, rgba(224, 180, 84, 0.24), rgba(140, 102, 28, 0.14)) !important;
+    color: #fff3cc !important;
+  }
+
+  .mob-resume-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    flex-shrink: 0;
+  }
+
+  .mob-resume-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: #e0f2fe;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mob-resume-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .mob-post-analysis-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 5px;
+    border-radius: 9px;
+    flex-shrink: 0;
+  }
+
+  .mob-post-analysis-strip .mini-btn {
+    min-height: 44px;
+    font-size: 11px;
+  }
+
+  /* Fixed Bottom 4-Tab Navigation Bar */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 46;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding: 4px 6px env(safe-area-inset-bottom);
+    background: rgba(12, 9, 6, 0.98);
+    border-top: 1px solid rgba(224, 180, 84, 0.34);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+  }
+
+  .mob-nav-btn {
+    cursor: pointer;
+    min-width: 44px;
+    min-height: 46px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-family: var(--font-ui);
+    transition: color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .mob-nav-btn.is-active {
+    color: var(--gold-bright);
+    background: rgba(224, 180, 84, 0.14);
+  }
+
+  .mob-nav-ico {
+    font-size: 17px;
+    line-height: 1.05;
+  }
+
+  .mob-nav-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  /* Clean Full-Screen Tab Views (Çalış, Araçlar, Profil) */
+  .mobile-tab-screen {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 2px 12px;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+
+  .mob-tab-header {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(24, 17, 12, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .mob-tab-header h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--gold-bright);
+  }
+
+  .mob-tab-header p {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.3;
+  }
+
+  .mob-study-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mob-card-tile,
+  .mob-list-card,
+  .mob-acc-card {
+    text-align: left;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(165deg, rgba(30, 21, 15, 0.94), rgba(14, 10, 7, 0.96));
+    color: var(--text-main);
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  .mob-card-tile {
+    cursor: pointer;
+    min-height: 126px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .mob-card-tile:active,
+  .mob-list-card:active {
+    transform: scale(0.985);
+  }
+
+  .mob-card-ico {
+    font-size: 22px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .mob-card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.25;
+  }
+
+  .mob-card-desc {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1.3;
+  }
+
+  .mob-tools-list,
+  .mob-acc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mob-list-card {
+    cursor: pointer;
+    width: 100%;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mob-list-card.mob-list-split {
+    cursor: default;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .mob-list-head-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mob-list-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mob-card-chev {
+    font-size: 18px;
+    color: var(--gold-bright);
+    flex-shrink: 0;
+  }
+
+  .mob-split-btns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mob-split-btns .action-btn {
+    min-height: 44px;
+    font-size: 10.5px;
+  }
+
+  .mob-acc-card {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .mob-acc-head {
+    cursor: pointer;
+    list-style: none;
+    min-height: 48px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .mob-acc-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .mob-acc-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--gold-bright);
+    flex-shrink: 0;
+  }
+
+  .mob-acc-body {
+    padding: 0 12px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .mob-acc-sub {
+    margin: 8px 0;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .mob-sub-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin: 8px 0 5px;
+    text-transform: uppercase;
+  }
+
+  .mob-acc-toggles {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .mob-acc-toggles .glass-btn,
+  .mob-acc-body .glass-btn,
+  .mob-acc-body .theme-pick-btn,
+  .mob-acc-body .piece-style-btn,
+  .mob-acc-body .action-btn {
+    min-height: 44px;
+    width: 100%;
+    text-align: center;
+  }
+
+  /* 3-Tab New Game Bottom Sheet */
+  .new-game-sheet {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100vw;
+    height: min(82dvh, 660px);
+    z-index: 48;
+    border-radius: 18px 18px 0 0;
+    overflow: hidden;
+    background: linear-gradient(175deg, rgba(30, 21, 15, 0.99) 0%, rgba(12, 9, 6, 0.99) 100%);
+    border-top: 1px solid rgba(224, 180, 84, 0.55);
+    box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.85);
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateY(105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  .new-game-sheet.is-open {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .ng-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ng-sheet-head h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 14px;
+    color: var(--gold-bright);
+  }
+
+  .ng-tabs-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ng-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px 16px;
+  }
+
+  .ng-time-grid,
+  .ng-variant-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ng-variant-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ng-start-cta {
+    margin-top: 12px;
+  }
+
+  .new-game-sheet .bot-profile-btn,
+  .new-game-sheet .tc-btn,
+  .new-game-sheet .side-btn,
+  .new-game-sheet .handicap-btn,
+  .new-game-sheet .glass-btn {
+    min-height: 44px;
+    min-width: 0;
+  }
+
+  body.zen-mode #mobile-bottom-nav,
+  body.zen-mode .mob-resume-strip,
+  body.zen-mode .mob-post-analysis-strip {
+    display: none !important;
   }
 
   .mob-action-btn {
@@ -3548,7 +3977,7 @@ body.zen-mode #btn-zen-mode {
   }
 
   .stage-corner-tools {
-    top: 30px;
+    top: 8px;
     bottom: auto;
     right: 6px;
     gap: 5px;

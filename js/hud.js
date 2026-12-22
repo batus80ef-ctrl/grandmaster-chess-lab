@@ -158,12 +158,40 @@
 
       this.elMobEvalReadout = document.getElementById('mob-eval-readout');
       this.elMobCoachTipText = document.getElementById('mob-coach-tip-text');
-      this.elMobBtnTheme = document.getElementById('mob-btn-theme');
       this.elMobBtnView = document.getElementById('mob-btn-view');
       this.elMobBtnSound = document.getElementById('mob-btn-sound');
-      this.elMobBtnXray = document.getElementById('mob-btn-xray');
+      this.elMobBtnXray = document.getElementById('mob-stage-btn-xray');
       this.elMobBtnAnalysis = document.getElementById('mob-btn-analysis');
-      this.elMobBtnSettings = document.getElementById('mob-btn-settings');
+      this.elMobBtnNewGameSheet = document.getElementById('mob-btn-new-game-sheet');
+
+      // v2.2.0 Mobile 4-Tab Nav, Tab Screens & New Game Bottom Sheet
+      this.elMobBottomNav = document.getElementById('mobile-bottom-nav');
+      this.mobNavBtns = document.querySelectorAll('#mobile-bottom-nav .mob-nav-btn');
+      this.elMobTabStudy = document.getElementById('mob-tab-study');
+      this.elMobTabTools = document.getElementById('mob-tab-tools');
+      this.elMobTabProfile = document.getElementById('mob-tab-profile');
+      this.elMobResumeStrip = document.getElementById('mob-resume-strip');
+      this.elMobResumeText = document.getElementById('mob-resume-text');
+      this.elMobPostAnalysisStrip = document.getElementById('mob-post-analysis-strip');
+      this.elMobPostPawnStructBtn = document.getElementById('mob-post-pawn-struct');
+      this.elMobPostShareCard = document.getElementById('mob-post-share-card');
+      this.elMobProfNameBadge = document.getElementById('mob-prof-name-badge');
+      this.elMobProfStatsSummary = document.getElementById('mob-prof-stats-summary');
+      this.elMobProfThemeBadge = document.getElementById('mob-prof-theme-badge');
+      this.elMobProfVoiceBtn = document.getElementById('mob-prof-voice-toggle');
+      this.elMobProfVoiceCmdBtn = document.getElementById('mob-prof-voice-cmd');
+      this.elMobProfBlindfoldBtn = document.getElementById('mob-prof-blindfold');
+      this.elMobProfCinematicBtn = document.getElementById('mob-prof-cinematic');
+
+      this.elNewGameSheet = document.getElementById('new-game-sheet');
+      this.elNewGameSheetBackdrop = document.getElementById('new-game-sheet-backdrop');
+      this.elNewGameChrome = this.elNewGameSheet?.querySelector('.mobile-sheet-chrome') || null;
+      this.elMobNgPassRotateBtn = document.getElementById('mob-ng-pass-rotate');
+      this._ngSheetOpen = false;
+      this._ngTab = 'bot';
+      this._ngDraft = { bot: 'gm', minutes: 10, chess960: false, side: 'w', handicap: 'none' };
+      this._activeMobTab = 'play';
+      if (document.body) document.body.dataset.mobTab = 'play';
 
       this.elMobOpeningBadge = document.getElementById('mob-opening-badge');
       this.elBlunderBanner = document.getElementById('blunder-recovery-banner');
@@ -295,7 +323,8 @@
       this.elArrowsBtn?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
       this.elXrayHeaderBtn?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
       this.elHeatmapBtn?.addEventListener('click', () => this.cb.onToggleHeatmap?.());
-      this.botProfileBtns?.forEach((btn) => {
+      document.querySelectorAll('.bot-profile-btn').forEach((btn) => {
+        if (btn.closest('#new-game-sheet')) return;
         btn.addEventListener('click', () => this.cb.onSelectBotProfile?.(btn.dataset.bot));
       });
       this.themePickBtns?.forEach((btn) => {
@@ -393,7 +422,8 @@
       document.getElementById('go-share-card')?.addEventListener('click', () => this.cb.onShareMatchCard?.());
 
       // v2.1.0 Pro Max Listeners
-      this.handicapBtns?.forEach((btn) => {
+      document.querySelectorAll('.handicap-btn').forEach((btn) => {
+        if (btn.closest('#new-game-sheet')) return;
         btn.addEventListener('click', () => this.cb.onSelectHandicap?.(btn.dataset.handicap || 'none'));
       });
       this.elBtnHandicapTarget?.addEventListener('click', () => this.cb.onToggleHandicapTarget?.());
@@ -590,7 +620,8 @@
       bindCardCareer(this.elCardWhite, 'w');
       bindCardCareer(this.elCardBlack, 'b');
 
-      document.querySelectorAll('.side-btn').forEach((btn) => {
+      document.querySelectorAll('.side-btn[data-side]').forEach((btn) => {
+        if (btn.closest('#new-game-sheet')) return;
         btn.addEventListener('click', () => {
           this.setSideActive(btn.dataset.side);
           this.cb.onSideSelect?.(btn.dataset.side);
@@ -676,9 +707,9 @@
       });
 
       document.querySelectorAll('.tc-btn').forEach((btn) => {
+        if (btn.closest('#new-game-sheet')) return;
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.tc-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
+          this.setTimeControlActive(parseInt(btn.dataset.minutes, 10));
           this.cb.onTimeControlChange?.(parseInt(btn.dataset.minutes, 10));
         });
       });
@@ -769,22 +800,140 @@
         }
       });
 
-      // Mobile Top Bar, Action Bar, Bottom Sheet & Exit Confirm
-      this.elMobBtnTheme?.addEventListener('click', () => this.cb.onCycleTheme?.());
+      // Mobile Top Bar, Action Bar, Bottom Nav, Tab Screens & New Game Bottom Sheet
       this.elMobBtnView?.addEventListener('click', () => this.cb.onToggleView?.());
       this.elMobBtnSound?.addEventListener('click', () => this.cb.onToggleSound?.());
 
       document.getElementById('mob-btn-undo')?.addEventListener('click', () => this.cb.onUndo?.());
       document.getElementById('mob-btn-flip')?.addEventListener('click', () => this.cb.onFlipBoard?.());
       this.elMobBtnXray?.addEventListener('click', () => this.cb.onToggleBestArrow?.());
+      this.elMobBtnNewGameSheet?.addEventListener('click', () => {
+        if (this._ngSheetOpen) this.closeNewGameSheet();
+        else this.openNewGameSheet('bot');
+      });
       this.elMobBtnAnalysis?.addEventListener('click', () => {
         if (this._sheetOpen && this._sheetTab === 'analysis') this.closeMobileSheet();
         else this.openMobileSheet('analysis');
       });
-      this.elMobBtnSettings?.addEventListener('click', () => {
-        if (this._sheetOpen && this._sheetTab === 'settings') this.closeMobileSheet();
-        else this.openMobileSheet('settings');
+
+      // Inline Resume Strip
+      document.getElementById('mob-btn-resume-inline')?.addEventListener('click', () => {
+        this.setResumeStrip(false);
+        this.cb.onResumeSavedGame?.();
       });
+      document.getElementById('mob-btn-resume-dismiss')?.addEventListener('click', () => {
+        this.setResumeStrip(false);
+        this.cb.onDiscardSavedGame?.();
+      });
+
+      // Post-Game / Analysis Floating Strip
+      document.getElementById('mob-post-heatmap')?.addEventListener('click', () => {
+        this.cb.onOpenPieceHeatmap?.('all');
+      });
+      this.elMobPostPawnStructBtn?.addEventListener('click', () => {
+        this.cb.onTogglePawnStructure?.();
+      });
+      document.getElementById('mob-post-sandbox')?.addEventListener('click', () => {
+        this.cb.onEnterSandbox?.();
+      });
+      this.elMobPostShareCard?.addEventListener('click', () => {
+        this.cb.onShareMatchCard?.();
+      });
+
+      // 4-Tab Fixed Bottom Navigation Bar
+      this.mobNavBtns?.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.setMobileNavTab(btn.dataset.mobTab || 'play');
+        });
+      });
+
+      // Study Tab 2x2 Grid
+      document.getElementById('mob-study-puzzles')?.addEventListener('click', () => this.cb.onOpenPuzzlesModal?.());
+      document.getElementById('mob-study-endgames')?.addEventListener('click', () => this.cb.onOpenEndgamesModal?.());
+      document.getElementById('mob-study-mistakes')?.addEventListener('click', () => this.cb.onOpenMistakesModal?.());
+      document.getElementById('mob-study-masters')?.addEventListener('click', () => this.cb.onOpenMastersModal?.());
+
+      // Tools Tab List Cards
+      document.getElementById('mob-tool-editor')?.addEventListener('click', () => this.cb.onOpenBoardEditor?.());
+      document.getElementById('mob-tool-tournament')?.addEventListener('click', () => this.cb.onOpenTournamentModal?.());
+      document.getElementById('mob-tool-pgn-import')?.addEventListener('click', () => this.showPgnImportModal());
+      document.getElementById('mob-tool-pgn-export')?.addEventListener('click', () => this.cb.onExportPGN?.());
+      document.getElementById('mob-tool-pgn-share')?.addEventListener('click', () => this.cb.onSharePGN?.());
+      document.getElementById('mob-tool-csv-export')?.addEventListener('click', () => this.cb.onExportCSV?.());
+
+      // Profile Tab Accordions & Toggles
+      document.getElementById('mob-prof-open-career')?.addEventListener('click', () => this.cb.onOpenCareer?.());
+      this.elMobProfVoiceBtn?.addEventListener('click', () => this.cb.onToggleVoice?.());
+      this.elMobProfVoiceCmdBtn?.addEventListener('click', () => {
+        this.setMobileNavTab('play');
+        this.cb.onVoiceCommandTrigger?.();
+      });
+      this.elMobProfBlindfoldBtn?.addEventListener('click', () => this.cb.onToggleBlindfold?.());
+      this.elMobProfCinematicBtn?.addEventListener('click', () => this.cb.onToggleCinematicMate?.());
+      document.getElementById('mob-prof-backup-export')?.addEventListener('click', () => this.cb.onExportBackup?.());
+      document.getElementById('mob-prof-backup-import')?.addEventListener('click', () => {
+        if (this.elBackupFileInput) {
+          this.elBackupFileInput.value = '';
+          this.elBackupFileInput.click();
+        }
+      });
+
+      // New Game 3-Tab Bottom Sheet
+      document.getElementById('btn-close-ng-sheet')?.addEventListener('click', () => this.closeNewGameSheet());
+      this.elNewGameSheetBackdrop?.addEventListener('click', () => this.closeNewGameSheet());
+      this.elNewGameSheet?.querySelectorAll('.sheet-tab-btn[data-ng-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => this.setNewGameSheetTab(btn.dataset.ngTab || 'bot'));
+      });
+      this.elNewGameSheet?.querySelectorAll('.bot-profile-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._ngDraft.bot = btn.dataset.bot || 'gm';
+          this.elNewGameSheet.querySelectorAll('.bot-profile-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+      this.elNewGameSheet?.querySelectorAll('.tc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._ngDraft.minutes = parseInt(btn.dataset.minutes, 10) || 10;
+          this.elNewGameSheet.querySelectorAll('.tc-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+      document.getElementById('ng-var-standard')?.addEventListener('click', () => {
+        this._ngDraft.chess960 = false;
+        document.getElementById('ng-var-standard')?.classList.add('active');
+        document.getElementById('ng-var-chess960')?.classList.remove('active');
+      });
+      document.getElementById('ng-var-chess960')?.addEventListener('click', () => {
+        this._ngDraft.chess960 = true;
+        document.getElementById('ng-var-chess960')?.classList.add('active');
+        document.getElementById('ng-var-standard')?.classList.remove('active');
+      });
+      this.elNewGameSheet?.querySelectorAll('.side-btn[data-side]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._ngDraft.side = btn.dataset.side || 'w';
+          this.elNewGameSheet.querySelectorAll('.side-btn[data-side]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+      this.elNewGameSheet?.querySelectorAll('.handicap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._ngDraft.handicap = btn.dataset.handicap || 'none';
+          this.elNewGameSheet.querySelectorAll('.handicap-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+      document.getElementById('mob-ng-start-bot')?.addEventListener('click', () => {
+        const cfg = { ...this._ngDraft };
+        this.closeNewGameSheet();
+        this.setMobileNavTab('play');
+        this.cb.onStartConfiguredBotGame?.(cfg);
+      });
+      document.getElementById('mob-ng-open-online-modal')?.addEventListener('click', () => {
+        this.closeNewGameSheet();
+        this.showOnlineModal();
+      });
+      document.getElementById('mob-ng-start-pass')?.addEventListener('click', () => {
+        this.closeNewGameSheet();
+        this.setMobileNavTab('play');
+        this.cb.onScenarioSelect?.('pass_play');
+      });
+      this.elMobNgPassRotateBtn?.addEventListener('click', () => this.cb.onTogglePassPlayRotate?.());
 
       document.getElementById('mob-sheet-pgn-import')?.addEventListener('click', () => {
         this.closeMobileSheet();
@@ -812,7 +961,7 @@
       bindMobileCardCareer(this.elMobOppCard, 'top');
       bindMobileCardCareer(this.elMobUserCard, 'bot');
 
-      document.querySelectorAll('.sheet-tab-btn').forEach((btn) => {
+      this.elDrawerShell?.querySelectorAll('.sheet-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.setMobileSheetTab(btn.dataset.sheetTab || 'analysis');
         });
@@ -820,35 +969,36 @@
       document.getElementById('btn-close-sheet')?.addEventListener('click', () => this.closeMobileSheet());
       this.elSheetBackdrop?.addEventListener('click', () => this.closeMobileSheet());
 
-      if (this.elSheetChrome && this.elDrawerShell) {
+      const bindSheetSwipeDown = (chromeEl, shellEl, isOpenFn, closeFn) => {
+        if (!chromeEl || !shellEl) return;
         let dragStartY = 0;
         let dragDelta = 0;
         let dragging = false;
-        this.elSheetChrome.addEventListener('touchstart', (e) => {
-          if (!this._sheetOpen || e.touches.length !== 1) return;
+        chromeEl.addEventListener('touchstart', (e) => {
+          if (!isOpenFn() || e.touches.length !== 1) return;
           if (e.target.closest('button')) return;
           dragStartY = e.touches[0].clientY;
           dragDelta = 0;
           dragging = true;
-          this.elDrawerShell.style.transition = 'none';
+          shellEl.style.transition = 'none';
         }, { passive: true });
-        this.elSheetChrome.addEventListener('touchmove', (e) => {
+        chromeEl.addEventListener('touchmove', (e) => {
           if (!dragging || e.touches.length !== 1) return;
           dragDelta = Math.max(0, e.touches[0].clientY - dragStartY);
-          this.elDrawerShell.style.transform = `translateY(${dragDelta}px)`;
+          shellEl.style.transform = `translateY(${dragDelta}px)`;
         }, { passive: true });
         const finishDrag = () => {
           if (!dragging) return;
           dragging = false;
-          this.elDrawerShell.style.transition = '';
-          this.elDrawerShell.style.transform = '';
-          if (dragDelta > 70) {
-            this.closeMobileSheet();
-          }
+          shellEl.style.transition = '';
+          shellEl.style.transform = '';
+          if (dragDelta > 70) closeFn();
         };
-        this.elSheetChrome.addEventListener('touchend', finishDrag);
-        this.elSheetChrome.addEventListener('touchcancel', finishDrag);
-      }
+        chromeEl.addEventListener('touchend', finishDrag);
+        chromeEl.addEventListener('touchcancel', finishDrag);
+      };
+      bindSheetSwipeDown(this.elSheetChrome, this.elDrawerShell, () => this._sheetOpen, () => this.closeMobileSheet());
+      bindSheetSwipeDown(this.elNewGameChrome, this.elNewGameSheet, () => this._ngSheetOpen, () => this.closeNewGameSheet());
 
       document.getElementById('btn-exit-cancel')?.addEventListener('click', () => this.hideExitConfirmModal());
       document.getElementById('btn-exit-confirm')?.addEventListener('click', () => this.cb.onConfirmExit?.());
@@ -897,10 +1047,18 @@
     }
 
     updatePassPlayRotateOption(visible, enabled) {
-      if (!this.elPassPlayRotateBtn) return;
-      this.elPassPlayRotateBtn.classList.toggle('hidden', !visible);
-      this.elPassPlayRotateBtn.classList.toggle('is-on', !!enabled);
-      this.elPassPlayRotateBtn.setAttribute('aria-pressed', String(!!enabled));
+      if (this.elPassPlayRotateBtn) {
+        this.elPassPlayRotateBtn.classList.toggle('hidden', !visible);
+        this.elPassPlayRotateBtn.classList.toggle('is-on', !!enabled);
+        this.elPassPlayRotateBtn.setAttribute('aria-pressed', String(!!enabled));
+      }
+      if (this.elMobNgPassRotateBtn) {
+        this.elMobNgPassRotateBtn.classList.toggle('is-on', !!enabled);
+        this.elMobNgPassRotateBtn.setAttribute('aria-pressed', String(!!enabled));
+        this.elMobNgPassRotateBtn.textContent = enabled
+          ? '🔄 Her Hamlede 180° Döndür: AÇIK'
+          : '🔄 Her Hamlede 180° Döndür: KAPALI';
+      }
     }
 
     updateEngineStatus({ mode, skill, elo, scenarioLabel }) {
@@ -1002,7 +1160,8 @@
     }
 
     setSideActive(sidePref) {
-      document.querySelectorAll('.side-btn').forEach((b) => {
+      if (sidePref) this._ngDraft.side = sidePref;
+      document.querySelectorAll('.side-btn[data-side]').forEach((b) => {
         b.classList.toggle('active', b.dataset.side === sidePref);
       });
     }
@@ -1118,6 +1277,7 @@
     }
 
     setTimeControlActive(minutes) {
+      if (minutes) this._ngDraft.minutes = minutes;
       document.querySelectorAll('.tc-btn').forEach((b) => {
         b.classList.toggle('active', parseInt(b.dataset.minutes, 10) === minutes);
       });
@@ -1197,7 +1357,8 @@
     }
 
     setBotProfileActive(botKey) {
-      this.botProfileBtns?.forEach((btn) => {
+      if (botKey) this._ngDraft.bot = botKey;
+      document.querySelectorAll('.bot-profile-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.bot === botKey);
       });
     }
@@ -1208,7 +1369,10 @@
       this.themePickBtns?.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.theme === themeKey);
       });
-      if (label) this.updateThemeLabel(label);
+      if (label) {
+        this.updateThemeLabel(label);
+        if (this.elMobProfThemeBadge) this.elMobProfThemeBadge.textContent = label;
+      }
     }
 
     showBlunderBanner(msg, autoHideMs = 6000) {
@@ -1227,6 +1391,7 @@
 
     showResumeModal(summaryText) {
       if (!this.elResumeModal) return;
+      this._closeAllOverlays(this.elResumeModal);
       if (this.elResumeSummary && summaryText) this.elResumeSummary.textContent = summaryText;
       this.elResumeModal.classList.remove('hidden');
     }
@@ -1294,7 +1459,9 @@
     }
 
     showOnlineModal() {
-      this.elOnlineModal?.classList.remove('hidden');
+      if (!this.elOnlineModal) return;
+      this._closeAllOverlays(this.elOnlineModal);
+      this.elOnlineModal.classList.remove('hidden');
     }
 
     hideOnlineModal() {
@@ -1363,6 +1530,11 @@
         this.elBlindfoldBtn.classList.toggle('is-on', on);
         this.elBlindfoldBtn.setAttribute('aria-pressed', String(on));
       }
+      if (this.elMobProfBlindfoldBtn) {
+        this.elMobProfBlindfoldBtn.classList.toggle('is-on', on);
+        this.elMobProfBlindfoldBtn.setAttribute('aria-pressed', String(on));
+        this.elMobProfBlindfoldBtn.textContent = `🙈 Körleme Modu: ${on ? 'AÇIK' : 'KAPALI'}`;
+      }
       if (this.elBlindfoldPill) {
         this.elBlindfoldPill.classList.toggle('hidden', !on);
       }
@@ -1372,16 +1544,28 @@
     }
 
     setCinematicMateToggle(enabled) {
+      const on = !!enabled;
       if (this.elCinematicBtn) {
-        this.elCinematicBtn.classList.toggle('is-on', !!enabled);
-        this.elCinematicBtn.setAttribute('aria-pressed', String(!!enabled));
+        this.elCinematicBtn.classList.toggle('is-on', on);
+        this.elCinematicBtn.setAttribute('aria-pressed', String(on));
+      }
+      if (this.elMobProfCinematicBtn) {
+        this.elMobProfCinematicBtn.classList.toggle('is-on', on);
+        this.elMobProfCinematicBtn.setAttribute('aria-pressed', String(on));
+        this.elMobProfCinematicBtn.textContent = `🎬 Sinematik Mat Kamerası: ${on ? 'AÇIK' : 'KAPALI'}`;
       }
     }
 
     setVoiceToggle(enabled) {
+      const on = !!enabled;
       if (this.elVoiceBtn) {
-        this.elVoiceBtn.classList.toggle('is-on', !!enabled);
-        this.elVoiceBtn.setAttribute('aria-pressed', String(!!enabled));
+        this.elVoiceBtn.classList.toggle('is-on', on);
+        this.elVoiceBtn.setAttribute('aria-pressed', String(on));
+      }
+      if (this.elMobProfVoiceBtn) {
+        this.elMobProfVoiceBtn.classList.toggle('is-on', on);
+        this.elMobProfVoiceBtn.setAttribute('aria-pressed', String(on));
+        this.elMobProfVoiceBtn.textContent = `🗣 Türkçe Sesli Spiker: ${on ? 'AÇIK' : 'KAPALI'}`;
       }
     }
 
@@ -1421,6 +1605,7 @@
 
     setVoiceCommandListening(listening) {
       this.elVoiceCmdBtn?.classList.toggle('listening', !!listening);
+      this.elMobProfVoiceCmdBtn?.classList.toggle('is-on', !!listening);
     }
 
     updateThreatRadarToggle(enabled) {
@@ -1431,14 +1616,20 @@
     }
 
     updatePawnStructureToggle(enabled) {
+      const on = !!enabled;
       if (this.elPawnStructBtn) {
-        this.elPawnStructBtn.classList.toggle('is-on', !!enabled);
-        this.elPawnStructBtn.setAttribute('aria-pressed', String(!!enabled));
+        this.elPawnStructBtn.classList.toggle('is-on', on);
+        this.elPawnStructBtn.setAttribute('aria-pressed', String(on));
+      }
+      if (this.elMobPostPawnStructBtn) {
+        this.elMobPostPawnStructBtn.classList.toggle('is-on', on);
+        this.elMobPostPawnStructBtn.setAttribute('aria-pressed', String(on));
       }
     }
 
     setHandicapState(handicapKey = 'none', target = 'ai') {
-      this.handicapBtns?.forEach((btn) => {
+      if (handicapKey) this._ngDraft.handicap = handicapKey;
+      document.querySelectorAll('.handicap-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.handicap === handicapKey);
       });
       if (this.elBtnHandicapTarget) {
@@ -1477,6 +1668,7 @@
 
     showEndgamesModal(drills = []) {
       if (!this.elEndgamesModal || !this.elEndgamesList) return;
+      this._closeAllOverlays(this.elEndgamesModal);
       this.elEndgamesList.innerHTML = '';
       for (const d of drills) {
         const card = document.createElement('button');
@@ -1513,6 +1705,7 @@
 
     showTournamentModal(league, standings = []) {
       if (!this.elTournamentModal) return;
+      this._closeAllOverlays(this.elTournamentModal);
       const players = league?.players || [this._playerName || '1. Oyuncu', '2. Oyuncu', '3. Oyuncu', '4. Oyuncu'];
       for (let i = 0; i < 4; i++) {
         const inp = document.getElementById(`tourn-p${i + 1}`);
@@ -1596,6 +1789,7 @@
     // === BOARD EDITOR ===
     openBoardEditor(fen) {
       if (!this.elBoardEditorModal) return;
+      this._closeAllOverlays(this.elBoardEditorModal);
       this.loadEditorFEN(fen || global.ChessRules.START_FEN);
       this.elBoardEditorModal.classList.remove('hidden');
     }
@@ -1733,6 +1927,7 @@
     // === MISTAKE NOTEBOOK ===
     showMistakesModal(mistakes = []) {
       if (!this.elMistakesModal || !this.elMistakesList) return;
+      this._closeAllOverlays(this.elMistakesModal);
       this.elMistakesList.innerHTML = '';
       if (!mistakes.length) {
         const empty = document.createElement('div');
@@ -1765,6 +1960,7 @@
 
     showPuzzlesModal({ puzzles, stats, filter = 'all', solvedIds = {} }) {
       if (!this.elPuzzlesModal || !this.elPuzzlesList) return;
+      this._closeAllOverlays(this.elPuzzlesModal);
       if (this.elModalPuzzleStreak) this.elModalPuzzleStreak.textContent = String(stats.streak || 0);
       if (this.elModalPuzzleBest) this.elModalPuzzleBest.textContent = String(stats.bestStreak || 0);
       if (this.elModalRushBest) this.elModalRushBest.textContent = String(stats.rushBest || 0);
@@ -1796,6 +1992,7 @@
 
     showMastersModal(games) {
       if (!this.elMastersModal || !this.elMastersList) return;
+      this._closeAllOverlays(this.elMastersModal);
       this.elMastersList.innerHTML = '';
       const frag = document.createDocumentFragment();
       for (const g of games) {
@@ -1829,6 +2026,7 @@
     }
 
     showPgnImportModal() {
+      this._closeAllOverlays(this.elPgnImportModal);
       if (this.elPgnImportErr) this.elPgnImportErr.classList.add('hidden');
       this.elPgnImportModal?.classList.remove('hidden');
     }
@@ -1849,6 +2047,9 @@
       if (this.elCareerModalTitle) {
         this.elCareerModalTitle.textContent = `${clean.toUpperCase()} • KARİYER İSTATİSTİĞİ`;
       }
+      if (this.elMobProfNameBadge) {
+        this.elMobProfNameBadge.textContent = clean.toUpperCase();
+      }
       if (!this._isAiBattle && !this._isPgnMode) {
         const humanNameEl = this._humanColor === 'b' ? this.elNameBlack : this.elNameWhite;
         if (humanNameEl) humanNameEl.textContent = clean;
@@ -1858,6 +2059,7 @@
 
     showWelcomeNameModal() {
       if (!this.elWelcomeModal) return;
+      this._closeAllOverlays(this.elWelcomeModal);
       if (this.elWelcomeNameInput) this.elWelcomeNameInput.value = '';
       this.elWelcomeModal.classList.remove('hidden');
       setTimeout(() => this.elWelcomeNameInput?.focus(), 60);
@@ -1869,6 +2071,7 @@
 
     showCareerModal(stats) {
       if (!this.elCareerModal) return;
+      this._closeAllOverlays(this.elCareerModal);
       this.elCareerNameEditRow?.classList.add('hidden');
       if (this.elCareerModalTitle) {
         this.elCareerModalTitle.textContent = `${(this._playerName || 'OYUNCU').toUpperCase()} • KARİYER İSTATİSTİĞİ`;
@@ -2098,7 +2301,115 @@
       if (this.elChartAreaNeg) this.elChartAreaNeg.setAttribute('d', areaD);
     }
 
+    _closeAllOverlays(exceptEl = null) {
+      if (this._sheetOpen && exceptEl !== this.elDrawerShell) this.closeMobileSheet();
+      if (this._ngSheetOpen && exceptEl !== this.elNewGameSheet) this.closeNewGameSheet();
+      const modals = [
+        this.elMenuModal,
+        this.elPgnImportModal,
+        this.elCareerModal,
+        this.elGameOverModal,
+        this.elResumeModal,
+        this.elOnlineModal,
+        this.elPuzzlesModal,
+        this.elMastersModal,
+        this.elBoardEditorModal,
+        this.elMistakesModal,
+        this.elEndgamesModal,
+        this.elTournamentModal,
+        this.elExitConfirmModal,
+        this.elWelcomeModal,
+        this.elPromoModal
+      ];
+      for (const m of modals) {
+        if (m && m !== exceptEl) m.classList.add('hidden');
+      }
+    }
+
+    setMobileNavTab(tab = 'play') {
+      const valid = ['play', 'study', 'tools', 'profile'].includes(tab) ? tab : 'play';
+      const changed = this._activeMobTab !== valid;
+      this._activeMobTab = valid;
+      if (document.body) document.body.dataset.mobTab = valid;
+      this.mobNavBtns?.forEach((btn) => {
+        const active = btn.dataset.mobTab === valid;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      this.elMobTabStudy?.classList.toggle('hidden', valid !== 'study');
+      this.elMobTabTools?.classList.toggle('hidden', valid !== 'tools');
+      this.elMobTabProfile?.classList.toggle('hidden', valid !== 'profile');
+      this._closeAllOverlays();
+      if (changed) this.cb.onMobileTabChange?.(valid);
+    }
+
+    setResumeStrip(visible, summaryText = '') {
+      if (!this.elMobResumeStrip) return;
+      if (summaryText && this.elMobResumeText) {
+        this.elMobResumeText.textContent = summaryText;
+      }
+      this.elMobResumeStrip.classList.toggle('hidden', !visible);
+    }
+
+    setPostAnalysisStrip({ visible = false, isGameOver = false } = {}) {
+      if (!this.elMobPostAnalysisStrip) return;
+      this.elMobPostAnalysisStrip.classList.toggle('hidden', !visible);
+      if (this.elMobPostShareCard) {
+        this.elMobPostShareCard.classList.toggle('hidden', !isGameOver);
+      }
+    }
+
+    updateProfileSummary({ name, matchesCount = 0, winRate = 0, badgesUnlocked = 0, badgesTotal = 7, themeLabel } = {}) {
+      if (name && this.elMobProfNameBadge) {
+        this.elMobProfNameBadge.textContent = name.toUpperCase();
+      }
+      if (themeLabel && this.elMobProfThemeBadge) {
+        this.elMobProfThemeBadge.textContent = themeLabel;
+      }
+      if (this.elMobProfStatsSummary) {
+        this.elMobProfStatsSummary.textContent = `${matchesCount} Maç • %${Math.round(winRate)} Kazanma • 🏆 ${badgesUnlocked}/${badgesTotal} Rozet`;
+      }
+    }
+
+    openNewGameSheet(tab = 'bot') {
+      if (!this.elNewGameSheet) return;
+      this._closeAllOverlays(this.elNewGameSheet);
+      this._ngSheetOpen = true;
+      this.setNewGameSheetTab(tab);
+      this.elNewGameSheet.classList.add('is-open');
+      this.elNewGameSheetBackdrop?.classList.add('is-open');
+      this.elNewGameSheet.setAttribute('aria-hidden', 'false');
+      this.elNewGameSheetBackdrop?.setAttribute('aria-hidden', 'false');
+      this.elMobBtnNewGameSheet?.classList.add('is-active');
+      this.elMobBtnNewGameSheet?.setAttribute('aria-expanded', 'true');
+    }
+
+    closeNewGameSheet() {
+      this._ngSheetOpen = false;
+      this.elNewGameSheet?.classList.remove('is-open');
+      this.elNewGameSheetBackdrop?.classList.remove('is-open');
+      this.elNewGameSheet?.setAttribute('aria-hidden', 'true');
+      this.elNewGameSheetBackdrop?.setAttribute('aria-hidden', 'true');
+      this.elMobBtnNewGameSheet?.classList.remove('is-active');
+      this.elMobBtnNewGameSheet?.setAttribute('aria-expanded', 'false');
+    }
+
+    setNewGameSheetTab(tab = 'bot') {
+      const target = ['bot', 'online', 'pass'].includes(tab) ? tab : 'bot';
+      this._ngTab = target;
+      if (this.elNewGameSheet) {
+        this.elNewGameSheet.dataset.ngTab = target;
+        this.elNewGameSheet.querySelectorAll('.sheet-tab-btn[data-ng-tab]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.ngTab === target);
+        });
+        this.elNewGameSheet.querySelectorAll('.ng-pane[data-ng-pane]').forEach((p) => {
+          p.classList.toggle('hidden', p.dataset.ngPane !== target);
+        });
+      }
+    }
+
     showPromotionModal() {
+      this._closeAllOverlays(this.elPromoModal);
       this.elPromoModal.classList.remove('hidden');
     }
 
@@ -2108,9 +2419,11 @@
 
     toggleMenuModal(force) {
       if (force === undefined) {
-        this.elMenuModal.classList.toggle('hidden');
+        const willOpen = this.elMenuModal.classList.contains('hidden');
+        if (willOpen) this._closeAllOverlays(this.elMenuModal);
+        this.elMenuModal.classList.toggle('hidden', !willOpen);
       } else if (force) {
-        this.closeMobileSheet();
+        this._closeAllOverlays(this.elMenuModal);
         this.elMenuModal.classList.remove('hidden');
       } else {
         this.elMenuModal.classList.add('hidden');
@@ -2118,6 +2431,7 @@
     }
 
     openMobileSheet(tab = 'analysis') {
+      this._closeAllOverlays(this.elDrawerShell);
       this._sheetOpen = true;
       this.setMobileSheetTab(tab);
       this.elDrawerShell?.classList.add('is-open');
@@ -2125,9 +2439,7 @@
       this.elDrawerShell?.setAttribute('aria-hidden', 'false');
       this.elSheetBackdrop?.setAttribute('aria-hidden', 'false');
       this.elMobBtnAnalysis?.classList.toggle('is-active', tab === 'analysis');
-      this.elMobBtnSettings?.classList.toggle('is-active', tab === 'settings');
       this.elMobBtnAnalysis?.setAttribute('aria-expanded', String(tab === 'analysis'));
-      this.elMobBtnSettings?.setAttribute('aria-expanded', String(tab === 'settings'));
     }
 
     closeMobileSheet() {
@@ -2137,29 +2449,27 @@
       this.elDrawerShell?.setAttribute('aria-hidden', 'true');
       this.elSheetBackdrop?.setAttribute('aria-hidden', 'true');
       this.elMobBtnAnalysis?.classList.remove('is-active');
-      this.elMobBtnSettings?.classList.remove('is-active');
       this.elMobBtnAnalysis?.setAttribute('aria-expanded', 'false');
-      this.elMobBtnSettings?.setAttribute('aria-expanded', 'false');
     }
 
     isMobileSheetOpen() {
-      return !!this._sheetOpen;
+      return !!this._sheetOpen || !!this._ngSheetOpen;
     }
 
     setMobileSheetTab(tab) {
       const target = tab === 'settings' ? 'settings' : 'analysis';
       this._sheetTab = target;
       if (this.elDrawerShell) this.elDrawerShell.dataset.activeTab = target;
-      document.querySelectorAll('.sheet-tab-btn').forEach((b) => {
+      this.elDrawerShell?.querySelectorAll('.sheet-tab-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.sheetTab === target);
       });
       if (this._sheetOpen) {
         this.elMobBtnAnalysis?.classList.toggle('is-active', target === 'analysis');
-        this.elMobBtnSettings?.classList.toggle('is-active', target === 'settings');
       }
     }
 
     showExitConfirmModal() {
+      this._closeAllOverlays(this.elExitConfirmModal);
       this.elExitConfirmModal?.classList.remove('hidden');
     }
 
@@ -2168,6 +2478,14 @@
     }
 
     closeTopOpenModal() {
+      if (this._ngSheetOpen) {
+        this.closeNewGameSheet();
+        return true;
+      }
+      if (this._sheetOpen) {
+        this.closeMobileSheet();
+        return true;
+      }
       if (this.elWelcomeModal && !this.elWelcomeModal.classList.contains('hidden')) {
         this.hideWelcomeNameModal();
         this.cb.onSavePlayerName?.(this.elWelcomeNameInput ? this.elWelcomeNameInput.value : '');
@@ -2330,6 +2648,7 @@
       if (this.elGoRecordTournamentBtn) {
         this.elGoRecordTournamentBtn.classList.toggle('hidden', !opts.isTournamentMatch);
       }
+      this._closeAllOverlays(this.elGameOverModal);
       this._renderGameOverEvalChart(history);
       this.elGameOverModal.classList.remove('hidden');
     }
