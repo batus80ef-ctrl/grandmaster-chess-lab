@@ -3,69 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0e0a07" />
+  <meta name="theme-color" content="#0b0e14" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>GRANDMASTER CHESS LAB - v42.0 TOURNAMENT EDITION</title>
+  <title>Grandmaster Chess Lab — Pro Studio</title>
   <link rel="stylesheet" href="vendor/fonts/fonts.css" />
-  <link rel="stylesheet" href="css/styles.css?v=52.0" />
+  <link rel="stylesheet" href="css/styles.css?v=59.0" />
 </head>
 <body>
-  <!-- F1-Aerospace Telemetry & Brushed Aluminum 3-Column Cockpit Grid -->
   <div id="hud-overlay">
-    <!-- A) TOP TELEMETRY HEADER (Spans all 3 columns) -->
+    <!-- A) DESKTOP TOP STUDIO HEADER -->
     <header class="top-telemetry-header glass-panel">
-      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
       <div class="brand-block">
         <div class="brand-emblem" title="Grandmaster Chess Lab">
-          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+          <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
             <defs>
               <linearGradient id="goldEmblem" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#FFE699" />
-                <stop offset="50%" stop-color="#D4AF37" />
+                <stop offset="50%" stop-color="#E5B85C" />
                 <stop offset="100%" stop-color="#9A721C" />
               </linearGradient>
             </defs>
-            <path d="M18 3v4M15.5 5h5M12 10c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5l-1.8 4.2c2.2 1.8 3.3 4.8 2.4 8.3H11.4c-.9-3.5.2-6.5 2.4-8.3L12 10z" stroke="url(#goldEmblem)" stroke-width="2" stroke-linejoin="round" fill="rgba(212,175,55,0.16)"/>
+            <path d="M18 3v4M15.5 5h5M12 10c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5l-1.8 4.2c2.2 1.8 3.3 4.8 2.4 8.3H11.4c-.9-3.5.2-6.5 2.4-8.3L12 10z" stroke="url(#goldEmblem)" stroke-width="2" stroke-linejoin="round" fill="rgba(229,184,92,0.16)"/>
             <rect x="9" y="25" width="18" height="3.2" rx="1.2" fill="url(#goldEmblem)"/>
             <rect x="7" y="29.5" width="22" height="3" rx="1.2" fill="url(#goldEmblem)"/>
           </svg>
         </div>
         <div class="brand-titles">
-          <span class="brand-title">GRANDMASTER CHESS LAB - v42.0</span>
-          <span class="brand-sub">TOURNAMENT EDITION • SPATIAL 3D LAB</span>
+          <span class="brand-title">Grandmaster Chess Lab</span>
+          <span class="brand-sub">PRO STUDIO • SPATIAL 3D</span>
         </div>
       </div>
 
-      <div class="engine-status-pill" id="engine-status-pill">
-        <span class="status-dot"></span>
-        <span id="engine-status-text">STOCKFISH ENGINE ACTIVE • LEVEL 20 • TOURNAMENT MODE</span>
+      <div class="header-center-cluster">
+        <div class="engine-status-pill" id="engine-status-pill">
+          <span class="status-dot"></span>
+          <span id="engine-status-text">STOCKFISH ACTIVE • LEVEL 20</span>
+        </div>
+
+        <button type="button" id="btn-command-palette" class="cmd-trigger-btn" title="Mod, ayar veya araç ara (Ctrl+K)">
+          <span class="cmd-trigger-ico" aria-hidden="true">⌕</span>
+          <span class="cmd-trigger-text">Mod, ayar veya araç ara...</span>
+          <kbd class="cmd-trigger-kbd">Ctrl+K</kbd>
+        </button>
       </div>
 
       <div class="header-actions">
-        <button id="btn-modes-hub" class="glass-btn cyan-glow" title="Online, 2 Kişilik, Bulmaca ve Efsanevi Maçlar">
-          <span>🎮 MODLAR</span>
+        <button type="button" id="btn-modes-hub" class="glass-btn cyan-glow" title="Online, 2 Kişilik, Bulmaca ve Efsanevi Maçlar">
+          <span>🎮 Modlar</span>
         </button>
-        <button id="btn-theme-toggle" class="glass-btn gold-glow" title="Tahta ve Taş Temasını Değiştir (Ceviz / Mermer / Turnuva)">
-          <span>🎨 TEMA: <strong id="theme-label">KLASİK CEVİZ</strong></span>
+        <button type="button" id="btn-theme-toggle" class="glass-btn gold-glow" title="Tahta ve Taş Temasını Değiştir (Ceviz / Mermer / Turnuva)">
+          <span>🎨 <strong id="theme-label">KLASİK CEVİZ</strong></span>
         </button>
-        <button id="btn-xray-toggle" class="glass-btn" title="Motoru Gör (X-Ray): En İyi 3 Devam Hamlesi" aria-pressed="false">
-          <span>👁 X-RAY: <strong id="xray-header-label">KAPALI</strong></span>
+        <button type="button" id="btn-xray-toggle" class="glass-btn" title="Motoru Gör (X-Ray): En İyi 3 Devam Hamlesi" aria-pressed="false">
+          <span>👁 X-Ray: <strong id="xray-header-label">KAPALI</strong></span>
         </button>
-        <button id="btn-pgn-import" class="glass-btn" title="PGN Maç İçe Aktar & Analiz Et">
-          <span>📥 PGN IMPORT</span>
-        </button>
-        <button id="btn-view-toggle" class="glass-btn cyan-glow" title="3D / 2D Görünüm Geçişi (V)">
+        <button type="button" id="btn-view-toggle" class="glass-btn cyan-glow" title="3D / 2D Görünüm Geçişi (V)">
           <span class="btn-icon">◈</span> <span id="view-toggle-label">VIEW 3D / 2D</span>
         </button>
-        <button id="btn-sound-toggle" class="glass-btn" title="Sesleri Aç/Kapat">
+        <button type="button" id="btn-pgn-import" class="glass-btn" title="PGN Maç İçe Aktar &amp; Analiz Et">
+          <span>📥 PGN</span>
+        </button>
+        <button type="button" id="btn-sound-toggle" class="glass-btn" title="Sesleri Aç/Kapat">
           <span class="btn-icon" id="sound-icon">🔊</span> <span id="sound-label">SES AÇIK</span>
         </button>
-        <button id="btn-csv-export" class="glass-btn" title="Hamle Analiz Verilerini CSV İndir">
-          <span>CSV</span>
-        </button>
-        <button id="btn-pgn-export" class="glass-btn" title="Resmi Turnuva PGN Raporu İndir">
-          <span>PGN</span>
-        </button>
+        <div class="header-export-group">
+          <button type="button" id="btn-csv-export" class="glass-btn" title="Hamle Analiz Verilerini CSV İndir">
+            <span>CSV</span>
+          </button>
+          <button type="button" id="btn-pgn-export" class="glass-btn" title="Resmi Turnuva PGN Raporu İndir">
+            <span>PGN</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -104,7 +112,17 @@
       </div>
     </div>
 
-    <!-- CENTER STAGE (1fr): 3D WebGL Viewport + BestMove Bar -->
+    <!-- MOBILE UNIVERSAL QUICK-SEARCH BAR (Shown on Çalış / Araçlar / Profil tabs) -->
+    <div id="mob-hub-search-bar" class="mob-hub-search-bar">
+      <div class="mob-hub-search-box">
+        <span class="mob-search-ico" aria-hidden="true">⌕</span>
+        <input type="search" id="mob-hub-search-input" class="mob-hub-search-input" placeholder="Bulmaca, pozisyon kur, tema, ses, turnuva ara..." autocomplete="off" />
+        <button type="button" id="mob-hub-search-clear" class="mob-search-clear hidden" aria-label="Aramayı Temizle">✕</button>
+      </div>
+      <div id="mob-hub-search-results" class="mob-hub-search-results hidden" role="list"></div>
+    </div>
+
+    <!-- CENTER STAGE (1fr): 3D WebGL Viewport + Floating Tools + BestMove Bar -->
     <main id="center-stage">
       <div id="scene-container"></div>
 
@@ -141,24 +159,23 @@
         <span class="zen-clock-b" id="zen-clock-b">⬛ 10:00</span>
       </div>
 
-      <!-- D) BOTTOM CENTER: CANLI MOTOR ANALİZ, AÇILIŞ, MULTI-PV & TÜRKÇE KOÇ -->
+      <!-- D) BOTTOM CENTER: LIVE ENGINE TELEMETRY, MULTI-PV & TURKISH COACH -->
       <footer class="bestmove-bar glass-panel">
         <div class="bm-top-line">
           <span class="opening-badge" id="opening-badge">Başlangıç Konumu • A00</span>
-          <span class="bm-sep">|</span>
-          <span class="bm-tag">BESTMOVE:</span>
+          <span class="bm-sep">•</span>
+          <span class="bm-tag">EN İYİ</span>
           <span class="bm-move" id="bm-move">e2e4</span>
           <span class="bm-pv" id="bm-pv">(1. e4 e5 2. Nf3 Nc6 3. Bb5)</span>
-          <span class="bm-sep">|</span>
-          <span class="bm-stat">Depth: <strong id="bm-depth">--</strong></span>
-          <span class="bm-sep">|</span>
-          <span class="bm-stat">Nodes/s: <strong id="bm-nps">--</strong></span>
-          <span class="bm-sep">|</span>
-          <span class="bm-multipv-pill">Multi-PV: <strong>3 Active</strong></span>
+          <span class="bm-sep">•</span>
+          <span class="bm-stat">Derinlik <strong id="bm-depth">--</strong></span>
+          <span class="bm-sep">•</span>
+          <span class="bm-stat">Hız <strong id="bm-nps">--</strong></span>
+          <span class="bm-multipv-pill">Multi-PV <strong>3</strong></span>
         </div>
         <div class="multipv-strip" id="multipv-strip"></div>
         <div class="coach-line" id="coach-tip-line">
-          <span class="coach-tag">💡 KOÇ:</span>
+          <span class="coach-tag">💡 KOÇ</span>
           <span id="coach-tip-text">Merkez karelere hakimiyet kurup alan kazanıyor.</span>
         </div>
       </footer>
@@ -281,7 +298,7 @@
       </div>
     </div>
 
-    <!-- MOBILE POST-GAME / ANALYSIS TOOLBAR (Hidden during active play!) -->
+    <!-- MOBILE POST-GAME / ANALYSIS TOOLBAR -->
     <div id="mob-post-analysis-strip" class="mob-post-analysis-strip glass-panel hidden">
       <button type="button" class="mini-btn" id="mob-post-heatmap">🔥 Isı Haritası</button>
       <button type="button" class="mini-btn" id="mob-post-pawn-struct">♟ Piyon Yapısı</button>
@@ -309,73 +326,110 @@
       </button>
     </nav>
 
-    <!-- MOBILE TAB SCREEN 2: ÇALIŞ (2x2 Card Grid) -->
+    <!-- MOBILE TAB SCREEN 2: ÇALIŞ (Modern Bento Grid) -->
     <section id="mob-tab-study" class="mobile-tab-screen hidden" aria-label="Çalışma Modları">
       <div class="mob-tab-header">
-        <h2>🎓 ÇALIŞ &amp; GELİŞTİR</h2>
-        <p>Taktik reflekslerini, oyun sonunu ve eski hatalarını güçlendir.</p>
+        <div class="mob-tab-title-row">
+          <h2>Çalış &amp; Geliştir</h2>
+          <span class="mob-tab-pill">4 MOD</span>
+        </div>
+        <p>Taktik reflekslerini, oyun sonunu ve maç hatalarını tek dokunuşla çalış.</p>
       </div>
       <div class="mob-study-grid">
-        <button type="button" class="mob-card-tile" id="mob-study-puzzles">
-          <span class="mob-card-ico">🧩</span>
+        <button type="button" class="mob-card-tile mob-tile-amber" id="mob-study-puzzles">
+          <div class="mob-tile-top">
+            <span class="mob-card-badge">🧩</span>
+            <span class="mob-tile-tag">32 + Rush</span>
+          </div>
           <strong class="mob-card-title">Bulmaca &amp; Rush</strong>
-          <span class="mob-card-desc">32 taktik bulmaca ve 3 dakikalık Puzzle Rush yarışı.</span>
+          <span class="mob-card-desc">Taktik bulmacalar ve 3 dakikalık Puzzle Rush yarışı.</span>
         </button>
-        <button type="button" class="mob-card-tile" id="mob-study-endgames">
-          <span class="mob-card-ico">🎓</span>
+        <button type="button" class="mob-card-tile mob-tile-cyan" id="mob-study-endgames">
+          <div class="mob-tile-top">
+            <span class="mob-card-badge">🎓</span>
+            <span class="mob-tile-tag">Stockfish</span>
+          </div>
           <strong class="mob-card-title">Oyun Sonu Eğitimi</strong>
-          <span class="mob-card-desc">Lucena, Philidor ve temel mat tekniklerini Stockfish ile çalış.</span>
+          <span class="mob-card-desc">Lucena, Philidor ve temel mat tekniklerini pratik et.</span>
         </button>
-        <button type="button" class="mob-card-tile" id="mob-study-mistakes">
-          <span class="mob-card-ico">📓</span>
+        <button type="button" class="mob-card-tile mob-tile-rose" id="mob-study-mistakes">
+          <div class="mob-tile-top">
+            <span class="mob-card-badge">📓</span>
+            <span class="mob-tile-tag">Tekrar</span>
+          </div>
           <strong class="mob-card-title">Hata Defteri</strong>
-          <span class="mob-card-desc">Maçlarda yaptığın ? ve ?? hatalarını tekrar çözerek sil.</span>
+          <span class="mob-card-desc">Maçlarda yaptığın ? ve ?? hatalarını çözerek temizle.</span>
         </button>
-        <button type="button" class="mob-card-tile" id="mob-study-masters">
-          <span class="mob-card-ico">🏛</span>
+        <button type="button" class="mob-card-tile mob-tile-emerald" id="mob-study-masters">
+          <div class="mob-tile-top">
+            <span class="mob-card-badge">🏛</span>
+            <span class="mob-tile-tag">6 Şaheser</span>
+          </div>
           <strong class="mob-card-title">Efsanevi Maçlar</strong>
-          <span class="mob-card-desc">Morphy, Fischer, Kasparov ve Carlsen şaheserlerini izle.</span>
+          <span class="mob-card-desc">Morphy, Fischer, Kasparov ve Carlsen maçlarını izle.</span>
         </button>
       </div>
     </section>
 
-    <!-- MOBILE TAB SCREEN 3: ARAÇLAR (Clean List Cards) -->
+    <!-- MOBILE TAB SCREEN 3: ARAÇLAR (Categorized Quick Cards) -->
     <section id="mob-tab-tools" class="mobile-tab-screen hidden" aria-label="Satranç Araçları">
       <div class="mob-tab-header">
-        <h2>🛠 LABORATUVAR ARAÇLARI</h2>
-        <p>Tahta düzenleme, yerel lig turnuvası ve PGN analiz araçları.</p>
+        <div class="mob-tab-title-row">
+          <h2>Laboratuvar Araçları</h2>
+          <span class="mob-tab-pill">HIZLI ERİŞİM</span>
+        </div>
+        <p>Tahta kurulumu, çok oyunculu modlar, turnuva ve PGN/CSV araçları.</p>
       </div>
+
+      <div class="mob-group-label">Çok Oyunculu &amp; Turnuva</div>
+      <div class="mob-quick-chips-row">
+        <button type="button" class="mob-quick-chip" id="mob-tool-online" data-mob-launch="online">
+          <span>🌐</span> <strong>Online Oda</strong>
+        </button>
+        <button type="button" class="mob-quick-chip" id="mob-tool-passplay" data-mob-launch="passplay">
+          <span>👥</span> <strong>2 Kişilik</strong>
+        </button>
+        <button type="button" class="mob-quick-chip" id="mob-tool-chess960" data-mob-launch="chess960">
+          <span>🎲</span> <strong>Chess960</strong>
+        </button>
+      </div>
+
+      <div class="mob-group-label">Pozisyon &amp; Lig</div>
       <div class="mob-tools-list">
         <button type="button" class="mob-list-card" id="mob-tool-editor">
-          <span class="mob-card-ico">📐</span>
+          <span class="mob-card-badge">📐</span>
           <div class="mob-list-body">
             <strong class="mob-card-title">Pozisyon Kur (Board Editor)</strong>
-            <span class="mob-card-desc">Taş diz, FEN al ve Stockfish ile dene.</span>
+            <span class="mob-card-desc">Taş diz, FEN al/yükle ve Stockfish ile dene.</span>
           </div>
           <span class="mob-card-chev">›</span>
         </button>
         <button type="button" class="mob-list-card" id="mob-tool-tournament">
-          <span class="mob-card-ico">🏆</span>
+          <span class="mob-card-badge">🏆</span>
           <div class="mob-list-body">
             <strong class="mob-card-title">Mini Turnuva (4 Kişilik Lig)</strong>
             <span class="mob-card-desc">Round-Robin fikstür ve canlı puan tablosu.</span>
           </div>
           <span class="mob-card-chev">›</span>
         </button>
+      </div>
+
+      <div class="mob-group-label">PGN &amp; Veri Aktarımı</div>
+      <div class="mob-tools-list">
         <button type="button" class="mob-list-card" id="mob-tool-pgn-import">
-          <span class="mob-card-ico">📥</span>
+          <span class="mob-card-badge">📥</span>
           <div class="mob-list-body">
             <strong class="mob-card-title">PGN İçe Aktar &amp; Analiz Et</strong>
-            <span class="mob-card-desc">PGN metnini yapıştırıp 3D tahtada incele.</span>
+            <span class="mob-card-desc">PGN metnini yapıştırıp 3D tahtada hamle hamle incele.</span>
           </div>
           <span class="mob-card-chev">›</span>
         </button>
         <div class="mob-list-card mob-list-split">
           <div class="mob-list-head-row">
-            <span class="mob-card-ico">📤</span>
+            <span class="mob-card-badge">📤</span>
             <div class="mob-list-body">
-              <strong class="mob-card-title">PGN / CSV Dışa Aktar</strong>
-              <span class="mob-card-desc">Aktif maçın notasyon veya analiz raporunu indir.</span>
+              <strong class="mob-card-title">Dışa Aktar &amp; Paylaş</strong>
+              <span class="mob-card-desc">Aktif maçın notasyon veya analiz raporunu kaydet.</span>
             </div>
           </div>
           <div class="mob-split-btns">
@@ -387,79 +441,68 @@
       </div>
     </section>
 
-    <!-- MOBILE TAB SCREEN 4: PROFİL & AYARLAR (Accordion Cards) -->
+    <!-- MOBILE TAB SCREEN 4: PROFİL & AYARLAR (Clean Visible Grouped Cards) -->
     <section id="mob-tab-profile" class="mobile-tab-screen hidden" aria-label="Profil ve Ayarlar">
-      <div class="mob-tab-header">
-        <h2>👤 PROFİL &amp; AYARLAR</h2>
-        <p>Kariyer rozetleri, tahta stili, ses ve veri yedekleme.</p>
-      </div>
-      <div class="mob-acc-list">
-        <details class="mob-acc-card" open>
-          <summary class="mob-acc-head">
-            <span>🏆 Oyuncu Adı, Kariyer &amp; Rozetler</span>
-            <span class="mob-acc-meta" id="mob-prof-name-badge">OYUNCU</span>
-          </summary>
-          <div class="mob-acc-body">
+      <div class="mob-profile-hero">
+        <div class="mob-prof-hero-top">
+          <div class="mob-prof-avatar-ring">♔</div>
+          <div class="mob-prof-hero-info">
+            <div class="mob-prof-name-line">
+              <strong id="mob-prof-name-badge">OYUNCU</strong>
+              <span class="mob-tab-pill">PROFİL</span>
+            </div>
             <p class="mob-acc-sub" id="mob-prof-stats-summary">Kariyer istatistiklerini, maç geçmişini ve 7 başarım rozetini gör.</p>
-            <div class="mob-acc-actions">
-              <button type="button" class="glass-btn gold-glow" id="mob-prof-open-career">📊 Kariyer &amp; Rozetleri Aç</button>
-            </div>
           </div>
-        </details>
+        </div>
+        <button type="button" class="glass-btn gold-glow mob-prof-career-cta" id="mob-prof-open-career">📊 Kariyer, İsim &amp; Rozetleri Aç</button>
+      </div>
 
-        <details class="mob-acc-card">
-          <summary class="mob-acc-head">
-            <span>🎨 Tahta Teması &amp; Taş Stili</span>
-            <span class="mob-acc-meta" id="mob-prof-theme-badge">Klasik Ceviz</span>
-          </summary>
-          <div class="mob-acc-body">
-            <div class="mob-sub-label">Tahta Teması</div>
-            <div class="theme-picker-grid">
-              <button type="button" class="theme-pick-btn active" data-theme="walnut">🪵 Ceviz</button>
-              <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
-              <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Yeşil</button>
-            </div>
-            <div class="mob-sub-label" style="margin-top:8px;">Taş Tasarımı</div>
-            <div class="theme-picker-grid">
-              <button type="button" class="piece-style-btn active" data-piece-style="staunton">♔ Staunton</button>
-              <button type="button" class="piece-style-btn" data-piece-style="matte_marble">🪨 Mermer</button>
-              <button type="button" class="piece-style-btn" data-piece-style="gold_bronze">🏆 Altın</button>
-            </div>
-          </div>
-        </details>
+      <div class="mob-prof-section-card">
+        <div class="mob-prof-card-head">
+          <span>🎨 Tahta Teması &amp; Taş Stili</span>
+          <span class="mob-acc-meta" id="mob-prof-theme-badge">Klasik Ceviz</span>
+        </div>
+        <div class="mob-sub-label">Tahta Teması</div>
+        <div class="theme-picker-grid">
+          <button type="button" class="theme-pick-btn active" data-theme="walnut">🪵 Ceviz</button>
+          <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
+          <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Yeşil</button>
+        </div>
+        <div class="mob-sub-label" style="margin-top:10px;">Taş Tasarımı</div>
+        <div class="theme-picker-grid">
+          <button type="button" class="piece-style-btn active" data-piece-style="staunton">♔ Staunton</button>
+          <button type="button" class="piece-style-btn" data-piece-style="matte_marble">🪨 Mermer</button>
+          <button type="button" class="piece-style-btn" data-piece-style="gold_bronze">🏆 Altın</button>
+        </div>
+      </div>
 
-        <details class="mob-acc-card">
-          <summary class="mob-acc-head">
-            <span>🔊 Ses, Körleme Modu &amp; Kamera</span>
-            <span class="mob-acc-meta">Tercihler</span>
-          </summary>
-          <div class="mob-acc-body">
-            <div class="mob-acc-toggles">
-              <button type="button" class="glass-btn" id="mob-prof-voice-toggle">🗣 Türkçe Sesli Spiker Aç/Kapat</button>
-              <button type="button" class="glass-btn" id="mob-prof-voice-cmd">🎙 Sesli Komutla Hamle Yap</button>
-              <button type="button" class="glass-btn" id="mob-prof-blindfold">🙈 Körleme Modu Aç/Kapat</button>
-              <button type="button" class="glass-btn" id="mob-prof-cinematic">🎬 Sinematik Mat Kamerası</button>
-            </div>
-          </div>
-        </details>
+      <div class="mob-prof-section-card">
+        <div class="mob-prof-card-head">
+          <span>🔊 Ses, Körleme &amp; Kamera</span>
+          <span class="mob-acc-meta">Tercihler</span>
+        </div>
+        <div class="mob-acc-toggles">
+          <button type="button" class="glass-btn" id="mob-prof-voice-toggle">🗣 Türkçe Sesli Spiker Aç/Kapat</button>
+          <button type="button" class="glass-btn" id="mob-prof-voice-cmd">🎙 Sesli Komutla Hamle Yap</button>
+          <button type="button" class="glass-btn" id="mob-prof-blindfold">🙈 Körleme Modu Aç/Kapat</button>
+          <button type="button" class="glass-btn" id="mob-prof-cinematic">🎬 Sinematik Mat Kamerası</button>
+        </div>
+      </div>
 
-        <details class="mob-acc-card">
-          <summary class="mob-acc-head">
-            <span>💾 Veri Yedekleme (.JSON)</span>
-            <span class="mob-acc-meta">Aktar</span>
-          </summary>
-          <div class="mob-acc-body">
-            <p class="mob-acc-sub">Tüm istatistik, rozet, hata defteri ve ayarlarını yedekle.</p>
-            <div class="backup-actions-row">
-              <button type="button" class="action-btn" id="mob-prof-backup-export">💾 Yedek İndir</button>
-              <button type="button" class="action-btn" id="mob-prof-backup-import">📂 Yedek Yükle</button>
-            </div>
-          </div>
-        </details>
+      <div class="mob-prof-section-card">
+        <div class="mob-prof-card-head">
+          <span>💾 Veri Yedekleme (.JSON)</span>
+          <span class="mob-acc-meta">Aktar</span>
+        </div>
+        <p class="mob-acc-sub">Tüm istatistik, rozet, hata defteri ve ayarlarını yedekle.</p>
+        <div class="backup-actions-row">
+          <button type="button" class="action-btn" id="mob-prof-backup-export">💾 Yedek İndir</button>
+          <button type="button" class="action-btn" id="mob-prof-backup-import">📂 Yedek Yükle</button>
+        </div>
       </div>
     </section>
 
-    <!-- MOBILE FIXED 4-TAB BOTTOM NAVIGATION BAR (56px + Safe Area) -->
+    <!-- MOBILE FIXED 4-TAB BOTTOM NAVIGATION BAR -->
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Ana Sekmeler">
       <button type="button" class="mob-nav-btn is-active" id="mob-nav-play" data-mob-tab="play">
         <span class="mob-nav-ico">♟</span>
@@ -479,7 +522,7 @@
       </button>
     </nav>
 
-    <!-- B) LEFT PANEL + C) RIGHT PANEL (Desktop: Grid Columns 1 & 3 via display:contents; Mobile: Bottom Sheet) -->
+    <!-- B) LEFT PANEL + C) RIGHT PANEL (Desktop: Grid Columns 1 & 3; Mobile: Bottom Sheet) -->
     <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop" aria-hidden="true"></div>
     <div id="cockpit-drawer-shell" class="cockpit-drawer-shell" data-active-tab="analysis">
       <div class="mobile-sheet-chrome">
@@ -491,419 +534,426 @@
         </div>
       </div>
       <div class="cockpit-drawer-body">
-    <!-- B) LEFT PANEL: PRECISION EVALUATION INSTRUMENT & TACTILE CONTROLS (260px) -->
-    <aside class="left-panel glass-panel">
-      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
-      <!-- Mobile-only Engine & Import/Export Strip inside Settings Sheet -->
-      <section class="panel-section mobile-only-sheet-section">
-        <div class="section-header">
-          <span>MOTOR &amp; PGN</span>
-          <span class="mob-sheet-engine-tag" id="mob-sheet-engine-tag">STOCKFISH</span>
-        </div>
-        <div class="mob-sheet-pgn-actions">
-          <button type="button" class="action-btn" id="mob-sheet-pgn-import">📥 PGN Al</button>
-          <button type="button" class="action-btn" id="mob-sheet-pgn-export">⬇ PGN</button>
-          <button type="button" class="action-btn" id="mob-sheet-csv-export">⬇ CSV</button>
-        </div>
-      </section>
-      <!-- Live Evaluation Precision Instrument Gauge -->
-      <section class="panel-section instrument-dial-section">
-        <div class="section-header">
-          <span>ENGINE EVALUATION</span>
-          <span class="eval-badge digital-readout" id="eval-readout">+0.2 White</span>
-        </div>
-        <div class="gauge-wrap">
-          <svg class="eval-arc-svg" viewBox="0 0 220 124">
-            <defs>
-              <linearGradient id="gaugeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#ff3b5c" />
-                <stop offset="50%" stop-color="#64748b" />
-                <stop offset="100%" stop-color="#10b981" />
-              </linearGradient>
-              <radialGradient id="dialGlassSheen" cx="50%" cy="28%" r="70%">
-                <stop offset="0%" stop-color="rgba(255,255,255,0.12)" />
-                <stop offset="65%" stop-color="rgba(255,255,255,0.02)" />
-                <stop offset="100%" stop-color="rgba(0,0,0,0.35)" />
-              </radialGradient>
-              <linearGradient id="needleMetal" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#b88924" />
-                <stop offset="50%" stop-color="#ffe799" />
-                <stop offset="100%" stop-color="#9e7318" />
-              </linearGradient>
-              <filter id="needleShadow" x="-30%" y="-30%" width="160%" height="160%">
-                <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#000" flood-opacity="0.85"/>
-              </filter>
-            </defs>
-            <!-- Recessed Instrument Bezel -->
-            <path d="M 18 104 A 92 92 0 0 1 202 104 Z" fill="rgba(4,9,13,0.78)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-            <path d="M 18 104 A 92 92 0 0 1 202 104 Z" fill="url(#dialGlassSheen)" />
-            <!-- Scale Arc -->
-            <path d="M 28 102 A 82 82 0 0 1 192 102" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="9" stroke-linecap="round"/>
-            <path d="M 28 102 A 82 82 0 0 1 192 102" fill="none" stroke="url(#gaugeTrackGrad)" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
-            <!-- Precision Calibration Tick Marks (-5, -2, 0, +2, +5) -->
-            <g stroke="rgba(226,232,240,0.55)" stroke-linecap="round">
-              <line x1="28" y1="102" x2="38" y2="102" stroke-width="1.5"/>
-              <line x1="36" y1="68" x2="45" y2="73" stroke-width="1.1"/>
-              <line x1="56" y1="42" x2="63" y2="50" stroke-width="1.5"/>
-              <line x1="82" y1="26" x2="86" y2="35" stroke-width="1.1"/>
-              <line x1="110" y1="20" x2="110" y2="32" stroke-width="1.8" stroke="#e0b454"/>
-              <line x1="138" y1="26" x2="134" y2="35" stroke-width="1.1"/>
-              <line x1="164" y1="42" x2="157" y2="50" stroke-width="1.5"/>
-              <line x1="184" y1="68" x2="175" y2="73" stroke-width="1.1"/>
-              <line x1="192" y1="102" x2="182" y2="102" stroke-width="1.5"/>
-            </g>
-            <!-- Scale Labels -->
-            <g fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" font-weight="700">
-              <text x="41" y="100" text-anchor="start">-5</text>
-              <text x="64" y="59" text-anchor="middle">-2</text>
-              <text x="110" y="42" text-anchor="middle" fill="#cbd5e1">0</text>
-              <text x="156" y="59" text-anchor="middle">+2</text>
-              <text x="179" y="100" text-anchor="end">+5</text>
-            </g>
-            <!-- Metallic Shadowed Needle -->
-            <g id="eval-needle-group" transform="rotate(0 110 102)" filter="url(#needleShadow)">
-              <polygon points="107.6,102 110,27 112.4,102" fill="url(#needleMetal)" />
-              <circle cx="110" cy="102" r="7.5" fill="#1e293b" stroke="#d4af37" stroke-width="1.8"/>
-              <circle cx="110" cy="102" r="3" fill="#ffe07d"/>
-            </g>
-          </svg>
-          <div class="advantage-bar-track">
-            <div class="advantage-bar-white" id="advantage-bar-white" style="width: 52%;"></div>
+        <!-- B) LEFT STUDIO SIDEBAR (3 Clean Tabs on Desktop) -->
+        <aside class="left-panel glass-panel" id="left-studio-panel" data-studio-tab="play">
+          <div class="studio-tabs-bar" role="tablist" aria-label="Stüdyo Sekmeleri">
+            <button type="button" class="studio-tab-btn active" data-studio-tab="play" role="tab" aria-selected="true">♟ Maç</button>
+            <button type="button" class="studio-tab-btn" data-studio-tab="modes" role="tab" aria-selected="false">🎮 Modlar</button>
+            <button type="button" class="studio-tab-btn" data-studio-tab="studio" role="tab" aria-selected="false">⚙ Stüdyo</button>
           </div>
-        </div>
-      </section>
 
-      <!-- AI Bot Profiles & Skill Level Card -->
-      <section class="panel-section">
-        <div class="section-header">
-          <span>RAKİP ZORLUK PROFİLİ</span>
-          <span class="elo-badge" id="skill-elo-badge">LVL 20 • 2850 ELO</span>
-        </div>
-        <div class="bot-profile-grid" id="bot-profile-grid">
-          <button type="button" class="bot-profile-btn" data-bot="acemi">
-            <span class="bot-name">Acemi</span>
-            <span class="bot-elo">~800 ELO</span>
-          </button>
-          <button type="button" class="bot-profile-btn" data-bot="club">
-            <span class="bot-name">Kulüp</span>
-            <span class="bot-elo">~1300 ELO</span>
-          </button>
-          <button type="button" class="bot-profile-btn" data-bot="candidate">
-            <span class="bot-name">Usta Adayı</span>
-            <span class="bot-elo">~1800 ELO</span>
-          </button>
-          <button type="button" class="bot-profile-btn active" data-bot="gm">
-            <span class="bot-name">Büyükusta</span>
-            <span class="bot-elo">Max SF</span>
-          </button>
-        </div>
-        <div class="skill-slider-row">
-          <input type="range" id="skill-slider" min="0" max="20" value="20" />
-          <div class="skill-scale-labels">
-            <span>800</span>
-            <span>1800</span>
-            <span>2850 ELO</span>
-          </div>
-        </div>
-      </section>
+          <!-- Mobile-only Engine & Import/Export Strip inside Settings Sheet -->
+          <section class="panel-section mobile-only-sheet-section">
+            <div class="section-header">
+              <span>MOTOR &amp; PGN</span>
+              <span class="mob-sheet-engine-tag" id="mob-sheet-engine-tag">STOCKFISH</span>
+            </div>
+            <div class="mob-sheet-pgn-actions">
+              <button type="button" class="action-btn" id="mob-sheet-pgn-import">📥 PGN Al</button>
+              <button type="button" class="action-btn" id="mob-sheet-pgn-export">⬇ PGN</button>
+              <button type="button" class="action-btn" id="mob-sheet-csv-export">⬇ CSV</button>
+            </div>
+          </section>
 
-      <!-- Time Controls -->
-      <section class="panel-section">
-        <div class="section-header">
-          <span>TIME CONTROLS</span>
-          <div class="time-add-group">
-            <button class="mini-btn" id="btn-add-1m" title="Her iki saate +1 dakika ekle">+1m</button>
-            <button class="mini-btn" id="btn-add-5m" title="Her iki saate +5 dakika ekle">+5m</button>
-          </div>
-        </div>
-        <div class="time-grid">
-          <button class="tc-btn" data-minutes="1">1 Min<span>Bullet</span></button>
-          <button class="tc-btn" data-minutes="3">3 Min<span>Blitz</span></button>
-          <button class="tc-btn" data-minutes="5">5 Min<span>Blitz</span></button>
-          <button class="tc-btn active" data-minutes="10">10 Min<span>Rapid</span></button>
-        </div>
-      </section>
-
-      <!-- Action Buttons (2x2 Grid) -->
-      <section class="panel-section">
-        <div class="section-header"><span>OYUN AKSİYONLARI</span></div>
-        <div class="actions-grid">
-          <button class="action-btn" id="btn-undo" title="Hamleyi Geri Al (U)"><span>↶</span> GERİ AL</button>
-          <button class="action-btn danger" id="btn-resign" title="Maçı Terk Et (2 Tık Onay)"><span>⚑</span> TERK ET</button>
-          <button class="action-btn" id="btn-draw" title="Beraberlik Teklif Et"><span>½</span> BERABERE</button>
-          <button class="action-btn gold" id="btn-menu" title="Menü (ESC)"><span>☰</span> MENÜ</button>
-        </div>
-      </section>
-
-      <!-- Side Selection (White / Black / Random) -->
-      <section class="panel-section">
-        <div class="section-header"><span>TARAF SEÇİMİ</span></div>
-        <div class="side-grid">
-          <button type="button" class="side-btn active" data-side="w" title="Beyaz Taşlarla Oyna">♔ Beyaz</button>
-          <button type="button" class="side-btn" data-side="b" title="Siyah Taşlarla Oyna">♚ Siyah</button>
-          <button type="button" class="side-btn" data-side="random" title="Rastgele Taraf Seç">🎲 Rastgele</button>
-        </div>
-      </section>
-
-      <!-- Handicap / Odds Selector -->
-      <section class="panel-section">
-        <div class="section-header">
-          <span>HANDİKAP / AVANTAJ</span>
-          <button type="button" class="mini-btn cyan" id="btn-handicap-target" data-target="ai" title="Avantaj yönünü değiştir">Rakibe Eksik</button>
-        </div>
-        <div class="handicap-grid" id="handicap-grid">
-          <button type="button" class="handicap-btn active" data-handicap="none">Standart</button>
-          <button type="button" class="handicap-btn" data-handicap="no_queen">Vezirsiz</button>
-          <button type="button" class="handicap-btn" data-handicap="no_rook">Kalesiz</button>
-          <button type="button" class="handicap-btn" data-handicap="no_knight">Atsız</button>
-          <button type="button" class="handicap-btn" data-handicap="time_odds">3v10 Dk</button>
-        </div>
-      </section>
-
-      <!-- Game Scenarios (2x2 Compact Grid + Master/Online Hub) -->
-      <section class="panel-section modes-hub-section">
-        <div class="section-header"><span>OYUN MODLARI &amp; KÜTÜPHANE</span></div>
-        <div class="scenarios-list">
-          <button class="scenario-btn" data-scenario="blitz">⚡ Blitz</button>
-          <button class="scenario-btn active" data-scenario="classic">🏆 Classic</button>
-          <button class="scenario-btn" data-scenario="endgame">♟ Endgame</button>
-          <button class="scenario-btn" data-scenario="ai_battle">🤖 AI Battle</button>
-        </div>
-        <div class="hub-modes-grid">
-          <button type="button" class="hub-mode-btn scenario-btn" data-scenario="chess960" id="btn-mode-chess960">🎲 Chess960</button>
-          <button type="button" class="hub-mode-btn" id="btn-open-endgames">🎓 Oyun Sonu</button>
-          <button type="button" class="hub-mode-btn" id="btn-open-online">🌐 Online Oda</button>
-          <button type="button" class="hub-mode-btn scenario-btn" data-scenario="pass_play" id="btn-mode-passplay">👥 2 Kişilik</button>
-          <button type="button" class="hub-mode-btn" id="btn-open-puzzles">🧩 Bulmaca (32)</button>
-          <button type="button" class="hub-mode-btn" id="btn-open-masters">🏛 Efsanevi Maçlar</button>
-          <button type="button" class="hub-mode-btn" id="btn-open-board-editor">📐 Pozisyon Kur</button>
-          <button type="button" class="hub-mode-btn" id="btn-open-mistakes">📓 Hata Defteri</button>
-          <button type="button" class="hub-mode-btn hub-mode-wide" id="btn-open-tournament">🏆 Mini Turnuva (4 Kişilik Çevrimdışı Lig)</button>
-        </div>
-        <button type="button" id="btn-passplay-rotate" class="hw-switch is-on passplay-rotate-switch hidden" aria-pressed="true">
-          <span class="hw-switch-label">🔄 2 Kişi 180° Döndür</span>
-          <span class="hw-track"><span class="hw-knob"></span></span>
-        </button>
-      </section>
-
-      <!-- Board & Piece Theme Picker -->
-      <section class="panel-section">
-        <div class="section-header"><span>TAHTA &amp; TAŞ TEMASI</span></div>
-        <div class="theme-picker-grid" id="theme-picker-grid">
-          <button type="button" class="theme-pick-btn active" data-theme="walnut">🪵 Klasik Ceviz</button>
-          <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
-          <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Turnuva Yeşili</button>
-        </div>
-        <div class="section-header" style="margin-top: 8px;"><span>TAŞ TASARIMI</span></div>
-        <div class="theme-picker-grid" id="piece-style-grid">
-          <button type="button" class="piece-style-btn active" data-piece-style="staunton">♔ Staunton</button>
-          <button type="button" class="piece-style-btn" data-piece-style="matte_marble">🪨 Mat Mermer</button>
-          <button type="button" class="piece-style-btn" data-piece-style="gold_bronze">🏆 Altın/Bronz</button>
-        </div>
-      </section>
-
-      <!-- Tactical Overlay & Blindfold/Camera Toggle Switches -->
-      <section class="panel-section toggles-section">
-        <div class="section-header"><span>MOTOR, KAMERA &amp; KÖRLEME</span></div>
-        <div class="toggles-grid">
-          <button type="button" id="btn-heatmap-toggle" class="hw-switch" aria-pressed="false">
-            <span class="hw-switch-label">❖ HEATMAP</span>
-            <span class="hw-track"><span class="hw-knob"></span></span>
-          </button>
-          <button type="button" id="btn-arrows-toggle" class="hw-switch" aria-pressed="false">
-            <span class="hw-switch-label">👁 X-RAY (EN İYİ 3)</span>
-            <span class="hw-track"><span class="hw-knob"></span></span>
-          </button>
-          <button type="button" id="btn-threat-radar-toggle" class="hw-switch" aria-pressed="false">
-            <span class="hw-switch-label">🎯 TEHDİT RADARI</span>
-            <span class="hw-track"><span class="hw-knob"></span></span>
-          </button>
-          <button type="button" id="btn-pawn-structure-toggle" class="hw-switch" aria-pressed="false">
-            <span class="hw-switch-label">♟ PİYON YAPISI</span>
-            <span class="hw-track"><span class="hw-knob"></span></span>
-          </button>
-          <button type="button" id="btn-blindfold-toggle" class="hw-switch" aria-pressed="false">
-            <span class="hw-switch-label">🙈 KÖRLEME</span>
-            <span class="hw-track"><span class="hw-knob"></span></span>
-          </button>
-          <button type="button" id="btn-cinematic-toggle" class="hw-switch is-on" aria-pressed="true">
-            <span class="hw-switch-label">🎬 MAT KAMERA</span>
-            <span class="hw-track"><span class="hw-knob"></span></span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Natural Turkish Voice Announcer & Picker -->
-      <section class="panel-section">
-        <div class="section-header"><span>TÜRKÇE SESLİ SPİKER</span></div>
-        <button type="button" id="btn-voice-toggle" class="hw-switch is-on" style="width:100%;" aria-pressed="true">
-          <span class="hw-switch-label">🗣 SESLİ HAMLE OKUMA</span>
-          <span class="hw-track"><span class="hw-knob"></span></span>
-        </button>
-        <div class="voice-picker-row">
-          <select id="voice-select" class="voice-select" aria-label="Türkçe Ses Seçimi">
-            <option value="auto">Otomatik En Doğal Ses</option>
-          </select>
-          <button type="button" class="mini-btn cyan" id="btn-voice-test">🔊 Dene</button>
-        </div>
-      </section>
-
-      <!-- JSON Backup Export / Import -->
-      <section class="panel-section">
-        <div class="section-header"><span>VERİ YEDEKLEME (.JSON)</span></div>
-        <div class="backup-actions-row">
-          <button type="button" class="action-btn" id="btn-backup-export">💾 Yedek İndir</button>
-          <button type="button" class="action-btn" id="btn-backup-import">📂 Yedek Yükle</button>
-          <input type="file" id="backup-file-input" class="hidden" accept=".json,application/json" />
-        </div>
-      </section>
-    </aside>
-    <!-- C) RIGHT PANEL: DGT TURNUVA SAATİ, NOTASYON & CANLI ANALİZ (290px) -->
-    <aside class="right-panel glass-panel">
-      <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
-      <!-- Mobile-only Opening & Multi-PV Summary inside Analysis Sheet -->
-      <div class="mobile-only-sheet-section mob-analysis-summary">
-        <div class="mob-sheet-opening-row">
-          <span class="opening-badge" id="mob-sheet-opening">Başlangıç Konumu • A00</span>
-          <span class="bm-stat">D:<strong id="mob-sheet-depth">--</strong> • <strong id="mob-sheet-nps">--</strong></span>
-        </div>
-        <div class="multipv-strip" id="mob-sheet-multipv"></div>
-      </div>
-      <!-- Top Player Card (Black) -->
-      <div class="player-card" id="card-black">
-        <div class="player-top-row">
-          <div class="player-info">
-            <div class="avatar-badge ai-avatar" id="avatar-black" title="Stockfish Neural Engine">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9.5 4a3.5 3.5 0 0 0-3.3 4.7A3 3 0 0 0 5 11.5c0 1.2.7 2.2 1.7 2.7A3 3 0 0 0 9.5 18h1V4h-1z"/>
-                <path d="M14.5 4a3.5 3.5 0 0 1 3.3 4.7A3 3 0 0 1 19 11.5c0 1.2-.7 2.2-1.7 2.7A3 3 0 0 1 14.5 18h-1V4h1z"/>
-                <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor"/>
-                <circle cx="14.5" cy="9.5" r="0.8" fill="currentColor"/>
-                <circle cx="9.5" cy="14" r="0.8" fill="currentColor"/>
-                <circle cx="14.5" cy="14" r="0.8" fill="currentColor"/>
+          <!-- PANE 1: MAÇ (Live Eval, Actions, AI Level, Time, Side, Handicap) -->
+          <section class="panel-section instrument-dial-section" data-studio-pane="play">
+            <div class="section-header">
+              <span>CANLI DEĞERLENDİRME</span>
+              <span class="eval-badge digital-readout" id="eval-readout">+0.2 White</span>
+            </div>
+            <div class="gauge-wrap">
+              <svg class="eval-arc-svg" viewBox="0 0 220 124">
+                <defs>
+                  <linearGradient id="gaugeTrackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f43f5e" />
+                    <stop offset="50%" stop-color="#64748b" />
+                    <stop offset="100%" stop-color="#10b981" />
+                  </linearGradient>
+                  <radialGradient id="dialGlassSheen" cx="50%" cy="28%" r="70%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.08)" />
+                    <stop offset="65%" stop-color="rgba(255,255,255,0.02)" />
+                    <stop offset="100%" stop-color="rgba(0,0,0,0.28)" />
+                  </radialGradient>
+                  <linearGradient id="needleMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#b88924" />
+                    <stop offset="50%" stop-color="#ffe799" />
+                    <stop offset="100%" stop-color="#9e7318" />
+                  </linearGradient>
+                  <filter id="needleShadow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#000" flood-opacity="0.75"/>
+                  </filter>
+                </defs>
+                <path d="M 18 104 A 92 92 0 0 1 202 104 Z" fill="rgba(7,10,16,0.72)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <path d="M 18 104 A 92 92 0 0 1 202 104 Z" fill="url(#dialGlassSheen)" />
+                <path d="M 28 102 A 82 82 0 0 1 192 102" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="9" stroke-linecap="round"/>
+                <path d="M 28 102 A 82 82 0 0 1 192 102" fill="none" stroke="url(#gaugeTrackGrad)" stroke-width="3.4" stroke-linecap="round" opacity="0.92"/>
+                <g stroke="rgba(226,232,240,0.45)" stroke-linecap="round">
+                  <line x1="28" y1="102" x2="38" y2="102" stroke-width="1.5"/>
+                  <line x1="36" y1="68" x2="45" y2="73" stroke-width="1.1"/>
+                  <line x1="56" y1="42" x2="63" y2="50" stroke-width="1.5"/>
+                  <line x1="82" y1="26" x2="86" y2="35" stroke-width="1.1"/>
+                  <line x1="110" y1="20" x2="110" y2="32" stroke-width="1.8" stroke="#e5b85c"/>
+                  <line x1="138" y1="26" x2="134" y2="35" stroke-width="1.1"/>
+                  <line x1="164" y1="42" x2="157" y2="50" stroke-width="1.5"/>
+                  <line x1="184" y1="68" x2="175" y2="73" stroke-width="1.1"/>
+                  <line x1="192" y1="102" x2="182" y2="102" stroke-width="1.5"/>
+                </g>
+                <g fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" font-weight="700">
+                  <text x="41" y="100" text-anchor="start">-5</text>
+                  <text x="64" y="59" text-anchor="middle">-2</text>
+                  <text x="110" y="42" text-anchor="middle" fill="#cbd5e1">0</text>
+                  <text x="156" y="59" text-anchor="middle">+2</text>
+                  <text x="179" y="100" text-anchor="end">+5</text>
+                </g>
+                <g id="eval-needle-group" transform="rotate(0 110 102)" filter="url(#needleShadow)">
+                  <polygon points="107.6,102 110,27 112.4,102" fill="url(#needleMetal)" />
+                  <circle cx="110" cy="102" r="7.5" fill="#1e293b" stroke="#e5b85c" stroke-width="1.8"/>
+                  <circle cx="110" cy="102" r="3" fill="#ffe07d"/>
+                </g>
               </svg>
-            </div>
-            <div class="player-meta">
-              <div class="player-name-row">
-                <span class="player-name" id="name-black">STOCKFISH AI</span>
-                <span class="player-side-tag" id="side-tag-black">(Siyah)</span>
-                <span class="career-chip hidden" id="career-chip-black">📊 Kariyer</span>
-                <span class="ai-spinner hidden" id="ai-thinking-spinner-b" aria-label="Düşünüyor"></span>
+              <div class="advantage-bar-track">
+                <div class="advantage-bar-white" id="advantage-bar-white" style="width: 52%;"></div>
               </div>
-              <div class="player-rating" id="rating-black">ELO 2850 • GM Engine</div>
             </div>
-          </div>
-          <div class="dgt-clock-shell dgt-red">
-            <span class="dgt-led"></span>
-            <div class="dgt-lcd-screen" data-ghost="88:88">
-              <span class="lcd-clock" id="clock-black">10:00</span>
+          </section>
+
+          <section class="panel-section" data-studio-pane="play">
+            <div class="section-header"><span>OYUN AKSİYONLARI</span></div>
+            <div class="actions-grid">
+              <button type="button" class="action-btn" id="btn-undo" title="Hamleyi Geri Al (U)"><span>↶</span> GERİ AL</button>
+              <button type="button" class="action-btn danger" id="btn-resign" title="Maçı Terk Et (2 Tık Onay)"><span>⚑</span> TERK ET</button>
+              <button type="button" class="action-btn" id="btn-draw" title="Beraberlik Teklif Et"><span>½</span> BERABERE</button>
+              <button type="button" class="action-btn gold" id="btn-menu" title="Menü (ESC)"><span>☰</span> MENÜ</button>
             </div>
-          </div>
-        </div>
-        <div class="captured-strip" id="captured-black"></div>
-      </div>
+          </section>
 
-      <!-- History Review Banner (Hidden unless inspecting past move) -->
-      <div class="history-banner hidden" id="history-banner">
-        <span id="history-banner-text">GEÇMİŞ İNCELEME</span>
-        <div class="history-banner-btns">
-          <button type="button" class="mini-btn gold" id="btn-enter-sandbox" title="Bu hamleden alternatif varyant dene">🧪 Deneme</button>
-          <button class="mini-btn cyan" id="btn-resume-live">CANLIYA DÖN</button>
-        </div>
-      </div>
-
-      <!-- Live Tournament Move Notation Table -->
-      <div class="notation-container">
-        <div class="notation-head">
-          <span>#</span>
-          <span>Beyaz</span>
-          <span>Siyah</span>
-          <span>Eval</span>
-          <span>Win %</span>
-        </div>
-        <div class="notation-scroll" id="notation-scroll">
-          <table class="notation-table">
-            <tbody id="notation-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Bottom Player Card (White) — Clickable for Career Stats -->
-      <div class="player-card active-turn clickable-card" id="card-white" role="button" tabindex="0" title="Kariyer İstatistiklerini Aç">
-        <div class="player-top-row">
-          <div class="player-info">
-            <div class="avatar-badge human-avatar" id="avatar-white" title="Türkiye">
-              <svg viewBox="0 0 36 24" width="24" height="16">
-                <rect width="36" height="24" rx="2" fill="#E30A17"/>
-                <circle cx="14.5" cy="12" r="5.5" fill="#FFFFFF"/>
-                <circle cx="15.9" cy="12" r="4.4" fill="#E30A17"/>
-                <polygon points="21.5,12 23.8,12.75 22.4,10.8 22.4,13.2 23.8,11.25" fill="#FFFFFF" transform="rotate(-12 22.5 12)"/>
-              </svg>
+          <section class="panel-section" data-studio-pane="play">
+            <div class="section-header">
+              <span>RAKİP ZORLUK PROFİLİ</span>
+              <span class="elo-badge" id="skill-elo-badge">LVL 20 • 2850 ELO</span>
             </div>
-            <div class="player-meta">
-              <div class="player-name-row">
-                <span class="player-name" id="name-white">OYUNCU</span>
-                <span class="player-side-tag" id="side-tag-white">(Beyaz)</span>
-                <span class="career-chip" id="career-chip-white">📊 Kariyer</span>
-                <span class="ai-spinner hidden" id="ai-thinking-spinner-w" aria-label="Düşünüyor"></span>
+            <div class="bot-profile-grid" id="bot-profile-grid">
+              <button type="button" class="bot-profile-btn" data-bot="acemi">
+                <span class="bot-name">Acemi</span>
+                <span class="bot-elo">~800 ELO</span>
+              </button>
+              <button type="button" class="bot-profile-btn" data-bot="club">
+                <span class="bot-name">Kulüp</span>
+                <span class="bot-elo">~1300 ELO</span>
+              </button>
+              <button type="button" class="bot-profile-btn" data-bot="candidate">
+                <span class="bot-name">Usta Adayı</span>
+                <span class="bot-elo">~1800 ELO</span>
+              </button>
+              <button type="button" class="bot-profile-btn active" data-bot="gm">
+                <span class="bot-name">Büyükusta</span>
+                <span class="bot-elo">Max SF</span>
+              </button>
+            </div>
+            <div class="skill-slider-row">
+              <input type="range" id="skill-slider" min="0" max="20" value="20" aria-label="Stockfish Zorluk Seviyesi" />
+              <div class="skill-scale-labels">
+                <span>800</span>
+                <span>1800</span>
+                <span>2850 ELO</span>
               </div>
-              <div class="player-rating" id="rating-white">Candidate Master • TR</div>
             </div>
-          </div>
-          <div class="dgt-clock-shell dgt-cyan">
-            <span class="dgt-led"></span>
-            <div class="dgt-lcd-screen" data-ghost="88:88">
-              <span class="lcd-clock" id="clock-white">10:00</span>
-            </div>
-          </div>
-        </div>
-        <div class="captured-strip" id="captured-white"></div>
-      </div>
+          </section>
 
-      <!-- Live Engine Evaluation Graph (Precision Grid + Positive/Negative Split Area) -->
-      <div class="eval-chart-box">
-        <div class="section-header">
-          <span>LIVE ENGINE EVALUATION</span>
-          <span class="chart-win-label" id="chart-win-pct">White Win: 51.5%</span>
-        </div>
-        <svg id="eval-area-chart" viewBox="0 0 310 76" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="evalAreaPos" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="rgba(244, 236, 225, 0.42)" />
-              <stop offset="100%" stop-color="rgba(46, 158, 107, 0.16)" />
-            </linearGradient>
-            <linearGradient id="evalAreaNeg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="rgba(15, 23, 32, 0.55)" />
-              <stop offset="100%" stop-color="rgba(0, 0, 0, 0.85)" />
-            </linearGradient>
-            <clipPath id="clipAboveZero">
-              <rect x="0" y="0" width="310" height="38" />
-            </clipPath>
-            <clipPath id="clipBelowZero">
-              <rect x="0" y="38" width="310" height="38" />
-            </clipPath>
-          </defs>
-          <!-- Recessed Plot Background -->
-          <rect x="0" y="0" width="310" height="38" fill="rgba(255,255,255,0.025)" />
-          <rect x="0" y="38" width="310" height="38" fill="rgba(0,0,0,0.28)" />
-          <!-- Hairline Precision Grid -->
-          <g stroke="rgba(255,255,255,0.065)" stroke-width="0.8">
-            <line x1="0" y1="19" x2="310" y2="19" />
-            <line x1="0" y1="57" x2="310" y2="57" />
-            <line x1="62" y1="0" x2="62" y2="76" />
-            <line x1="124" y1="0" x2="124" y2="76" />
-            <line x1="186" y1="0" x2="186" y2="76" />
-            <line x1="248" y1="0" x2="248" y2="76" />
-          </g>
-          <!-- 0.0 Center Baseline -->
-          <line x1="0" y1="38" x2="310" y2="38" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
-          <!-- Positive (White/Emerald) & Negative (Dark Charcoal) Clipped Area Paths -->
-          <path id="eval-area-pos" d="M 0 38 L 310 38 Z" fill="url(#evalAreaPos)" clip-path="url(#clipAboveZero)" />
-          <path id="eval-area-neg" d="M 0 38 L 310 38 Z" fill="url(#evalAreaNeg)" clip-path="url(#clipBelowZero)" />
-          <path id="eval-line-path" d="M 0 38 L 310 38" fill="none" stroke="#d8b467" stroke-width="1.6" />
-        </svg>
+          <section class="panel-section" data-studio-pane="play">
+            <div class="section-header">
+              <span>SÜRE KONTROLÜ</span>
+              <div class="time-add-group">
+                <button type="button" class="mini-btn" id="btn-add-1m" title="Her iki saate +1 dakika ekle">+1m</button>
+                <button type="button" class="mini-btn" id="btn-add-5m" title="Her iki saate +5 dakika ekle">+5m</button>
+              </div>
+            </div>
+            <div class="time-grid">
+              <button type="button" class="tc-btn" data-minutes="1">1 Dk<span>Bullet</span></button>
+              <button type="button" class="tc-btn" data-minutes="3">3 Dk<span>Blitz</span></button>
+              <button type="button" class="tc-btn" data-minutes="5">5 Dk<span>Blitz</span></button>
+              <button type="button" class="tc-btn active" data-minutes="10">10 Dk<span>Rapid</span></button>
+            </div>
+          </section>
+
+          <section class="panel-section" data-studio-pane="play">
+            <div class="section-header"><span>TARAF &amp; HANDİKAP</span><button type="button" class="mini-btn cyan" id="btn-handicap-target" data-target="ai" title="Avantaj yönünü değiştir">Rakibe Eksik</button></div>
+            <div class="side-grid">
+              <button type="button" class="side-btn active" data-side="w" title="Beyaz Taşlarla Oyna">♔ Beyaz</button>
+              <button type="button" class="side-btn" data-side="b" title="Siyah Taşlarla Oyna">♚ Siyah</button>
+              <button type="button" class="side-btn" data-side="random" title="Rastgele Taraf Seç">🎲 Rastgele</button>
+            </div>
+            <div class="handicap-grid" id="handicap-grid" style="margin-top:6px;">
+              <button type="button" class="handicap-btn active" data-handicap="none">Standart</button>
+              <button type="button" class="handicap-btn" data-handicap="no_queen">Vezirsiz</button>
+              <button type="button" class="handicap-btn" data-handicap="no_rook">Kalesiz</button>
+              <button type="button" class="handicap-btn" data-handicap="no_knight">Atsız</button>
+              <button type="button" class="handicap-btn" data-handicap="time_odds">3v10 Dk</button>
+            </div>
+          </section>
+
+          <!-- PANE 2: MODLAR (Categorized & Instantly Findable) -->
+          <section class="panel-section modes-hub-section" data-studio-pane="modes">
+            <div class="section-header"><span>HIZLI OYUN MODLARI</span></div>
+            <div class="scenarios-list">
+              <button type="button" class="scenario-btn" data-scenario="blitz">⚡ Blitz (3 Dk)</button>
+              <button type="button" class="scenario-btn active" data-scenario="classic">🏆 Classic (10 Dk)</button>
+              <button type="button" class="scenario-btn" data-scenario="endgame">♟ Endgame</button>
+              <button type="button" class="scenario-btn" data-scenario="ai_battle">🤖 AI vs AI</button>
+            </div>
+
+            <div class="section-header" style="margin-top:10px;"><span>ÇOK OYUNCULU &amp; VARYANT</span></div>
+            <div class="hub-modes-grid">
+              <button type="button" class="hub-mode-btn" id="btn-open-online">🌐 Online Oda</button>
+              <button type="button" class="hub-mode-btn scenario-btn" data-scenario="pass_play" id="btn-mode-passplay">👥 2 Kişilik</button>
+              <button type="button" class="hub-mode-btn scenario-btn" data-scenario="chess960" id="btn-mode-chess960">🎲 Chess960</button>
+              <button type="button" class="hub-mode-btn" id="btn-open-tournament">🏆 Mini Turnuva</button>
+            </div>
+
+            <div class="section-header" style="margin-top:10px;"><span>EĞİTİM &amp; LABORATUVAR</span></div>
+            <div class="hub-modes-grid">
+              <button type="button" class="hub-mode-btn" id="btn-open-puzzles">🧩 Bulmaca (32)</button>
+              <button type="button" class="hub-mode-btn" id="btn-open-endgames">🎓 Oyun Sonu</button>
+              <button type="button" class="hub-mode-btn" id="btn-open-masters">🏛 Efsanevi Maçlar</button>
+              <button type="button" class="hub-mode-btn" id="btn-open-mistakes">📓 Hata Defteri</button>
+              <button type="button" class="hub-mode-btn hub-mode-wide" id="btn-open-board-editor">📐 Pozisyon Kur (Board Editor &amp; FEN)</button>
+            </div>
+
+            <button type="button" id="btn-passplay-rotate" class="hw-switch is-on passplay-rotate-switch hidden" aria-pressed="true">
+              <span class="hw-switch-label">🔄 2 Kişi 180° Döndür</span>
+              <span class="hw-track"><span class="hw-knob"></span></span>
+            </button>
+          </section>
+
+          <!-- PANE 3: STÜDYO (Themes, Overlays, Voice, Backup) -->
+          <section class="panel-section" data-studio-pane="studio">
+            <div class="section-header"><span>TAHTA &amp; TAŞ TEMASI</span></div>
+            <div class="theme-picker-grid" id="theme-picker-grid">
+              <button type="button" class="theme-pick-btn active" data-theme="walnut">🪵 Ceviz</button>
+              <button type="button" class="theme-pick-btn" data-theme="marble">🏛 Mermer</button>
+              <button type="button" class="theme-pick-btn" data-theme="tournament">♟ Yeşil</button>
+            </div>
+            <div class="section-header" style="margin-top: 10px;"><span>TAŞ TASARIMI</span></div>
+            <div class="theme-picker-grid" id="piece-style-grid">
+              <button type="button" class="piece-style-btn active" data-piece-style="staunton">♔ Staunton</button>
+              <button type="button" class="piece-style-btn" data-piece-style="matte_marble">🪨 Mermer</button>
+              <button type="button" class="piece-style-btn" data-piece-style="gold_bronze">🏆 Altın</button>
+            </div>
+          </section>
+
+          <section class="panel-section toggles-section" data-studio-pane="studio">
+            <div class="section-header"><span>MOTOR, KAMERA &amp; KÖRLEME</span></div>
+            <div class="toggles-grid">
+              <button type="button" id="btn-heatmap-toggle" class="hw-switch" aria-pressed="false">
+                <span class="hw-switch-label">❖ Isı Haritası</span>
+                <span class="hw-track"><span class="hw-knob"></span></span>
+              </button>
+              <button type="button" id="btn-arrows-toggle" class="hw-switch" aria-pressed="false">
+                <span class="hw-switch-label">👁 X-Ray (Top 3)</span>
+                <span class="hw-track"><span class="hw-knob"></span></span>
+              </button>
+              <button type="button" id="btn-threat-radar-toggle" class="hw-switch" aria-pressed="false">
+                <span class="hw-switch-label">🎯 Tehdit Radarı</span>
+                <span class="hw-track"><span class="hw-knob"></span></span>
+              </button>
+              <button type="button" id="btn-pawn-structure-toggle" class="hw-switch" aria-pressed="false">
+                <span class="hw-switch-label">♟ Piyon Yapısı</span>
+                <span class="hw-track"><span class="hw-knob"></span></span>
+              </button>
+              <button type="button" id="btn-blindfold-toggle" class="hw-switch" aria-pressed="false">
+                <span class="hw-switch-label">🙈 Körleme</span>
+                <span class="hw-track"><span class="hw-knob"></span></span>
+              </button>
+              <button type="button" id="btn-cinematic-toggle" class="hw-switch is-on" aria-pressed="true">
+                <span class="hw-switch-label">🎬 Mat Kamera</span>
+                <span class="hw-track"><span class="hw-knob"></span></span>
+              </button>
+            </div>
+          </section>
+
+          <section class="panel-section" data-studio-pane="studio">
+            <div class="section-header"><span>TÜRKÇE SESLİ SPİKER</span></div>
+            <button type="button" id="btn-voice-toggle" class="hw-switch is-on" style="width:100%;" aria-pressed="true">
+              <span class="hw-switch-label">🗣 Sesli Hamle Okuma</span>
+              <span class="hw-track"><span class="hw-knob"></span></span>
+            </button>
+            <div class="voice-picker-row">
+              <select id="voice-select" class="voice-select" aria-label="Türkçe Ses Seçimi">
+                <option value="auto">Otomatik En Doğal Ses</option>
+              </select>
+              <button type="button" class="mini-btn cyan" id="btn-voice-test">🔊 Dene</button>
+            </div>
+          </section>
+
+          <section class="panel-section" data-studio-pane="studio">
+            <div class="section-header"><span>VERİ YEDEKLEME (.JSON)</span></div>
+            <div class="backup-actions-row">
+              <button type="button" class="action-btn" id="btn-backup-export">💾 Yedek İndir</button>
+              <button type="button" class="action-btn" id="btn-backup-import">📂 Yedek Yükle</button>
+              <input type="file" id="backup-file-input" class="hidden" accept=".json,application/json" />
+            </div>
+          </section>
+        </aside>
+
+        <!-- C) RIGHT PANEL: PLAYER CARDS, CLOCKS, NOTATION & EVAL CHART -->
+        <aside class="right-panel glass-panel">
+          <!-- Mobile-only Opening & Multi-PV Summary inside Analysis Sheet -->
+          <div class="mobile-only-sheet-section mob-analysis-summary">
+            <div class="mob-sheet-opening-row">
+              <span class="opening-badge" id="mob-sheet-opening">Başlangıç Konumu • A00</span>
+              <span class="bm-stat">D:<strong id="mob-sheet-depth">--</strong> • <strong id="mob-sheet-nps">--</strong></span>
+            </div>
+            <div class="multipv-strip" id="mob-sheet-multipv"></div>
+          </div>
+
+          <!-- Top Player Card (Black) -->
+          <div class="player-card" id="card-black">
+            <div class="player-top-row">
+              <div class="player-info">
+                <div class="avatar-badge ai-avatar" id="avatar-black" title="Stockfish Neural Engine">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.5 4a3.5 3.5 0 0 0-3.3 4.7A3 3 0 0 0 5 11.5c0 1.2.7 2.2 1.7 2.7A3 3 0 0 0 9.5 18h1V4h-1z"/>
+                    <path d="M14.5 4a3.5 3.5 0 0 1 3.3 4.7A3 3 0 0 1 19 11.5c0 1.2-.7 2.2-1.7 2.7A3 3 0 0 1 14.5 18h-1V4h1z"/>
+                    <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor"/>
+                    <circle cx="14.5" cy="9.5" r="0.8" fill="currentColor"/>
+                    <circle cx="9.5" cy="14" r="0.8" fill="currentColor"/>
+                    <circle cx="14.5" cy="14" r="0.8" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div class="player-meta">
+                  <div class="player-name-row">
+                    <span class="player-name" id="name-black">STOCKFISH AI</span>
+                    <span class="player-side-tag" id="side-tag-black">(Siyah)</span>
+                    <span class="career-chip hidden" id="career-chip-black">📊 Kariyer</span>
+                    <span class="ai-spinner hidden" id="ai-thinking-spinner-b" aria-label="Düşünüyor"></span>
+                  </div>
+                  <div class="player-rating" id="rating-black">ELO 2850 • GM Engine</div>
+                </div>
+              </div>
+              <div class="dgt-clock-shell dgt-red">
+                <span class="dgt-led"></span>
+                <div class="dgt-lcd-screen" data-ghost="88:88">
+                  <span class="lcd-clock" id="clock-black">10:00</span>
+                </div>
+              </div>
+            </div>
+            <div class="captured-strip" id="captured-black"></div>
+          </div>
+
+          <!-- History Review Banner -->
+          <div class="history-banner hidden" id="history-banner">
+            <span id="history-banner-text">GEÇMİŞ İNCELEME</span>
+            <div class="history-banner-btns">
+              <button type="button" class="mini-btn gold" id="btn-enter-sandbox" title="Bu hamleden alternatif varyant dene">🧪 Deneme</button>
+              <button type="button" class="mini-btn cyan" id="btn-resume-live">CANLIYA DÖN</button>
+            </div>
+          </div>
+
+          <!-- Live Move Notation Table -->
+          <div class="notation-container">
+            <div class="notation-head">
+              <span>#</span>
+              <span>Beyaz</span>
+              <span>Siyah</span>
+              <span>Eval</span>
+              <span>Win %</span>
+            </div>
+            <div class="notation-scroll" id="notation-scroll">
+              <table class="notation-table">
+                <tbody id="notation-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Bottom Player Card (White) -->
+          <div class="player-card active-turn clickable-card" id="card-white" role="button" tabindex="0" title="Kariyer İstatistiklerini Aç">
+            <div class="player-top-row">
+              <div class="player-info">
+                <div class="avatar-badge human-avatar" id="avatar-white" title="Türkiye">
+                  <svg viewBox="0 0 36 24" width="24" height="16">
+                    <rect width="36" height="24" rx="2" fill="#E30A17"/>
+                    <circle cx="14.5" cy="12" r="5.5" fill="#FFFFFF"/>
+                    <circle cx="15.9" cy="12" r="4.4" fill="#E30A17"/>
+                    <polygon points="21.5,12 23.8,12.75 22.4,10.8 22.4,13.2 23.8,11.25" fill="#FFFFFF" transform="rotate(-12 22.5 12)"/>
+                  </svg>
+                </div>
+                <div class="player-meta">
+                  <div class="player-name-row">
+                    <span class="player-name" id="name-white">OYUNCU</span>
+                    <span class="player-side-tag" id="side-tag-white">(Beyaz)</span>
+                    <span class="career-chip" id="career-chip-white">📊 Kariyer</span>
+                    <span class="ai-spinner hidden" id="ai-thinking-spinner-w" aria-label="Düşünüyor"></span>
+                  </div>
+                  <div class="player-rating" id="rating-white">Candidate Master • TR</div>
+                </div>
+              </div>
+              <div class="dgt-clock-shell dgt-cyan">
+                <span class="dgt-led"></span>
+                <div class="dgt-lcd-screen" data-ghost="88:88">
+                  <span class="lcd-clock" id="clock-white">10:00</span>
+                </div>
+              </div>
+            </div>
+            <div class="captured-strip" id="captured-white"></div>
+          </div>
+
+          <!-- Live Engine Evaluation Graph -->
+          <div class="eval-chart-box">
+            <div class="section-header">
+              <span>CANLI AVANTAJ GRAFİĞİ</span>
+              <span class="chart-win-label" id="chart-win-pct">White Win: 51.5%</span>
+            </div>
+            <svg id="eval-area-chart" viewBox="0 0 310 76" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="evalAreaPos" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(244, 236, 225, 0.42)" />
+                  <stop offset="100%" stop-color="rgba(46, 158, 107, 0.16)" />
+                </linearGradient>
+                <linearGradient id="evalAreaNeg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(15, 23, 32, 0.55)" />
+                  <stop offset="100%" stop-color="rgba(0, 0, 0, 0.85)" />
+                </linearGradient>
+                <clipPath id="clipAboveZero">
+                  <rect x="0" y="0" width="310" height="38" />
+                </clipPath>
+                <clipPath id="clipBelowZero">
+                  <rect x="0" y="38" width="310" height="38" />
+                </clipPath>
+              </defs>
+              <rect x="0" y="0" width="310" height="38" fill="rgba(255,255,255,0.025)" />
+              <rect x="0" y="38" width="310" height="38" fill="rgba(0,0,0,0.28)" />
+              <g stroke="rgba(255,255,255,0.065)" stroke-width="0.8">
+                <line x1="0" y1="19" x2="310" y2="19" />
+                <line x1="0" y1="57" x2="310" y2="57" />
+                <line x1="62" y1="0" x2="62" y2="76" />
+                <line x1="124" y1="0" x2="124" y2="76" />
+                <line x1="186" y1="0" x2="186" y2="76" />
+                <line x1="248" y1="0" x2="248" y2="76" />
+              </g>
+              <line x1="0" y1="38" x2="310" y2="38" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+              <path id="eval-area-pos" d="M 0 38 L 310 38 Z" fill="url(#evalAreaPos)" clip-path="url(#clipAboveZero)" />
+              <path id="eval-area-neg" d="M 0 38 L 310 38 Z" fill="url(#evalAreaNeg)" clip-path="url(#clipBelowZero)" />
+              <path id="eval-line-path" d="M 0 38 L 310 38" fill="none" stroke="#e5b85c" stroke-width="1.8" />
+            </svg>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
+  </div>
+
+  <!-- QUICK COMMAND PALETTE MODAL (Ctrl+K) -->
+  <div id="command-palette-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel cmd-palette-card" role="dialog" aria-modal="true" aria-label="Hızlı Arama">
+      <div class="cmd-input-row">
+        <span class="cmd-search-ico" aria-hidden="true">⌕</span>
+        <input type="search" id="command-palette-input" class="cmd-palette-input" placeholder="Mod, bulmaca, tema, ses, PGN veya ayar ara..." autocomplete="off" />
+        <button type="button" class="close-btn" id="btn-close-command-palette" aria-label="Kapat">✕</button>
+      </div>
+      <div id="command-palette-list" class="cmd-palette-list" role="listbox"></div>
+      <div class="cmd-palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Seç</span>
+        <span><kbd>Enter</kbd> Çalıştır</span>
+        <span><kbd>ESC</kbd> Kapat</span>
       </div>
     </div>
   </div>
@@ -914,51 +964,52 @@
       <h3>PİYON TERFİSİ</h3>
       <p>Taşınızı yükseltmek için bir figür seçin</p>
       <div class="promotion-options">
-        <button class="promo-btn" data-piece="q"><span class="promo-glyph">♕</span><span>Vezir</span></button>
-        <button class="promo-btn" data-piece="r"><span class="promo-glyph">♖</span><span>Kale</span></button>
-        <button class="promo-btn" data-piece="b"><span class="promo-glyph">♗</span><span>Fil</span></button>
-        <button class="promo-btn" data-piece="n"><span class="promo-glyph">♘</span><span>At</span></button>
+        <button type="button" class="promo-btn" data-piece="q"><span class="promo-glyph">♕</span><span>Vezir</span></button>
+        <button type="button" class="promo-btn" data-piece="r"><span class="promo-glyph">♖</span><span>Kale</span></button>
+        <button type="button" class="promo-btn" data-piece="b"><span class="promo-glyph">♗</span><span>Fil</span></button>
+        <button type="button" class="promo-btn" data-piece="n"><span class="promo-glyph">♘</span><span>At</span></button>
       </div>
     </div>
   </div>
 
-  <!-- TOURNAMENT MENU MODAL (ESC) -->
+  <!-- STUDIO MENU MODAL (ESC) -->
   <div id="menu-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel menu-card">
       <div class="modal-head">
-        <h3>TURNUVA LABORATUVARI MENÜSÜ</h3>
-        <button class="close-btn" id="btn-close-menu">✕</button>
+        <h3>STÜDYO MENÜSÜ &amp; MODLAR</h3>
+        <button type="button" class="close-btn" id="btn-close-menu">✕</button>
       </div>
       <div class="menu-grid">
-        <button class="menu-action-btn" id="menu-open-online">🌐 Online Oda (P2P Multiplayer)</button>
-        <button class="menu-action-btn" id="menu-pass-play">👥 Aynı Telefonda (2 Kişi Pass &amp; Play)</button>
-        <button class="menu-action-btn" id="menu-chess960">🎲 Chess960 (Fischer Random)</button>
-        <button class="menu-action-btn" id="menu-open-endgames">🎓 Oyun Sonu Eğitimi (Endgame)</button>
-        <button class="menu-action-btn" id="menu-open-tournament">🏆 Mini Turnuva (4 Kişilik Lig)</button>
-        <button class="menu-action-btn" id="menu-open-puzzles">🧩 Çevrimdışı Taktik Bulmacalar (32)</button>
-        <button class="menu-action-btn" id="menu-open-masters">🏛 Efsanevi Büyükusta Maçları (6)</button>
-        <button class="menu-action-btn" id="menu-open-editor">📐 Pozisyon Kur (Board Editor)</button>
-        <button class="menu-action-btn" id="menu-open-mistakes">📓 Hata Defteri (Zayıf Noktalar)</button>
-        <button class="menu-action-btn" id="menu-new-game">♻ Yeni Maç Başlat</button>
-        <button class="menu-action-btn" id="menu-flip-board">⇅ Tahtayı Çevir (Bakış Açısı)</button>
-        <button class="menu-action-btn" id="menu-toggle-arrow">👁 X-Ray Okları: <strong id="arrow-state-label">KAPALI</strong></button>
-        <button class="menu-action-btn" id="menu-share-pgn">📤 PGN Paylaş / Kopyala</button>
-        <button class="menu-action-btn" id="menu-backup-export">💾 JSON Yedek İndir</button>
+        <button type="button" class="menu-action-btn" id="menu-open-online">🌐 Online Oda (P2P Multiplayer)</button>
+        <button type="button" class="menu-action-btn" id="menu-pass-play">👥 Aynı Cihazda (2 Kişi Pass &amp; Play)</button>
+        <button type="button" class="menu-action-btn" id="menu-chess960">🎲 Chess960 (Fischer Random)</button>
+        <button type="button" class="menu-action-btn" id="menu-open-endgames">🎓 Oyun Sonu Eğitimi (Endgame)</button>
+        <button type="button" class="menu-action-btn" id="menu-open-tournament">🏆 Mini Turnuva (4 Kişilik Lig)</button>
+        <button type="button" class="menu-action-btn" id="menu-open-puzzles">🧩 Çevrimdışı Taktik Bulmacalar (32)</button>
+        <button type="button" class="menu-action-btn" id="menu-open-masters">🏛 Efsanevi Büyükusta Maçları (6)</button>
+        <button type="button" class="menu-action-btn" id="menu-open-editor">📐 Pozisyon Kur (Board Editor)</button>
+        <button type="button" class="menu-action-btn" id="menu-open-mistakes">📓 Hata Defteri (Zayıf Noktalar)</button>
+        <button type="button" class="menu-action-btn" id="menu-new-game">♻ Yeni Maç Başlat</button>
+        <button type="button" class="menu-action-btn" id="menu-flip-board">⇅ Tahtayı Çevir (Bakış Açısı)</button>
+        <button type="button" class="menu-action-btn" id="menu-toggle-arrow">👁 X-Ray Okları: <strong id="arrow-state-label">KAPALI</strong></button>
+        <button type="button" class="menu-action-btn" id="menu-share-pgn">📤 PGN Paylaş / Kopyala</button>
+        <button type="button" class="menu-action-btn" id="menu-backup-export">💾 JSON Yedek İndir</button>
       </div>
       <div class="shortcuts-box">
-        <div><kbd>V</kbd> 3D / 2D Kamera Geçişi</div>
-        <div><kbd>F</kbd> Tahta Bakışını Çevir</div>
+        <div><kbd>Ctrl+K</kbd> Hızlı Arama</div>
+        <div><kbd>V</kbd> 3D / 2D Kamera</div>
+        <div><kbd>F</kbd> Tahtayı Çevir</div>
         <div><kbd>U</kbd> Hamleyi Geri Al</div>
-        <div><kbd>ESC</kbd> Menüyü Aç / Kapat</div>
+        <div><kbd>ESC</kbd> Menü Aç / Kapat</div>
       </div>
     </div>
   </div>
 
-  <!-- GAME OVER & GAME REVIEW MODAL (MAÇ ÖZETİ & ACCURACY RAPORU) -->
+  <!-- GAME OVER & GAME REVIEW MODAL -->
   <div id="gameover-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel gameover-card review-card">
       <div class="gameover-badge" id="gameover-badge">1 - 0</div>
-      <h2 id="gameover-title">MAÇ ÖZETİ & ACCURACY RAPORU</h2>
+      <h2 id="gameover-title">MAÇ ÖZETİ &amp; ACCURACY RAPORU</h2>
       <p id="gameover-reason">Beyaz Şah-Mat ile kazandı!</p>
 
       <div class="accuracy-grid">
@@ -996,7 +1047,6 @@
         <div class="go-coach-summary" id="go-coach-summary">Hamle kalitesi dengeli ilerliyor.</div>
       </div>
 
-      <!-- Zero-Library Interactive Match Eval Timeline -->
       <div class="gameover-eval-wrap" id="gameover-eval-wrap">
         <div class="gameover-eval-head">
           <span>MAÇ DEĞERLENDİRME GRAFİĞİ</span>
@@ -1006,18 +1056,18 @@
       </div>
 
       <div class="gameover-actions">
-        <button class="glass-btn cyan-glow hidden" id="go-rematch">🔁 Rövanş İste</button>
-        <button class="glass-btn gold-glow hidden" id="go-record-tournament">🏆 Turnuva Tablosuna İşle</button>
-        <button class="glass-btn gold-glow" id="go-share-card">🖼 Skor Kartını Paylaş / İndir</button>
-        <button class="glass-btn gold-glow" id="go-critical-mistake">🎯 Kritik Hatayı Gör</button>
-        <button class="glass-btn cyan-glow" id="go-piece-heatmap">🔥 Isı Haritası</button>
-        <button class="glass-btn cyan-glow" id="go-sandbox-mode">🧪 Deneme Modu</button>
-        <button class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele / Tekrar İzle</button>
-        <button class="glass-btn cyan-glow" id="go-share-pgn">📤 PGN Paylaş</button>
-        <button class="glass-btn gold-glow" id="go-download-pgn">PGN İndir</button>
-        <button class="glass-btn" id="go-download-csv">CSV İndir</button>
-        <button class="glass-btn" id="go-new-game">♻ Yeni Maç</button>
-        <button class="glass-btn" id="go-inspect-board">Kapat</button>
+        <button type="button" class="glass-btn cyan-glow hidden" id="go-rematch">🔁 Rövanş İste</button>
+        <button type="button" class="glass-btn gold-glow hidden" id="go-record-tournament">🏆 Turnuva Tablosuna İşle</button>
+        <button type="button" class="glass-btn gold-glow" id="go-share-card">🖼 Skor Kartı Paylaş</button>
+        <button type="button" class="glass-btn gold-glow" id="go-critical-mistake">🎯 Kritik Hatayı Gör</button>
+        <button type="button" class="glass-btn cyan-glow" id="go-piece-heatmap">🔥 Isı Haritası</button>
+        <button type="button" class="glass-btn cyan-glow" id="go-sandbox-mode">🧪 Deneme Modu</button>
+        <button type="button" class="glass-btn cyan-glow" id="go-review-mistakes">🔍 Hataları İncele</button>
+        <button type="button" class="glass-btn cyan-glow" id="go-share-pgn">📤 PGN Paylaş</button>
+        <button type="button" class="glass-btn gold-glow" id="go-download-pgn">PGN İndir</button>
+        <button type="button" class="glass-btn" id="go-download-csv">CSV İndir</button>
+        <button type="button" class="glass-btn" id="go-new-game">♻ Yeni Maç</button>
+        <button type="button" class="glass-btn" id="go-inspect-board">Kapat</button>
       </div>
     </div>
   </div>
@@ -1039,19 +1089,19 @@
   <div id="pgn-import-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel pgn-import-card">
       <div class="modal-head">
-        <h3>PGN İÇE AKTAR & ANALİZ ET</h3>
-        <button class="close-btn" id="btn-close-pgn-import">✕</button>
+        <h3>PGN İÇE AKTAR &amp; ANALİZ ET</h3>
+        <button type="button" class="close-btn" id="btn-close-pgn-import">✕</button>
       </div>
       <p class="modal-sub">Herhangi bir PGN metnini yapıştırın veya örnek usta maçlarından birini yükleyin:</p>
       <div class="sample-pgn-row">
-        <button class="mini-btn cyan" id="btn-sample-opera">♟ Opera Game (Morphy 1858)</button>
-        <button class="mini-btn cyan" id="btn-sample-kasparov">♟ Sicilian Najdorf (Demo)</button>
+        <button type="button" class="mini-btn cyan" id="btn-sample-opera">♟ Opera Game (Morphy 1858)</button>
+        <button type="button" class="mini-btn cyan" id="btn-sample-kasparov">♟ Sicilian Najdorf (Demo)</button>
       </div>
       <textarea id="pgn-input-area" class="pgn-textarea" rows="7" placeholder='[Event "Tournament"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ...'></textarea>
       <div id="pgn-import-error" class="pgn-error hidden"></div>
       <div class="gameover-actions">
-        <button class="glass-btn cyan-glow" id="btn-run-pgn-import">📥 İçe Aktar & 3D Tahtada İzle</button>
-        <button class="glass-btn" id="btn-cancel-pgn-import">İptal</button>
+        <button type="button" class="glass-btn cyan-glow" id="btn-run-pgn-import">📥 İçe Aktar &amp; 3D Tahtada İzle</button>
+        <button type="button" class="glass-btn" id="btn-cancel-pgn-import">İptal</button>
       </div>
     </div>
   </div>
@@ -1061,7 +1111,7 @@
     <div class="modal-card glass-panel career-card">
       <div class="modal-head">
         <h3 id="career-modal-title">OYUNCU • KARİYER İSTATİSTİĞİ</h3>
-        <button class="close-btn" id="btn-close-career">✕</button>
+        <button type="button" class="close-btn" id="btn-close-career">✕</button>
       </div>
       <div class="career-name-bar">
         <button type="button" class="mini-btn cyan" id="btn-edit-player-name">✏️ İsim Değiştir</button>
@@ -1094,13 +1144,13 @@
         <div class="career-history-list" id="career-history-list"></div>
       </div>
       <div class="gameover-actions" style="margin-top: 12px;">
-        <button class="glass-btn danger" id="btn-clear-career">İstatistikleri Sıfırla</button>
-        <button class="glass-btn" id="btn-close-career-2">Kapat</button>
+        <button type="button" class="glass-btn danger" id="btn-clear-career">İstatistikleri Sıfırla</button>
+        <button type="button" class="glass-btn" id="btn-close-career-2">Kapat</button>
       </div>
     </div>
   </div>
 
-  <!-- WELCOME PLAYER NAME MODAL (First Launch) -->
+  <!-- WELCOME PLAYER NAME MODAL -->
   <div id="welcome-name-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel welcome-card">
       <h3>GRANDMASTER CHESS LAB</h3>
@@ -1117,7 +1167,7 @@
     <div class="modal-card glass-panel online-card">
       <div class="modal-head">
         <h3>🌐 ÇEVRİMİÇİ ODA (P2P MULTIPLAYER)</h3>
-        <button class="close-btn" id="btn-close-online">✕</button>
+        <button type="button" class="close-btn" id="btn-close-online">✕</button>
       </div>
       <p class="modal-sub">Sunucusuz WebRTC ile arkadaşınızla oda kodu paylaşarak gerçek zamanlı oynayın. Kurucu Beyaz, katılan Siyah olur.</p>
 
@@ -1143,7 +1193,7 @@
       </div>
 
       <div class="gameover-actions" style="margin-top: 10px;">
-        <button type="button" class="glass-btn" id="btn-online-to-passplay">👥 Aynı Telefonda 2 Kişilik Oyna</button>
+        <button type="button" class="glass-btn" id="btn-online-to-passplay">👥 Aynı Cihazda 2 Kişilik Oyna</button>
         <button type="button" class="glass-btn danger hidden" id="btn-online-disconnect">Bağlantıyı Kes</button>
       </div>
     </div>
@@ -1153,8 +1203,8 @@
   <div id="puzzles-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel puzzles-card">
       <div class="modal-head">
-        <h3>🧩 ÇEVRİMİÇİ / ÇEVRİMDIŞI TAKTİK BULMACALAR</h3>
-        <button class="close-btn" id="btn-close-puzzles">✕</button>
+        <h3>🧩 TAKTİK BULMACALAR &amp; RUSH</h3>
+        <button type="button" class="close-btn" id="btn-close-puzzles">✕</button>
       </div>
       <div class="puzzle-stats-bar">
         <span>🔥 Seri: <strong id="modal-puzzle-streak">0</strong></span>
@@ -1182,19 +1232,19 @@
     <div class="modal-card glass-panel masters-card">
       <div class="modal-head">
         <h3>🏛 EFSANEVİ BÜYÜKUSTA MAÇLARI</h3>
-        <button class="close-btn" id="btn-close-masters">✕</button>
+        <button type="button" class="close-btn" id="btn-close-masters">✕</button>
       </div>
       <p class="modal-sub">Bir şaheser seçin, hamle hamle izleyin ve dilerseniz X-Ray ile motor analizini görün.</p>
       <div class="masters-list" id="masters-list"></div>
     </div>
   </div>
 
-  <!-- BOARD EDITOR MODAL (POZİSYON KURUCU) -->
+  <!-- BOARD EDITOR MODAL -->
   <div id="board-editor-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel editor-card">
       <div class="modal-head">
         <h3>📐 POZİSYON KURUCU (BOARD EDITOR)</h3>
-        <button class="close-btn" id="btn-close-editor">✕</button>
+        <button type="button" class="close-btn" id="btn-close-editor">✕</button>
       </div>
       <div class="editor-layout">
         <div id="editor-board-grid" class="editor-board-grid" aria-label="Editör Satranç Tahtası"></div>
@@ -1245,12 +1295,12 @@
     </div>
   </div>
 
-  <!-- MISTAKE NOTEBOOK MODAL (HATA DEFTERİ) -->
+  <!-- MISTAKE NOTEBOOK MODAL -->
   <div id="mistakes-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel puzzles-card">
       <div class="modal-head">
         <h3>📓 HATA DEFTERİ (OTOMATİK TEKRAR)</h3>
-        <button class="close-btn" id="btn-close-mistakes">✕</button>
+        <button type="button" class="close-btn" id="btn-close-mistakes">✕</button>
       </div>
       <p class="modal-sub">Maçlarda yaptığınız ? (Hata) ve ?? (Büyük Hata) pozisyonlarını tekrar çözerek listeden temizleyin.</p>
       <div class="puzzles-list" id="mistakes-list"></div>
@@ -1273,24 +1323,24 @@
     </div>
   </div>
 
-  <!-- ENDGAME TRAINER MODAL (OYUN SONU EĞİTİMİ) -->
+  <!-- ENDGAME TRAINER MODAL -->
   <div id="endgames-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel puzzles-card">
       <div class="modal-head">
         <h3>🎓 OYUN SONU EĞİTİM MODU</h3>
-        <button class="close-btn" id="btn-close-endgames">✕</button>
+        <button type="button" class="close-btn" id="btn-close-endgames">✕</button>
       </div>
       <p class="modal-sub">%100 çevrimdışı klasik oyun sonu temalarını Stockfish'e karşı canlı pratik yapın.</p>
       <div class="puzzles-list" id="endgames-list"></div>
     </div>
   </div>
 
-  <!-- MINI TOURNAMENT MODAL (4 KİŞİLİK ÇEVRİMDIŞI LİG) -->
+  <!-- MINI TOURNAMENT MODAL -->
   <div id="tournament-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel tournament-card">
       <div class="modal-head">
         <h3>🏆 MİNİ TURNUVA (4 KİŞİLİK LİG)</h3>
-        <button class="close-btn" id="btn-close-tournament">✕</button>
+        <button type="button" class="close-btn" id="btn-close-tournament">✕</button>
       </div>
       <div class="tourn-setup-grid">
         <input type="text" id="tourn-p1" class="welcome-input" maxlength="16" placeholder="1. Oyuncu" />
@@ -1402,23 +1452,23 @@
   <script src="vendor/peerjs/peerjs.min.js"></script>
 
   <!-- Grandmaster Chess Lab Modules -->
-  <script src="js/app-version.js?v=58.0"></script>
-  <script src="js/chess-rules.js?v=58.0"></script>
-  <script src="js/openings.js?v=58.0"></script>
-  <script src="js/puzzles.js?v=58.0"></script>
-  <script src="js/endgames.js?v=58.0"></script>
-  <script src="js/achievements.js?v=58.0"></script>
-  <script src="js/tournament.js?v=58.0"></script>
-  <script src="js/master-games.js?v=58.0"></script>
-  <script src="js/multiplayer.js?v=58.0"></script>
-  <script src="js/voice.js?v=58.0"></script>
-  <script src="js/share-card.js?v=58.0"></script>
-  <script src="js/chess-ai.js?v=58.0"></script>
-  <script src="js/stockfish-bridge.js?v=58.0"></script>
-  <script src="js/audio.js?v=58.0"></script>
-  <script src="js/native-bridge.js?v=58.0"></script>
-  <script src="js/scene3d.js?v=58.0"></script>
-  <script src="js/hud.js?v=58.0"></script>
-  <script src="js/app.js?v=58.0"></script>
+  <script src="js/app-version.js?v=59.0"></script>
+  <script src="js/chess-rules.js?v=59.0"></script>
+  <script src="js/openings.js?v=59.0"></script>
+  <script src="js/puzzles.js?v=59.0"></script>
+  <script src="js/endgames.js?v=59.0"></script>
+  <script src="js/achievements.js?v=59.0"></script>
+  <script src="js/tournament.js?v=59.0"></script>
+  <script src="js/master-games.js?v=59.0"></script>
+  <script src="js/multiplayer.js?v=59.0"></script>
+  <script src="js/voice.js?v=59.0"></script>
+  <script src="js/share-card.js?v=59.0"></script>
+  <script src="js/chess-ai.js?v=59.0"></script>
+  <script src="js/stockfish-bridge.js?v=59.0"></script>
+  <script src="js/audio.js?v=59.0"></script>
+  <script src="js/native-bridge.js?v=59.0"></script>
+  <script src="js/scene3d.js?v=59.0"></script>
+  <script src="js/hud.js?v=59.0"></script>
+  <script src="js/app.js?v=59.0"></script>
 </body>
 </html>

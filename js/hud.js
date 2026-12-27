@@ -315,6 +315,19 @@
       this.elCareerBadgesCount = document.getElementById('career-badges-count');
       this.elCareerBadgesGrid = document.getElementById('career-badges-grid');
       this.elBackupFileInput = document.getElementById('backup-file-input');
+
+      // v2.3.0 Pro Studio Tabs, Command Palette & Mobile Hub Search
+      this.elLeftStudioPanel = document.getElementById('left-studio-panel');
+      this.studioTabBtns = document.querySelectorAll('.studio-tab-btn[data-studio-tab]');
+      this.elCommandPaletteModal = document.getElementById('command-palette-modal');
+      this.elCommandPaletteInput = document.getElementById('command-palette-input');
+      this.elCommandPaletteList = document.getElementById('command-palette-list');
+      this._cmdSelectedIndex = 0;
+      this._cmdFilteredItems = [];
+
+      this.elMobHubSearchInput = document.getElementById('mob-hub-search-input');
+      this.elMobHubSearchClear = document.getElementById('mob-hub-search-clear');
+      this.elMobHubSearchResults = document.getElementById('mob-hub-search-results');
     }
 
     _bindEvents() {
@@ -1002,6 +1015,84 @@
 
       document.getElementById('btn-exit-cancel')?.addEventListener('click', () => this.hideExitConfirmModal());
       document.getElementById('btn-exit-confirm')?.addEventListener('click', () => this.cb.onConfirmExit?.());
+
+      // v2.3.0 Mobile Tools Quick-Launch Chips
+      document.getElementById('mob-tool-online')?.addEventListener('click', () => this.showOnlineModal());
+      document.getElementById('mob-tool-passplay')?.addEventListener('click', () => {
+        this.setMobileNavTab('play');
+        this.cb.onScenarioSelect?.('pass_play');
+      });
+      document.getElementById('mob-tool-chess960')?.addEventListener('click', () => {
+        this.setMobileNavTab('play');
+        this.cb.onScenarioSelect?.('chess960');
+      });
+
+      // v2.3.0 Desktop Left Studio Tab Switcher
+      this.studioTabBtns?.forEach((btn) => {
+        btn.addEventListener('click', () => this.setStudioTab(btn.dataset.studioTab || 'play'));
+      });
+
+      // v2.3.0 Desktop Command Palette (Ctrl+K) & Mobile Hub Quick-Search
+      document.getElementById('btn-command-palette')?.addEventListener('click', () => this.openCommandPalette());
+      document.getElementById('btn-close-command-palette')?.addEventListener('click', () => this.hideCommandPalette());
+      this.elCommandPaletteModal?.addEventListener('click', (e) => {
+        if (e.target === this.elCommandPaletteModal) this.hideCommandPalette();
+      });
+      this.elCommandPaletteInput?.addEventListener('input', () => {
+        this._cmdSelectedIndex = 0;
+        this._renderCommandPalette(this.elCommandPaletteInput.value);
+      });
+      this.elCommandPaletteInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.hideCommandPalette();
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (this._cmdFilteredItems.length > 0) {
+            this._cmdSelectedIndex = (this._cmdSelectedIndex + 1) % this._cmdFilteredItems.length;
+            this._updateCommandSelection();
+          }
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (this._cmdFilteredItems.length > 0) {
+            this._cmdSelectedIndex = (this._cmdSelectedIndex - 1 + this._cmdFilteredItems.length) % this._cmdFilteredItems.length;
+            this._updateCommandSelection();
+          }
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const item = this._cmdFilteredItems[this._cmdSelectedIndex];
+          if (item) {
+            this.hideCommandPalette();
+            item.run();
+          }
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (this.elCommandPaletteModal?.classList.contains('hidden')) {
+            this.openCommandPalette();
+          } else {
+            this.hideCommandPalette();
+          }
+        }
+      });
+
+      this.elMobHubSearchInput?.addEventListener('input', () => {
+        this._renderMobileHubSearch(this.elMobHubSearchInput.value);
+      });
+      this.elMobHubSearchClear?.addEventListener('click', () => {
+        if (this.elMobHubSearchInput) this.elMobHubSearchInput.value = '';
+        this._renderMobileHubSearch('');
+      });
 
       this._syncMobilePlayerBars();
     }
@@ -2305,6 +2396,7 @@
       if (this._sheetOpen && exceptEl !== this.elDrawerShell) this.closeMobileSheet();
       if (this._ngSheetOpen && exceptEl !== this.elNewGameSheet) this.closeNewGameSheet();
       const modals = [
+        this.elCommandPaletteModal,
         this.elMenuModal,
         this.elPgnImportModal,
         this.elCareerModal,
@@ -2339,8 +2431,177 @@
       this.elMobTabStudy?.classList.toggle('hidden', valid !== 'study');
       this.elMobTabTools?.classList.toggle('hidden', valid !== 'tools');
       this.elMobTabProfile?.classList.toggle('hidden', valid !== 'profile');
+      if (this.elMobHubSearchInput) this.elMobHubSearchInput.value = '';
+      this._renderMobileHubSearch('');
       this._closeAllOverlays();
       if (changed) this.cb.onMobileTabChange?.(valid);
+    }
+
+    setStudioTab(tab = 'play') {
+      const valid = ['play', 'modes', 'studio'].includes(tab) ? tab : 'play';
+      if (this.elLeftStudioPanel) {
+        this.elLeftStudioPanel.dataset.studioTab = valid;
+      }
+      this.studioTabBtns?.forEach((btn) => {
+        const active = btn.dataset.studioTab === valid;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+    }
+
+    _getQuickCatalog() {
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+      const toPlay = () => { if (isMobile) this.setMobileNavTab('play'); };
+      return [
+        { id: 'new-bot', ico: '♟', title: 'Yeni Maç (Bot\'a Karşı)', desc: 'Stockfish zorluğu, süre ve taraf seçerek yeni maç başlat', cat: 'Oyun', keywords: 'yeni maç oyun bot stockfish başlat', run: () => { if (isMobile) { toPlay(); this.openNewGameSheet('bot'); } else { this.setStudioTab('play'); this.cb.onNewGame?.(); } } },
+        { id: 'online', ico: '🌐', title: 'Online Oda (P2P Multiplayer)', desc: 'Oda kodu paylaşarak arkadaşınla canlı oyna', cat: 'Oyun', keywords: 'online oda multiplayer arkadaş p2p webrtc', run: () => this.showOnlineModal() },
+        { id: 'passplay', ico: '👥', title: '2 Kişilik (Aynı Cihaz)', desc: 'İnternetsiz karşılıklı Pass & Play maçı', cat: 'Oyun', keywords: '2 kişilik pass play yerel iki kişi', run: () => { toPlay(); this.cb.onScenarioSelect?.('pass_play'); } },
+        { id: 'chess960', ico: '🎲', title: 'Chess960 (Fischer Random)', desc: 'Rastgele arka sıra dizilimiyle oyna', cat: 'Oyun', keywords: 'chess960 fischer random varyant', run: () => { toPlay(); this.cb.onScenarioSelect?.('chess960'); } },
+        { id: 'blitz', ico: '⚡', title: 'Blitz Modu (3 Dk)', desc: 'Hızlı 3 dakikalık yıldırım maçı', cat: 'Oyun', keywords: 'blitz 3 dk hızlı', run: () => { toPlay(); this.cb.onScenarioSelect?.('blitz'); } },
+        { id: 'classic', ico: '🏆', title: 'Classic Modu (10 Dk)', desc: 'Standart 10 dakikalık rapid maçı', cat: 'Oyun', keywords: 'classic rapid 10 dk standart', run: () => { toPlay(); this.cb.onScenarioSelect?.('classic'); } },
+        { id: 'aibattle', ico: '🤖', title: 'AI vs AI İzle', desc: 'İki yapay zeka motorunu canlı izle', cat: 'Oyun', keywords: 'ai battle yapay zeka izle', run: () => { toPlay(); this.cb.onScenarioSelect?.('ai_battle'); } },
+        { id: 'puzzles', ico: '🧩', title: 'Taktik Bulmacalar (32) & Rush', desc: 'Bulmaca çöz veya 3 dakikalık Puzzle Rush başlat', cat: 'Çalış', keywords: 'bulmaca puzzle rush taktik soru', run: () => this.cb.onOpenPuzzlesModal?.() },
+        { id: 'endgames', ico: '🎓', title: 'Oyun Sonu Eğitimi', desc: 'Lucena, Philidor ve mat kalıplarını pratik et', cat: 'Çalış', keywords: 'oyun sonu endgame mat eğitim', run: () => this.cb.onOpenEndgamesModal?.() },
+        { id: 'mistakes', ico: '📓', title: 'Hata Defteri', desc: 'Maçlardaki ? ve ?? hatalarını tekrar çöz', cat: 'Çalış', keywords: 'hata defteri blunder yanlış tekrar', run: () => this.cb.onOpenMistakesModal?.() },
+        { id: 'masters', ico: '🏛', title: 'Efsanevi Büyükusta Maçları', desc: 'Morphy, Fischer, Kasparov ve Carlsen maçları', cat: 'Çalış', keywords: 'efsanevi büyükusta maçlar tarih master', run: () => this.cb.onOpenMastersModal?.() },
+        { id: 'editor', ico: '📐', title: 'Pozisyon Kur (Board Editor & FEN)', desc: 'Taşları serbestçe diz, FEN yapıştır ve analiz et', cat: 'Araç', keywords: 'pozisyon kur board editor fen tahta', run: () => this.cb.onOpenBoardEditor?.() },
+        { id: 'tournament', ico: '🏆', title: 'Mini Turnuva (4 Kişilik Lig)', desc: 'Round-Robin fikstür ve puan tablosu', cat: 'Araç', keywords: 'turnuva lig fikstür puan', run: () => this.cb.onOpenTournamentModal?.() },
+        { id: 'pgn-import', ico: '📥', title: 'PGN İçe Aktar & Analiz Et', desc: 'PGN metni yapıştırıp 3D tahtada izle', cat: 'Araç', keywords: 'pgn içe aktar import analiz', run: () => this.showPgnImportModal() },
+        { id: 'pgn-export', ico: '⬇', title: 'PGN İndir', desc: 'Aktif maçın resmi PGN dosyasını indir', cat: 'Araç', keywords: 'pgn indir export dışa aktar', run: () => this.cb.onExportPGN?.() },
+        { id: 'pgn-share', ico: '📤', title: 'PGN Paylaş / Kopyala', desc: 'PGN metnini paylaş veya panoya kopyala', cat: 'Araç', keywords: 'pgn paylaş kopyala', run: () => this.cb.onSharePGN?.() },
+        { id: 'csv-export', ico: '📊', title: 'CSV Analiz Raporu İndir', desc: 'Hamle değerlendirme verilerini CSV indir', cat: 'Araç', keywords: 'csv indir rapor analiz', run: () => this.cb.onExportCSV?.() },
+        { id: 'career', ico: '📊', title: 'Kariyer, İsim & Rozetler', desc: 'İstatistikler, maç geçmişi ve 7 başarım rozeti', cat: 'Profil', keywords: 'kariyer istatistik rozet isim değiştir profil', run: () => this.cb.onOpenCareer?.() },
+        { id: 'theme-walnut', ico: '🪵', title: 'Tema: Klasik Ceviz', desc: 'Sıcak ahşap ceviz ve şampanya altın stüdyo', cat: 'Tema', keywords: 'tema ceviz ahşap kahve walnut', run: () => this.cb.onSelectTheme?.('walnut') },
+        { id: 'theme-marble', ico: '🏛', title: 'Tema: Mermer', desc: 'Soğuk arduvaz ve buz mavisi mermer stüdyo', cat: 'Tema', keywords: 'tema mermer mavi marble', run: () => this.cb.onSelectTheme?.('marble') },
+        { id: 'theme-tournament', ico: '♟', title: 'Tema: Turnuva Yeşili', desc: 'Klasik yeşil turnuva tahtası ve zümrüt stüdyo', cat: 'Tema', keywords: 'tema yeşil turnuva tournament', run: () => this.cb.onSelectTheme?.('tournament') },
+        { id: 'piece-staunton', ico: '♔', title: 'Taş Tasarımı: Staunton', desc: 'Klasik turnuva Staunton taşları', cat: 'Tema', keywords: 'taş tasarım staunton', run: () => this.cb.onSelectPieceStyle?.('staunton') },
+        { id: 'piece-marble', ico: '🪨', title: 'Taş Tasarımı: Mat Mermer', desc: 'Mat taş dokulu mermer satranç taşları', cat: 'Tema', keywords: 'taş tasarım mat mermer', run: () => this.cb.onSelectPieceStyle?.('matte_marble') },
+        { id: 'piece-gold', ico: '🏆', title: 'Taş Tasarımı: Altın / Bronz', desc: 'Metalik altın ve bronz taş seti', cat: 'Tema', keywords: 'taş tasarım altın bronz gold', run: () => this.cb.onSelectPieceStyle?.('gold_bronze') },
+        { id: 'view', ico: '◈', title: '3D / 2D Görünüm Geçişi (V)', desc: 'Üç boyutlu sahne ile kuşbakışı 2D arasında geç', cat: 'Ayar', keywords: '3d 2d görünüm kamera açı', run: () => { toPlay(); this.cb.onToggleView?.(); } },
+        { id: 'xray', ico: '👁', title: 'Motoru Gör (X-Ray Top 3)', desc: 'Stockfish en iyi 3 hamle oklarını aç/kapat', cat: 'Ayar', keywords: 'xray oklar motor analiz en iyi hamle', run: () => { toPlay(); this.cb.onToggleBestArrow?.(); } },
+        { id: 'heatmap', ico: '❖', title: 'Kare Isı Haritası (Heatmap)', desc: 'Kare kontrolü ve taş baskı haritası', cat: 'Ayar', keywords: 'heatmap ısı haritası kontrol', run: () => { toPlay(); this.cb.onToggleHeatmap?.(); } },
+        { id: 'radar', ico: '🎯', title: 'Tehdit Radarı', desc: 'Tehlike altındaki taşları ve saldırıları vurgula', cat: 'Ayar', keywords: 'tehdit radar saldırı', run: () => { toPlay(); this.cb.onToggleThreatRadar?.(); } },
+        { id: 'pawn-struct', ico: '♟', title: 'Piyon Yapısı Analizi', desc: 'İzole, duble ve geçer piyonları işaretle', cat: 'Ayar', keywords: 'piyon yapısı geçer duble izole', run: () => { toPlay(); this.cb.onTogglePawnStructure?.(); } },
+        { id: 'blindfold', ico: '🙈', title: 'Körleme Modu Aç / Kapat', desc: 'Taşları gizleyerek hafıza antrenmanı yap', cat: 'Ayar', keywords: 'körleme blindfold gizle', run: () => { toPlay(); this.cb.onToggleBlindfold?.(); } },
+        { id: 'zen', ico: '⛶', title: 'Odak / Zen Modu', desc: 'Panelleri gizleyip tam ekran odaklan', cat: 'Ayar', keywords: 'zen odak tam ekran', run: () => { toPlay(); this.cb.onToggleZenMode?.(); } },
+        { id: 'voice', ico: '🗣', title: 'Türkçe Sesli Spiker Aç / Kapat', desc: 'Hamleleri Türkçe sesli okuma', cat: 'Ses', keywords: 'ses spiker okuma türkçe', run: () => this.cb.onToggleVoice?.() },
+        { id: 'voice-cmd', ico: '🎙', title: 'Sesli Komutla Hamle Yap', desc: 'Mikrofon ile konuşarak hamle oynat', cat: 'Ses', keywords: 'mikrofon sesli komut konuş', run: () => { toPlay(); this.cb.onVoiceCommandTrigger?.(); } },
+        { id: 'backup-export', ico: '💾', title: 'JSON Yedek İndir', desc: 'Tüm istatistik ve ayarları yedekle', cat: 'Veri', keywords: 'yedek indir backup json', run: () => this.cb.onExportBackup?.() },
+        { id: 'backup-import', ico: '📂', title: 'JSON Yedek Yükle', desc: 'Önceki yedek dosyasından geri yükle', cat: 'Veri', keywords: 'yedek yükle restore json', run: () => { if (this.elBackupFileInput) { this.elBackupFileInput.value = ''; this.elBackupFileInput.click(); } } }
+      ];
+    }
+
+    _filterQuickCatalog(query = '') {
+      const q = String(query || '').trim().toLocaleLowerCase('tr-TR');
+      const items = this._getQuickCatalog();
+      if (!q) return items;
+      const terms = q.split(/\s+/).filter(Boolean);
+      return items.filter((item) => {
+        const hay = `${item.title} ${item.desc} ${item.cat} ${item.keywords}`.toLocaleLowerCase('tr-TR');
+        return terms.every((t) => hay.includes(t));
+      });
+    }
+
+    openCommandPalette() {
+      if (!this.elCommandPaletteModal) return;
+      this._closeAllOverlays(this.elCommandPaletteModal);
+      this._cmdSelectedIndex = 0;
+      if (this.elCommandPaletteInput) this.elCommandPaletteInput.value = '';
+      this._renderCommandPalette('');
+      this.elCommandPaletteModal.classList.remove('hidden');
+      setTimeout(() => this.elCommandPaletteInput?.focus(), 20);
+    }
+
+    hideCommandPalette() {
+      this.elCommandPaletteModal?.classList.add('hidden');
+    }
+
+    _renderCommandPalette(query = '') {
+      if (!this.elCommandPaletteList) return;
+      const list = this._filterQuickCatalog(query);
+      this._cmdFilteredItems = list;
+      this._cmdSelectedIndex = Math.min(this._cmdSelectedIndex, Math.max(0, list.length - 1));
+      this.elCommandPaletteList.innerHTML = '';
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'cmd-empty';
+        empty.textContent = 'Eşleşen mod veya ayar bulunamadı.';
+        this.elCommandPaletteList.appendChild(empty);
+        return;
+      }
+      list.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cmd-item${idx === this._cmdSelectedIndex ? ' is-selected' : ''}`;
+        btn.setAttribute('role', 'option');
+        btn.innerHTML = `
+          <span class="cmd-item-left">
+            <span class="cmd-item-ico">${item.ico}</span>
+            <span>
+              <span class="cmd-item-title">${item.title}</span>
+              <span class="cmd-item-desc">${item.desc}</span>
+            </span>
+          </span>
+          <span class="cmd-item-cat">${item.cat}</span>
+        `;
+        btn.addEventListener('click', () => {
+          this.hideCommandPalette();
+          item.run();
+        });
+        this.elCommandPaletteList.appendChild(btn);
+      });
+    }
+
+    _updateCommandSelection() {
+      if (!this.elCommandPaletteList) return;
+      const rows = this.elCommandPaletteList.querySelectorAll('.cmd-item');
+      rows.forEach((row, i) => {
+        const sel = i === this._cmdSelectedIndex;
+        row.classList.toggle('is-selected', sel);
+        if (sel) row.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    _renderMobileHubSearch(query = '') {
+      if (!this.elMobHubSearchResults) return;
+      const trimmed = String(query || '').trim();
+      this.elMobHubSearchClear?.classList.toggle('hidden', !trimmed);
+      if (!trimmed) {
+        this.elMobHubSearchResults.classList.add('hidden');
+        this.elMobHubSearchResults.innerHTML = '';
+        return;
+      }
+      const list = this._filterQuickCatalog(trimmed).slice(0, 10);
+      this.elMobHubSearchResults.innerHTML = '';
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'cmd-empty';
+        empty.textContent = 'Sonuç bulunamadı.';
+        this.elMobHubSearchResults.appendChild(empty);
+      } else {
+        list.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cmd-item';
+          btn.innerHTML = `
+            <span class="cmd-item-left">
+              <span class="cmd-item-ico">${item.ico}</span>
+              <span>
+                <span class="cmd-item-title">${item.title}</span>
+                <span class="cmd-item-desc">${item.desc}</span>
+              </span>
+            </span>
+            <span class="cmd-item-cat">${item.cat}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (this.elMobHubSearchInput) this.elMobHubSearchInput.value = '';
+            this._renderMobileHubSearch('');
+            item.run();
+          });
+          this.elMobHubSearchResults.appendChild(btn);
+        });
+      }
+      this.elMobHubSearchResults.classList.remove('hidden');
     }
 
     setResumeStrip(visible, summaryText = '') {
@@ -2492,6 +2753,7 @@
         return true;
       }
       const order = [
+        this.elCommandPaletteModal,
         this.elExitConfirmModal,
         this.elTournamentModal,
         this.elEndgamesModal,
