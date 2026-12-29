@@ -975,6 +975,10 @@
       this.mateSparks = null;
       this.blindfoldMode = false;
       this.currentPieceStyle = 'staunton';
+      this._glbLoaded = false;
+      this._glbLoading = false;
+      this._usingGlbPieces = false;
+      this._pendingGlbRefresh = false;
       this.clock = new THREE.Clock();
       this._lastMoveKey = '';
       this._lastArrowKey = '';
@@ -996,6 +1000,7 @@
       this._initAtmosphereAndLights();
       this._initIndicators();
       this._bindEvents();
+      this.loadExternalGlbPack('assets/models/chess-pieces.glb');
       this.requestRender();
     }
 
@@ -1296,27 +1301,85 @@
     }
 
     /**
-     * Optional GLTFLoader hook for external Staunton .glb packs without blocking startup.
+     * Load optimized Staunton .glb pack once without blocking startup.
+     * Falls back seamlessly to procedural Staunton pieces on any error.
      */
     loadExternalGlbPack(url) {
-      if (!THREE.GLTFLoader || !url) return;
+      if (this._disposed || this._glbLoaded || this._glbLoading || typeof THREE.GLTFLoader !== 'function' || !url) return;
+      this._glbLoading = true;
       const loader = new THREE.GLTFLoader();
+      const PIECE_KEY_MAP = {
+        piece_king: 'K',
+        piece_queen: 'Q',
+        piece_rook: 'R',
+        piece_bishop: 'B',
+        piece_knight: 'N',
+        piece_pawn: 'P'
+      };
+      const FALLBACK_NAME_RULES = [
+        ['knight', 'N'],
+        ['king', 'K'],
+        ['queen', 'Q'],
+        ['rook', 'R'],
+        ['bishop', 'B'],
+        ['pawn', 'P']
+      ];
+
       loader.load(
         url,
         (gltf) => {
+          this._glbLoading = false;
+          if (this._disposed || !gltf || !gltf.scene) {
+            if (gltf && gltf.scene) {
+              gltf.scene.traverse((obj) => {
+                if (obj.isMesh) {
+                  obj.geometry?.dispose?.();
+                  const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+                  mats.forEach((m) => m?.dispose?.());
+                }
+              });
+            }
+            return;
+          }
+
           const map = {};
-          const keys = ['Pawn', 'Rook', 'Knight', 'Bishop', 'Queen', 'King'];
+          const disposeMaterials = new Set();
+
           gltf.scene.traverse((obj) => {
-            if (!obj.isMesh) return;
-            for (const k of keys) {
-              if (obj.name.toLowerCase().includes(k.toLowerCase()) && !map[k[0]]) {
-                const g = new THREE.Group();
-                const clone = obj.clone();
-                g.add(clone);
-                map[k[0]] = g;
+            const lower = (obj.name || '').toLowerCase();
+            let pieceKey = PIECE_KEY_MAP[lower] || '';
+            if (!pieceKey) {
+              for (let i = 0; i < FALLBACK_NAME_RULES.length; i++) {
+                if (lower.includes(FALLBACK_NAME_RULES[i][0])) {
+                  pieceKey = FALLBACK_NAME_RULES[i][1];
+                  break;
+                }
               }
             }
+            if (!pieceKey || map[pieceKey]) return;
+
+            const hasMeshes = obj.isMesh || (obj.children && obj.children.some((c) => c.isMesh));
+            if (!hasMeshes) return;
+
+            const group = new THREE.Group();
+            obj.traverse((child) => {
+              if (!child.isMesh || !child.geometry) return;
+              const origMats = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+              origMats.forEach((m) => m && disposeMaterials.add(m));
+              const matName = origMats[0]?.name || '';
+              const mesh = new THREE.Mesh(child.geometry);
+              mesh.userData.isGoldTrim = /gold|trim|brass/i.test(matName);
+              mesh.position.y = 0.008;
+              group.add(mesh);
+            });
+
+            if (group.children.length > 0) {
+              map[pieceKey] = group;
+            }
           });
+
+          disposeMaterials.forEach((m) => m?.dispose?.());
+
           if (Object.keys(map).length === 6) {
             if (this.pieceGeoTemplates) {
               Object.values(this.pieceGeoTemplates).forEach((tpl) => {
@@ -1326,11 +1389,60 @@
               });
             }
             this.pieceGeoTemplates = map;
+            this._usingGlbPieces = true;
+            this._glbLoaded = true;
+            if (this.animations.length > 0) {
+              this._pendingGlbRefresh = true;
+            } else {
+              this._refreshPiecesFromTemplates();
+            }
+          } else {
+            Object.values(map).forEach((tpl) => {
+              tpl.traverse((obj) => {
+                if (obj.isMesh && obj.geometry) obj.geometry.dispose();
+              });
+            });
+            console.warn('GLB pack missing expected Staunton piece nodes, keeping procedural fallback.');
           }
         },
         undefined,
-        () => {}
+        (err) => {
+          this._glbLoading = false;
+          console.warn('GLB chess pieces failed to load, using procedural Staunton fallback:', err);
+        }
       );
+    }
+
+    _refreshPiecesFromTemplates() {
+      this._pendingGlbRefresh = false;
+      for (const entry of this.pieceMeshes.values()) {
+        const nextGroup = this._createPieceMesh(entry.piece);
+        nextGroup.position.copy(entry.group.position);
+        nextGroup.visible = entry.group.visible;
+        this.scene.remove(entry.group);
+        this.scene.add(nextGroup);
+        entry.group = nextGroup;
+      }
+
+      const replaceRack = (list) => {
+        for (let i = 0; i < list.length; i++) {
+          const oldGroup = list[i];
+          const p = oldGroup.userData?.pieceChar;
+          if (!p) continue;
+          const nextGroup = this._createPieceMesh(p);
+          nextGroup.position.copy(oldGroup.position);
+          nextGroup.scale.copy(oldGroup.scale);
+          nextGroup.visible = oldGroup.visible;
+          this.scene.remove(oldGroup);
+          this.scene.add(nextGroup);
+          list[i] = nextGroup;
+        }
+      };
+      replaceRack(this.capturedMeshesWhite);
+      replaceRack(this.capturedMeshesBlack);
+
+      this.renderer.shadowMap.needsUpdate = true;
+      this.requestRender();
     }
 
     _initBoardAndTable() {
@@ -1828,7 +1940,7 @@
       const bodyMat = isW ? this.whitePieceMat : this.blackPieceMat;
       group.traverse((child) => {
         if (child.isMesh) {
-          child.material = bodyMat;
+          child.material = child.userData?.isGoldTrim ? this.brassMat : bodyMat;
           child.castShadow = true;
           child.receiveShadow = !this.isMobile;
         }
@@ -3042,6 +3154,9 @@
           this.animations.splice(i, 1);
           if (a.onComplete) a.onComplete();
         }
+      }
+      if (this._pendingGlbRefresh && this.animations.length === 0) {
+        this._refreshPiecesFromTemplates();
       }
 
       // Capture Shards
