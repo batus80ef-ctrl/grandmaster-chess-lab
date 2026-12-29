@@ -314,20 +314,99 @@
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-    ctx.font = '600 44px "Cinzel", Georgia, serif';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+    ctx.font = '600 42px "Cinzel", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label.toUpperCase(), size / 2 + 1.5, size / 2 + 2.5);
+    ctx.fillText(label.toUpperCase(), size / 2 + 1.2, size / 2 + 2.0);
 
     const grad = ctx.createLinearGradient(28, 28, size - 28, size - 28);
-    grad.addColorStop(0, '#ffe89e');
-    grad.addColorStop(0.5, '#d4af37');
-    grad.addColorStop(1, '#f2cf70');
+    grad.addColorStop(0, '#f5e6be');
+    grad.addColorStop(0.5, '#dfc072');
+    grad.addColorStop(1, '#f0d794');
     ctx.fillStyle = grad;
     ctx.fillText(label.toUpperCase(), size / 2, size / 2 + 1);
 
     const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createMarbleSquareTextureSet(isLight, texSize = 512) {
+    const size = texSize;
+    const cDiff = document.createElement('canvas');
+    const cRough = document.createElement('canvas');
+    const cBump = document.createElement('canvas');
+    [cDiff, cRough, cBump].forEach((c) => { c.width = c.height = size; });
+
+    const dCtx = cDiff.getContext('2d');
+    const rCtx = cRough.getContext('2d');
+    const bCtx = cBump.getContext('2d');
+
+    const grad = dCtx.createLinearGradient(0, 0, size, size);
+    if (isLight) {
+      grad.addColorStop(0, '#eef2f5');
+      grad.addColorStop(0.5, '#e6ebf0');
+      grad.addColorStop(1, '#dce2e8');
+      rCtx.fillStyle = 'rgb(104,104,104)';
+    } else {
+      grad.addColorStop(0, '#2a3038');
+      grad.addColorStop(0.5, '#22272e');
+      grad.addColorStop(1, '#1b1f26');
+      rCtx.fillStyle = 'rgb(96,96,96)';
+    }
+    dCtx.fillStyle = grad;
+    dCtx.fillRect(0, 0, size, size);
+    rCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = 'rgb(128,128,128)';
+    bCtx.fillRect(0, 0, size, size);
+
+    for (let v = 0; v < 20; v++) {
+      dCtx.beginPath();
+      bCtx.beginPath();
+      let x = Math.random() * size;
+      let y = Math.random() * size;
+      dCtx.moveTo(x, y);
+      bCtx.moveTo(x, y);
+      let ang = Math.random() * Math.PI * 2;
+      for (let s = 0; s < 22; s++) {
+        ang += (Math.random() - 0.5) * 0.6;
+        x += Math.cos(ang) * 18;
+        y += Math.sin(ang) * 18;
+        dCtx.lineTo(x, y);
+        bCtx.lineTo(x, y);
+      }
+      dCtx.strokeStyle = isLight ? 'rgba(130, 142, 156, 0.22)' : 'rgba(218, 226, 236, 0.16)';
+      bCtx.strokeStyle = 'rgba(108, 108, 108, 0.28)';
+      dCtx.lineWidth = 0.8 + Math.random() * 1.6;
+      bCtx.lineWidth = 1.0;
+      dCtx.stroke();
+      bCtx.stroke();
+    }
+
+    const map = new THREE.CanvasTexture(cDiff);
+    map.encoding = THREE.sRGBEncoding;
+    const roughnessMap = new THREE.CanvasTexture(cRough);
+    const bumpMap = new THREE.CanvasTexture(cBump);
+    [map, roughnessMap, bumpMap].forEach((t) => {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+    });
+    return { map, roughnessMap, bumpMap };
+  }
+
+  function createStudioBackdropTexture(centerHex, edgeHex) {
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const rg = ctx.createRadialGradient(size * 0.5, size * 0.42, size * 0.05, size * 0.5, size * 0.5, size * 0.72);
+    rg.addColorStop(0, centerHex);
+    rg.addColorStop(0.55, edgeHex);
+    rg.addColorStop(1, edgeHex);
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
@@ -497,10 +576,10 @@
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
-    const rg = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
-    rg.addColorStop(0, 'rgba(10, 5, 2, 0.72)');
-    rg.addColorStop(0.48, 'rgba(10, 5, 2, 0.34)');
-    rg.addColorStop(1, 'rgba(10, 5, 2, 0)');
+    const rg = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+    rg.addColorStop(0, 'rgba(6, 4, 3, 0.80)');
+    rg.addColorStop(0.52, 'rgba(6, 4, 3, 0.36)');
+    rg.addColorStop(1, 'rgba(6, 4, 3, 0)');
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, size, size);
     return new THREE.CanvasTexture(canvas);
@@ -1165,62 +1244,78 @@
     }
 
     _initMaterials() {
-      const texSize = this.isMobile ? 256 : 512;
+      const texSize = 512;
       const maple = createMapleTextureSet(texSize);
       const walnut = createWalnutTextureSet(texSize);
+      const marbleLight = createMarbleSquareTextureSet(true, texSize);
+      const marbleDark = createMarbleSquareTextureSet(false, texSize);
       const ebony = createEbonyTextureSet(texSize);
-      const whiteMaps = createPiecePbrTextureSet(true, texSize);
-      const blackMaps = createPiecePbrTextureSet(false, texSize);
+      const whiteMaps = createPiecePbrTextureSet(true, this.isMobile ? 256 : 512);
+      const blackMaps = createPiecePbrTextureSet(false, this.isMobile ? 256 : 512);
       const velvetBump = this.isMobile ? null : createVelvetBumpMap();
+
+      this.squareTextureSets = { maple, walnut, marbleLight, marbleDark };
+      this.studioBackdrops = {
+        walnut: createStudioBackdropTexture('#23201d', '#111011'),
+        marble: createStudioBackdropTexture('#252931', '#12151a'),
+        tournament: createStudioBackdropTexture('#1b241e', '#0d120f')
+      };
 
       const PhysMat = (!this.isMobile && typeof THREE.MeshPhysicalMaterial === 'function')
         ? THREE.MeshPhysicalMaterial
         : THREE.MeshStandardMaterial;
 
-      // Photorealistic Satin-Varnished Maple & Rich Walnut Wood Squares + Wood Frame
+      // Satin-Varnished Wood & Marble Squares (512x512 procedural maps + roughness 0.42-0.50)
       this.lightSquareMat = new PhysMat({
         map: maple.map,
         roughnessMap: this.isMobile ? null : maple.roughnessMap,
-        bumpMap: this.isMobile ? null : maple.bumpMap,
-        bumpScale: this.isMobile ? 0 : 0.008,
+        bumpMap: maple.bumpMap,
+        bumpScale: 0.008,
         color: 0xffffff,
-        roughness: 0.26,
+        roughness: 0.45,
         metalness: 0.0,
-        clearcoat: this.isMobile ? 0 : 0.62,
-        clearcoatRoughness: 0.22,
-        envMapIntensity: 0.72
+        clearcoat: this.isMobile ? 0 : 0.34,
+        clearcoatRoughness: 0.32,
+        envMapIntensity: 0.58
       });
 
       this.darkSquareMat = new PhysMat({
         map: walnut.map,
         roughnessMap: this.isMobile ? null : walnut.roughnessMap,
-        bumpMap: this.isMobile ? null : walnut.bumpMap,
-        bumpScale: this.isMobile ? 0 : 0.012,
+        bumpMap: walnut.bumpMap,
+        bumpScale: 0.010,
         color: 0xffffff,
-        roughness: 0.28,
+        roughness: 0.46,
         metalness: 0.0,
-        clearcoat: this.isMobile ? 0 : 0.65,
-        clearcoatRoughness: 0.20,
-        envMapIntensity: 0.78
+        clearcoat: this.isMobile ? 0 : 0.36,
+        clearcoatRoughness: 0.30,
+        envMapIntensity: 0.62
       });
 
       this.ebonyMat = new PhysMat({
         map: ebony.map,
-        bumpMap: this.isMobile ? null : ebony.bumpMap,
-        bumpScale: this.isMobile ? 0 : 0.010,
-        color: 0x1c130e,
-        roughness: 0.30,
+        bumpMap: ebony.bumpMap,
+        bumpScale: 0.009,
+        color: 0x1e1612,
+        roughness: 0.44,
         metalness: 0.02,
-        clearcoat: this.isMobile ? 0 : 0.45,
-        clearcoatRoughness: 0.28,
-        envMapIntensity: 0.62
+        clearcoat: this.isMobile ? 0 : 0.30,
+        clearcoatRoughness: 0.34,
+        envMapIntensity: 0.52
+      });
+
+      this.inlayMat = new THREE.MeshStandardMaterial({
+        color: 0xc9a350,
+        metalness: 0.72,
+        roughness: 0.34,
+        envMapIntensity: 0.85
       });
 
       this.brassMat = new THREE.MeshStandardMaterial({
         color: 0xc99e44,
-        metalness: 0.88,
+        metalness: 0.86,
         roughness: 0.28,
-        envMapIntensity: 1.0
+        envMapIntensity: 0.95
       });
 
       // Turned Boxwood & Ebony Wooden Staunton Pieces
@@ -1228,32 +1323,32 @@
         map: whiteMaps.map,
         roughnessMap: this.isMobile ? null : whiteMaps.roughnessMap,
         bumpMap: this.isMobile ? null : whiteMaps.bumpMap,
-        bumpScale: this.isMobile ? 0 : 0.004,
-        color: 0xffffff,
-        roughness: 0.28,
+        bumpScale: this.isMobile ? 0 : 0.006,
+        color: 0xf5ebd8,
+        roughness: 0.34,
         metalness: 0.0,
-        clearcoat: this.isMobile ? 0 : 0.42,
-        clearcoatRoughness: 0.26,
-        envMapIntensity: 0.65
+        clearcoat: this.isMobile ? 0 : 0.35,
+        clearcoatRoughness: 0.28,
+        envMapIntensity: 0.55
       });
 
       this.blackPieceMat = new PhysMat({
         map: blackMaps.map,
         roughnessMap: this.isMobile ? null : blackMaps.roughnessMap,
         bumpMap: this.isMobile ? null : blackMaps.bumpMap,
-        bumpScale: this.isMobile ? 0 : 0.005,
+        bumpScale: this.isMobile ? 0 : 0.006,
         color: 0xffffff,
-        roughness: 0.25,
+        roughness: 0.27,
         metalness: 0.0,
-        clearcoat: this.isMobile ? 0 : 0.48,
-        clearcoatRoughness: 0.24,
-        envMapIntensity: 0.85
+        clearcoat: this.isMobile ? 0 : 0.44,
+        clearcoatRoughness: 0.25,
+        envMapIntensity: 0.90
       });
 
       this.contactShadowMat = new THREE.MeshBasicMaterial({
         map: createContactShadowTexture(),
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.88,
         depthWrite: false
       });
 
@@ -1268,23 +1363,23 @@
 
       this.redFeltMat = this.greenFeltMat;
 
-      // Deep luxury burgundy & forest emerald velvet for side wooden trays
+      // Understated dark smoky charcoal / muted emerald felt for side wooden trays (zero red distraction)
       this.trayGreenVelvetMat = new THREE.MeshStandardMaterial({
-        color: 0x0b3626,
+        color: 0x11241c,
         bumpMap: velvetBump,
-        bumpScale: velvetBump ? 0.018 : 0,
+        bumpScale: velvetBump ? 0.016 : 0,
         roughness: 0.96,
         metalness: 0.0,
-        envMapIntensity: 0.14
+        envMapIntensity: 0.10
       });
 
       this.trayBurgundyVelvetMat = new THREE.MeshStandardMaterial({
-        color: 0x3b0e17,
+        color: 0x1b1d22,
         bumpMap: velvetBump,
-        bumpScale: velvetBump ? 0.018 : 0,
+        bumpScale: velvetBump ? 0.016 : 0,
         roughness: 0.96,
         metalness: 0.0,
-        envMapIntensity: 0.14
+        envMapIntensity: 0.10
       });
 
       this.pieceGeoTemplates = createHighPolyStauntonTemplates(this.isMobile);
@@ -1474,117 +1569,107 @@
       this.boardGroup = new THREE.Group();
       this.squareMeshes = [];
 
-      // Expansive 40x30 Tournament Table Surface (3 Cached Theme Materials)
-      const texSize = this.isMobile ? 256 : 512;
-      const deskMaps = createWalnutTableTextureSet(texSize);
-      const marbleDeskMaps = createMarbleStudioTableTextureSet(texSize);
-
+      // Matte Anthracite / Smoky Studio Floor Table Surface (no harsh specular glare or striped walls)
       this.tableMats = {
         walnut: new THREE.MeshStandardMaterial({
-          map: deskMaps.map,
-          bumpMap: this.isMobile ? null : deskMaps.bumpMap,
-          bumpScale: this.isMobile ? 0 : 0.018,
-          color: 0xffffff,
-          roughness: 0.36,
+          color: 0x161413,
+          roughness: 0.82,
           metalness: 0.02,
-          envMapIntensity: 0.48
+          envMapIntensity: 0.18
         }),
         marble: new THREE.MeshStandardMaterial({
-          map: marbleDeskMaps.map,
-          bumpMap: this.isMobile ? null : marbleDeskMaps.bumpMap,
-          bumpScale: this.isMobile ? 0 : 0.010,
-          color: 0xffffff,
-          roughness: 0.28,
-          metalness: 0.04,
-          envMapIntensity: 0.72
+          color: 0x181c22,
+          roughness: 0.78,
+          metalness: 0.03,
+          envMapIntensity: 0.22
         }),
         tournament: new THREE.MeshStandardMaterial({
-          map: deskMaps.map,
-          bumpMap: this.isMobile ? null : deskMaps.bumpMap,
-          bumpScale: this.isMobile ? 0 : 0.014,
-          color: 0x3b4d3e,
-          roughness: 0.48,
-          metalness: 0.01,
-          envMapIntensity: 0.36
+          color: 0x121814,
+          roughness: 0.84,
+          metalness: 0.02,
+          envMapIntensity: 0.16
         })
       };
       this.tableMats.salon = this.tableMats.walnut;
 
-      this.tableMesh = new THREE.Mesh(new THREE.BoxGeometry(40, 0.30, 30), this.tableMats.walnut);
+      this.tableMesh = new THREE.Mesh(new THREE.BoxGeometry(44, 0.30, 44), this.tableMats.walnut);
       this.tableMesh.position.y = -0.50;
       this.tableMesh.receiveShadow = true;
       this.scene.add(this.tableMesh);
 
-      // Grandmaster Chess Club Architectural Back Wall & Dark Walnut Lambri Wainscoting (z = -12)
-      this.clubWallMat = new THREE.MeshStandardMaterial({
-        color: 0x2c2019,
-        roughness: 0.88,
-        metalness: 0.02
-      });
-      this.clubBackWall = new THREE.Mesh(new THREE.PlaneGeometry(52, 22), this.clubWallMat);
-      this.clubBackWall.position.set(0, 8.2, -12.35);
-      this.scene.add(this.clubBackWall);
-
-      this.lambriGroup = new THREE.Group();
-      const lambriMat = new THREE.MeshStandardMaterial({
-        map: createWainscotingTexture(),
-        roughness: 0.48,
-        metalness: 0.06,
-        envMapIntensity: 0.45
-      });
-      const lambriWall = new THREE.Mesh(new THREE.BoxGeometry(44, 5.4, 0.16), lambriMat);
-      lambriWall.position.set(0, 2.35, -12.15);
-      lambriWall.receiveShadow = !this.isMobile;
-      this.lambriGroup.add(lambriWall);
-
-      // Raised Walnut Pilasters & Chair-Rail Trim on the Architectural Wall
-      const pilasterGeo = new THREE.BoxGeometry(0.24, 5.4, 0.18);
-      for (let px = -18; px <= 18; px += 3.6) {
-        const pil = new THREE.Mesh(pilasterGeo, this.ebonyMat);
-        pil.position.set(px, 2.35, -12.02);
-        this.lambriGroup.add(pil);
+      // Clean dark studio radial backdrop (no distracting reddish wainscoting wall stripes)
+      if (this.studioBackdrops && this.studioBackdrops.walnut) {
+        this.scene.background = this.studioBackdrops.walnut;
       }
-      const chairRail = new THREE.Mesh(new THREE.BoxGeometry(44, 0.22, 0.28), this.ebonyMat);
-      chairRail.position.set(0, 5.1, -12.0);
-      this.lambriGroup.add(chairRail);
-      const brassMolding = new THREE.Mesh(new THREE.BoxGeometry(44, 0.05, 0.30), this.brassMat);
-      brassMolding.position.set(0, 5.22, -11.98);
-      this.lambriGroup.add(brassMolding);
-      this.scene.add(this.lambriGroup);
+      this.scene.fog = new THREE.FogExp2(0x111011, 0.034);
 
-      // Brushed dark ebony stepped board base
-      const frameBase = new THREE.Mesh(new THREE.BoxGeometry(9.45, 0.42, 9.45), this.ebonyMat);
-      frameBase.position.y = -0.14;
-      frameBase.receiveShadow = true;
-      frameBase.castShadow = !this.isMobile;
-      this.boardGroup.add(frameBase);
+      // Beveled Tournament Wooden Frame (ExtrudeGeometry outer perimeter with 8.04x8.04 inner aperture)
+      const frameShape = new THREE.Shape();
+      const fw = 4.74;
+      frameShape.moveTo(-fw, -fw);
+      frameShape.lineTo(fw, -fw);
+      frameShape.lineTo(fw, fw);
+      frameShape.lineTo(-fw, fw);
+      frameShape.closePath();
 
-      // Thin inner brushed brass inlay border
-      const bezel = new THREE.Mesh(new THREE.BoxGeometry(8.14, 0.16, 8.14), this.brassMat);
-      bezel.position.y = 0.012;
+      const hole = new THREE.Path();
+      const hw = 4.02;
+      hole.moveTo(-hw, -hw);
+      hole.lineTo(hw, -hw);
+      hole.lineTo(hw, hw);
+      hole.lineTo(-hw, hw);
+      hole.closePath();
+      frameShape.holes.push(hole);
+
+      const frameGeo = new THREE.ExtrudeGeometry(frameShape, {
+        depth: 0.32,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.055,
+        bevelThickness: 0.045
+      });
+      frameGeo.rotateX(-Math.PI / 2);
+      frameGeo.computeVertexNormals();
+
+      const frameMesh = new THREE.Mesh(frameGeo, this.ebonyMat);
+      frameMesh.position.y = -0.295;
+      frameMesh.receiveShadow = true;
+      frameMesh.castShadow = !this.isMobile;
+      this.boardGroup.add(frameMesh);
+
+      // Recessed solid sub-base directly beneath squares
+      const subBase = new THREE.Mesh(new THREE.BoxGeometry(8.20, 0.24, 8.20), this.ebonyMat);
+      subBase.position.y = -0.10;
+      subBase.receiveShadow = true;
+      this.boardGroup.add(subBase);
+
+      // Thin refined metallic/maple inlay border between squares and beveled frame
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(8.14, 0.16, 8.14), this.inlayMat);
+      bezel.position.y = 0.015;
       bezel.receiveShadow = true;
       this.boardGroup.add(bezel);
 
-      // 4 Antiqued Brushed Brass Corner Plates with 3D Dome Screw Heads
-      const cornerPlateGeo = new THREE.BoxGeometry(0.48, 0.44, 0.48);
-      const screwGeo = new THREE.SphereGeometry(0.032, 16, 12);
+      // 4 Subtle Corner Accent Plates on Beveled Frame
+      const cornerPlateGeo = new THREE.BoxGeometry(0.42, 0.36, 0.42);
+      const screwGeo = new THREE.SphereGeometry(0.026, 12, 10);
       const corners = [[-4.54, -4.54], [4.54, -4.54], [-4.54, 4.54], [4.54, 4.54]];
       corners.forEach(([cx, cz]) => {
-        const plate = new THREE.Mesh(cornerPlateGeo, this.brassMat);
-        plate.position.set(cx, -0.132, cz);
+        const plate = new THREE.Mesh(cornerPlateGeo, this.inlayMat);
+        plate.position.set(cx, -0.135, cz);
         plate.castShadow = !this.isMobile;
         plate.receiveShadow = !this.isMobile;
         this.boardGroup.add(plate);
 
-        const sx = cx > 0 ? cx - 0.12 : cx + 0.12;
-        const sz = cz > 0 ? cz - 0.12 : cz + 0.12;
-        const screw = new THREE.Mesh(screwGeo, this.brassMat);
-        screw.position.set(sx, 0.09, sz);
+        const sx = cx > 0 ? cx - 0.10 : cx + 0.10;
+        const sz = cz > 0 ? cz - 0.10 : cz + 0.10;
+        const screw = new THREE.Mesh(screwGeo, this.inlayMat);
+        screw.position.set(sx, 0.052, sz);
         screw.scale.set(1, 0.55, 1);
         this.boardGroup.add(screw);
       });
 
-      // 64 Carrara Marble & American Walnut Squares
+      // 64 Satin-Varnished Wood / Marble Squares
       const sqGeo = new THREE.BoxGeometry(SQ_SIZE, 0.14, SQ_SIZE);
       for (let sq = 0; sq < 64; sq++) {
         const r = sq >> 3;
@@ -1599,10 +1684,10 @@
         this.boardGroup.add(mesh);
       }
 
-      // Gold-leaf Engraved Coordinates Directly on Ebony Border (A-H & 1-8)
+      // Crisp Engraved Coordinates on Beveled Border (A-H & 1-8)
       const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
       const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
-      const coordGeo = new THREE.PlaneGeometry(0.36, 0.36);
+      const coordGeo = new THREE.PlaneGeometry(0.34, 0.34);
       this.westCoordMeshes = [];
       this.eastCoordMeshes = [];
 
@@ -1610,39 +1695,39 @@
         const fMat = new THREE.MeshStandardMaterial({
           map: createEngravedCoordTexture(files[i]),
           transparent: true,
-          roughness: 0.25,
-          metalness: 0.85,
-          envMapIntensity: 1.15
+          roughness: 0.32,
+          metalness: 0.72,
+          envMapIntensity: 0.95
         });
 
         const pSouth = new THREE.Mesh(coordGeo, fMat);
         pSouth.rotation.x = -Math.PI / 2;
-        pSouth.position.set((i - 3.5) * SQ_SIZE, 0.076, 4.39);
+        pSouth.position.set((i - 3.5) * SQ_SIZE, 0.072, 4.41);
         this.boardGroup.add(pSouth);
 
         const pNorth = new THREE.Mesh(coordGeo, fMat);
         pNorth.rotation.x = -Math.PI / 2;
         pNorth.rotation.z = Math.PI;
-        pNorth.position.set((i - 3.5) * SQ_SIZE, 0.076, -4.39);
+        pNorth.position.set((i - 3.5) * SQ_SIZE, 0.072, -4.41);
         this.boardGroup.add(pNorth);
 
         const rMat = new THREE.MeshStandardMaterial({
           map: createEngravedCoordTexture(ranks[i]),
           transparent: true,
-          roughness: 0.25,
-          metalness: 0.85,
-          envMapIntensity: 1.15
+          roughness: 0.32,
+          metalness: 0.72,
+          envMapIntensity: 0.95
         });
 
         const pWest = new THREE.Mesh(coordGeo, rMat);
         pWest.rotation.x = -Math.PI / 2;
-        pWest.position.set(-4.39, 0.076, (i - 3.5) * SQ_SIZE);
+        pWest.position.set(-4.41, 0.072, (i - 3.5) * SQ_SIZE);
         this.boardGroup.add(pWest);
         this.westCoordMeshes.push(pWest);
 
         const pEast = new THREE.Mesh(coordGeo, rMat);
         pEast.rotation.x = -Math.PI / 2;
-        pEast.position.set(4.39, 0.076, (i - 3.5) * SQ_SIZE);
+        pEast.position.set(4.41, 0.072, (i - 3.5) * SQ_SIZE);
         this.boardGroup.add(pEast);
         this.eastCoordMeshes.push(pEast);
       }
@@ -1700,13 +1785,13 @@
     }
 
     _initAtmosphereAndLights() {
-      // Warm natural study ambient fill (kept moderate to preserve sculpted piece relief)
-      this.hemiLight = new THREE.HemisphereLight(0xffd8a8, 0x1c120c, 0.26);
+      // Soft studio ambient fill (moderate to preserve sculpted relief on white pieces)
+      this.hemiLight = new THREE.HemisphereLight(0xf6ead8, 0x161618, 0.28);
       this.scene.add(this.hemiLight);
 
-      // 1) Overhead Warm Study Key SpotLight angled for crisp 3D relief & soft shadows
-      this.spotLight = new THREE.SpotLight(0xffe3ba, 1.50, 40, Math.PI / 4.8, 0.90, 1.1);
-      this.spotLight.position.set(-2.4, 13.5, 2.2);
+      // 1) Warm Key SpotLight (45deg front-left overhead) for sculpted form & soft shadows
+      this.spotLight = new THREE.SpotLight(0xffe6c4, 1.48, 40, Math.PI / 4.8, 0.90, 1.1);
+      this.spotLight.position.set(-3.2, 13.0, 3.0);
       this.spotLight.castShadow = true;
       const shadowSize = this.isMobile ? 512 : 2048;
       this.spotLight.shadow.mapSize.set(shadowSize, shadowSize);
@@ -1714,34 +1799,25 @@
       this.spotLight.shadow.camera.far = 30;
       this.spotLight.shadow.bias = -0.00025;
       this.spotLight.shadow.normalBias = 0.02;
-      this.spotLight.shadow.radius = this.isMobile ? 1.5 : 4.0;
+      this.spotLight.shadow.radius = this.isMobile ? 1.5 : 3.5;
       this.scene.add(this.spotLight);
       this.scene.add(this.spotLight.target);
 
-      // 2) Warm Parchment Directional Rim Light separating dark ebony silhouettes naturally
-      this.rimLight = new THREE.DirectionalLight(0xfff0db, 0.88);
-      this.rimLight.position.set(4.2, 6.2, -10.2);
+      // 2) Slightly Cool Studio Rim Light separating dark & light piece silhouettes from backdrop
+      this.rimLight = new THREE.DirectionalLight(0xcfe4ff, 0.92);
+      this.rimLight.position.set(4.8, 6.4, -10.2);
       this.scene.add(this.rimLight);
 
-      // 3) Warm Amber Study Wall Wash & Classic Brass Desk Lamp Regional Pool (reduced lights on mobile)
-      this.wallWarmLight = new THREE.PointLight(0xffb463, 1.45, 35);
-      this.wallWarmLight.position.set(0, 4.6, -7.8);
-      this.scene.add(this.wallWarmLight);
-
       if (!this.isMobile) {
-        this.warmFill = new THREE.PointLight(0xffc988, 0.26, 22);
-        this.warmFill.position.set(6.8, 2.8, 6.8);
+        this.warmFill = new THREE.PointLight(0xffe2ba, 0.24, 24);
+        this.warmFill.position.set(6.8, 3.2, 6.8);
         this.scene.add(this.warmFill);
 
-        this.deskLamp = new THREE.SpotLight(0xffb85c, 1.65, 22, Math.PI / 3.6, 0.88, 1.2);
-        this.deskLamp.position.set(-7.0, 4.6, 3.6);
+        this.deskLamp = new THREE.SpotLight(0xffdfb2, 1.10, 24, Math.PI / 3.4, 0.90, 1.2);
+        this.deskLamp.position.set(-7.0, 5.2, 3.8);
         this.deskLamp.target.position.set(0.4, 0, -0.2);
         this.scene.add(this.deskLamp);
         this.scene.add(this.deskLamp.target);
-
-        this.deskLampSpill = new THREE.PointLight(0xffaa44, 0.55, 9);
-        this.deskLampSpill.position.set(-7.0, 4.2, 3.6);
-        this.scene.add(this.deskLampSpill);
       }
 
       // Dedicated Checkmate Dramatic Spotlight (inactive until checkmate)
@@ -1802,15 +1878,16 @@
       this.indicatorGroup = new THREE.Group();
       this.scene.add(this.indicatorGroup);
 
-      // Selection warm golden-amber outer ring + soft warm inner square tint
+      // Selection: elegant translucent golden light ring + subtle square glow
       this.selectHaloMesh = new THREE.Group();
       const selRing = new THREE.Mesh(
-        new THREE.RingGeometry(this.isMobile ? 0.37 : 0.40, this.isMobile ? 0.48 : 0.47, 48),
+        new THREE.RingGeometry(0.41, 0.465, 48),
         new THREE.MeshBasicMaterial({
-          color: this.isMobile ? 0xf2c96b : 0xe8b954,
+          color: 0xecc464,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: this.isMobile ? 0.96 : 0.88
+          opacity: 0.78,
+          depthWrite: false
         })
       );
       selRing.rotation.x = -Math.PI / 2;
@@ -1819,10 +1896,10 @@
       const selFill = new THREE.Mesh(
         new THREE.PlaneGeometry(0.92, 0.92),
         new THREE.MeshBasicMaterial({
-          color: 0xd9a13b,
+          color: 0xe0ad42,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: this.isMobile ? 0.20 : 0.12,
+          opacity: 0.11,
           depthWrite: false
         })
       );
@@ -1830,39 +1907,42 @@
       selFill.position.y = -0.002;
       this.selectHaloMesh.add(selFill);
 
-      this.selectHaloMesh.position.y = 0.116;
+      this.selectHaloMesh.position.y = 0.115;
       this.selectHaloMesh.visible = false;
       this.scene.add(this.selectHaloMesh);
 
-      // Shared Geometries & Materials for Legal Move & Capture Rings (zero per-click allocation)
-      this.legalDotOuterGeo = new THREE.RingGeometry(this.isMobile ? 0.12 : 0.11, this.isMobile ? 0.25 : 0.22, 32);
-      this.legalDotInnerGeo = new THREE.CircleGeometry(this.isMobile ? 0.13 : 0.11, 24);
+      // Shared Geometries & Materials for Translucent Legal Move & Capture Rings
+      this.legalDotOuterGeo = new THREE.RingGeometry(0.115, 0.195, 32);
+      this.legalDotInnerGeo = new THREE.CircleGeometry(0.105, 24);
       this.legalDarkBackingMat = new THREE.MeshBasicMaterial({
-        color: 0x1c140e,
+        color: 0x10b981,
         transparent: true,
-        opacity: this.isMobile ? 0.72 : 0.62,
+        opacity: 0.34,
+        depthWrite: false,
         side: THREE.DoubleSide
       });
       this.legalCyanMat = new THREE.MeshBasicMaterial({
-        color: this.isMobile ? 0xf2c96b : 0xe5b85c,
+        color: 0x34d399,
         transparent: true,
-        opacity: this.isMobile ? 0.96 : 0.86,
+        opacity: 0.74,
+        depthWrite: false,
         side: THREE.DoubleSide
       });
-      this.captureRingGeo = new THREE.RingGeometry(this.isMobile ? 0.37 : 0.40, this.isMobile ? 0.49 : 0.48, 40);
-      this.captureBracketGeo = new THREE.PlaneGeometry(0.13, 0.042);
+      this.captureRingGeo = new THREE.RingGeometry(0.39, 0.465, 40);
+      this.captureBracketGeo = new THREE.PlaneGeometry(0.11, 0.032);
       this.captureRedMat = new THREE.MeshBasicMaterial({
-        color: this.isMobile ? 0xe04856 : 0xc93b47,
+        color: 0xe05260,
         transparent: true,
-        opacity: this.isMobile ? 0.96 : 0.90,
+        opacity: 0.76,
+        depthWrite: false,
         side: THREE.DoubleSide
       });
 
-      // Rotating Warm Crimson Danger Reticle + Soft Breathing Frame & Light for Checked King
+      // Translucent Pulsing Crimson Danger Ring for Checked King
       this.checkReticleGroup = new THREE.Group();
       const checkRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.41, 0.48, 48),
-        new THREE.MeshBasicMaterial({ color: 0xc93b47, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+        new THREE.RingGeometry(0.41, 0.47, 48),
+        new THREE.MeshBasicMaterial({ color: 0xe04a58, transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide })
       );
       checkRing.rotation.x = -Math.PI / 2;
       this.checkReticleGroup.add(checkRing);
@@ -1870,31 +1950,31 @@
       for (let i = 0; i < 4; i++) {
         const ang = (i / 4) * Math.PI * 2;
         const tick = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.14, 0.045),
-          new THREE.MeshBasicMaterial({ color: 0xd14b56, transparent: true, opacity: 0.90, side: THREE.DoubleSide })
+          new THREE.PlaneGeometry(0.12, 0.032),
+          new THREE.MeshBasicMaterial({ color: 0xe86470, transparent: true, opacity: 0.74, depthWrite: false, side: THREE.DoubleSide })
         );
         tick.rotation.x = -Math.PI / 2;
         tick.rotation.z = ang;
-        tick.position.set(Math.cos(ang) * 0.46, 0.002, Math.sin(ang) * 0.46);
+        tick.position.set(Math.cos(ang) * 0.45, 0.002, Math.sin(ang) * 0.45);
         this.checkReticleGroup.add(tick);
       }
 
-      this.checkReticleGroup.position.y = 0.118;
+      this.checkReticleGroup.position.y = 0.117;
       this.checkReticleGroup.visible = false;
       this.scene.add(this.checkReticleGroup);
 
-      // Gentle Breathing Crimson Square Border Frame
+      // Soft Translucent Crimson Border Frame for Checked King
       this.checkLaserGroup = new THREE.Group();
-      this.checkLaserMat = new THREE.MeshBasicMaterial({ color: 0xb8323e, transparent: true, opacity: 0.68, side: THREE.DoubleSide });
-      const barH = new THREE.PlaneGeometry(0.96, 0.045);
-      const barV = new THREE.PlaneGeometry(0.045, 0.96);
-      [[-0.46, 0], [0.46, 0]].forEach(([bx, bz]) => {
+      this.checkLaserMat = new THREE.MeshBasicMaterial({ color: 0xc93b47, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
+      const barH = new THREE.PlaneGeometry(0.92, 0.028);
+      const barV = new THREE.PlaneGeometry(0.028, 0.92);
+      [[-0.45, 0], [0.45, 0]].forEach(([bx, bz]) => {
         const b = new THREE.Mesh(barV, this.checkLaserMat);
         b.rotation.x = -Math.PI / 2;
         b.position.set(bx, 0, bz);
         this.checkLaserGroup.add(b);
       });
-      [[0, -0.46], [0, 0.46]].forEach(([bx, bz]) => {
+      [[0, -0.45], [0, 0.45]].forEach(([bx, bz]) => {
         const b = new THREE.Mesh(barH, this.checkLaserMat);
         b.rotation.x = -Math.PI / 2;
         b.position.set(bx, 0, bz);
@@ -1929,11 +2009,11 @@
       }
       this.scene.add(this.heatmapGroup);
 
-      // Subtle warm amber translucent last-move square highlights (from & to)
-      const lmGeo = new THREE.PlaneGeometry(0.96, 0.96);
+      // Subtle translucent warm gold last-move square highlights (from & to)
+      const lmGeo = new THREE.PlaneGeometry(0.94, 0.94);
       this.lastMoveFromMesh = new THREE.Mesh(
         lmGeo,
-        new THREE.MeshBasicMaterial({ color: 0xe8a838, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0xe6b850, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide })
       );
       this.lastMoveFromMesh.rotation.x = -Math.PI / 2;
       this.lastMoveFromMesh.position.y = 0.106;
@@ -1942,7 +2022,7 @@
 
       this.lastMoveToMesh = new THREE.Mesh(
         lmGeo,
-        new THREE.MeshBasicMaterial({ color: 0xe8a838, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0xe6b850, transparent: true, opacity: 0.19, depthWrite: false, side: THREE.DoubleSide })
       );
       this.lastMoveToMesh.rotation.x = -Math.PI / 2;
       this.lastMoveToMesh.position.y = 0.107;
@@ -2567,15 +2647,8 @@
       this.flipped = !!val;
       const sign = this.flipped ? -1 : 1;
 
-      if (this.rimLight) this.rimLight.position.z = -10.5 * sign;
-      if (this.wallWarmLight) this.wallWarmLight.position.z = -7.8 * sign;
-      if (this.clubBackWall) {
-        this.clubBackWall.position.z = -12.35 * sign;
-        this.clubBackWall.rotation.y = this.flipped ? Math.PI : 0;
-      }
-      if (this.lambriGroup) {
-        this.lambriGroup.rotation.y = this.flipped ? Math.PI : 0;
-      }
+      if (this.spotLight) this.spotLight.position.z = 3.0 * sign;
+      if (this.rimLight) this.rimLight.position.z = -10.2 * sign;
       if (this.westCoordMeshes) {
         this.westCoordMeshes.forEach((m) => { m.rotation.z = this.flipped ? Math.PI : 0; });
       }
@@ -2660,85 +2733,73 @@
       const normalizedKey = themeKey === 'salon' ? 'walnut' : themeKey;
       const presets = {
         walnut: {
-          bg: 0x140e0a,
-          fogDensity: 0.028,
-          wallColor: 0x261a13,
-          wallVisible: true,
-          lambriVisible: true,
-          spotColor: 0xffe3ba,
-          spotIntensity: 1.50,
-          wallLightColor: 0xffb463,
-          wallLightIntensity: 1.45,
-          rimColor: 0xfff0db,
-          rimIntensity: 0.88,
-          hemiSky: 0xffd8a8,
-          hemiGround: 0x1c120c,
-          hemiIntensity: 0.26,
-          deskColor: 0xffb85c,
-          deskIntensity: 1.65,
-          spillIntensity: 0.42,
+          bg: 0x111011,
+          fogDensity: 0.034,
+          spotColor: 0xffe6c4,
+          spotIntensity: 1.48,
+          rimColor: 0xcfe4ff,
+          rimIntensity: 0.92,
+          hemiSky: 0xf6ead8,
+          hemiGround: 0x161618,
+          hemiIntensity: 0.28,
+          deskColor: 0xffdfb2,
+          deskIntensity: 1.10,
           dustColor: 0xffdc8a,
           coneColor: 0xffdfb0,
           lightSqColor: 0xffffff,
           darkSqColor: 0xffffff,
-          ebonyColor: 0x1c130e,
+          frameColor: 0x1e1612,
+          inlayColor: 0xc9a350,
           whitePieceColor: 0xf5ebd8,
           blackPieceColor: 0xffffff,
-          sqRoughness: 0.27
+          sqRoughness: 0.45,
+          useMarbleTex: false
         },
         marble: {
-          bg: 0x252a31,
-          fogDensity: 0.024,
-          wallColor: 0x353b44,
-          wallVisible: true,
-          lambriVisible: false,
+          bg: 0x12151a,
+          fogDensity: 0.032,
           spotColor: 0xf8fbff,
-          spotIntensity: 1.52,
-          wallLightColor: 0xdbeafe,
-          wallLightIntensity: 1.15,
-          rimColor: 0xe2e8f0,
-          rimIntensity: 0.86,
+          spotIntensity: 1.50,
+          rimColor: 0xdbeafe,
+          rimIntensity: 0.90,
           hemiSky: 0xe2e8f0,
-          hemiGround: 0x252a31,
-          hemiIntensity: 0.44,
+          hemiGround: 0x181c22,
+          hemiIntensity: 0.40,
           deskColor: 0xe2e8f0,
-          deskIntensity: 0.65,
-          spillIntensity: 0.15,
+          deskIntensity: 0.75,
           dustColor: 0xe2e8f0,
           coneColor: 0xe2e8f0,
-          lightSqColor: 0xeaf0f6,
-          darkSqColor: 0x5c6674,
-          ebonyColor: 0x1f242c,
+          lightSqColor: 0xffffff,
+          darkSqColor: 0xffffff,
+          frameColor: 0x1d222a,
+          inlayColor: 0xb8c4d4,
           whitePieceColor: 0xeef3f8,
           blackPieceColor: 0x9ca6b5,
-          sqRoughness: 0.22
+          sqRoughness: 0.42,
+          useMarbleTex: true
         },
         tournament: {
-          bg: 0x111a14,
-          fogDensity: 0.026,
-          wallColor: 0x1b2b20,
-          wallVisible: true,
-          lambriVisible: false,
+          bg: 0x0d120f,
+          fogDensity: 0.033,
           spotColor: 0xfff8e6,
-          spotIntensity: 1.48,
-          wallLightColor: 0x86efac,
-          wallLightIntensity: 0.9,
-          rimColor: 0xf0fdf4,
-          rimIntensity: 0.86,
+          spotIntensity: 1.46,
+          rimColor: 0xd8f3ff,
+          rimIntensity: 0.88,
           hemiSky: 0xeef5e8,
-          hemiGround: 0x111a14,
-          hemiIntensity: 0.38,
+          hemiGround: 0x121814,
+          hemiIntensity: 0.34,
           deskColor: 0xfef3c7,
-          deskIntensity: 1.15,
-          spillIntensity: 0.22,
+          deskIntensity: 1.05,
           dustColor: 0xbbf7d0,
           coneColor: 0xdcfce7,
           lightSqColor: 0xf3f2da,
           darkSqColor: 0x4f8354,
-          ebonyColor: 0x231a13,
+          frameColor: 0x221913,
+          inlayColor: 0xd8c38a,
           whitePieceColor: 0xf4ecd6,
           blackPieceColor: 0xe8e0d5,
-          sqRoughness: 0.52
+          sqRoughness: 0.49,
+          useMarbleTex: false
         }
       };
 
@@ -2748,30 +2809,38 @@
       if (this.tableMesh && (this.tableMats[this.currentTheme] || this.tableMats.walnut)) {
         this.tableMesh.material = this.tableMats[this.currentTheme] || this.tableMats.walnut;
       }
-      if (this.lightSquareMat) {
+      if (this.squareTextureSets && this.lightSquareMat && this.darkSquareMat) {
+        const lSet = p.useMarbleTex ? this.squareTextureSets.marbleLight : this.squareTextureSets.maple;
+        const dSet = p.useMarbleTex ? this.squareTextureSets.marbleDark : this.squareTextureSets.walnut;
+        this.lightSquareMat.map = lSet.map;
+        this.lightSquareMat.bumpMap = lSet.bumpMap;
+        if (!this.isMobile) this.lightSquareMat.roughnessMap = lSet.roughnessMap;
+        this.darkSquareMat.map = dSet.map;
+        this.darkSquareMat.bumpMap = dSet.bumpMap;
+        if (!this.isMobile) this.darkSquareMat.roughnessMap = dSet.roughnessMap;
         this.lightSquareMat.color.setHex(p.lightSqColor);
         this.lightSquareMat.roughness = p.sqRoughness;
-      }
-      if (this.darkSquareMat) {
         this.darkSquareMat.color.setHex(p.darkSqColor);
         this.darkSquareMat.roughness = p.sqRoughness;
+        this.lightSquareMat.needsUpdate = true;
+        this.darkSquareMat.needsUpdate = true;
       }
-      if (this.ebonyMat) this.ebonyMat.color.setHex(p.ebonyColor);
+      if (this.ebonyMat) this.ebonyMat.color.setHex(p.frameColor);
+      if (this.inlayMat) this.inlayMat.color.setHex(p.inlayColor);
       this._themePieceBaseColors = { w: p.whitePieceColor, b: p.blackPieceColor };
       if (this.whitePieceMat) this.whitePieceMat.color.setHex(p.whitePieceColor);
       if (this.blackPieceMat) this.blackPieceMat.color.setHex(p.blackPieceColor);
       this.setPieceStyle(this.currentPieceStyle || 'staunton');
 
-      if (this.clubBackWall) this.clubBackWall.visible = p.wallVisible;
-      if (this.clubWallMat) this.clubWallMat.color.setHex(p.wallColor);
-      if (this.lambriGroup) this.lambriGroup.visible = p.lambriVisible;
-
-      this.scene.background = new THREE.Color(p.bg);
+      if (this.studioBackdrops && this.studioBackdrops[this.currentTheme]) {
+        this.scene.background = this.studioBackdrops[this.currentTheme];
+      } else {
+        this.scene.background = new THREE.Color(p.bg);
+      }
       this.scene.fog = new THREE.FogExp2(p.bg, p.fogDensity);
       this.renderer.setClearColor(p.bg, 1);
 
       if (this.spotLight) { this.spotLight.color.setHex(p.spotColor); this.spotLight.intensity = p.spotIntensity; }
-      if (this.wallWarmLight) { this.wallWarmLight.color.setHex(p.wallLightColor); this.wallWarmLight.intensity = p.wallLightIntensity; }
       if (this.rimLight) { this.rimLight.color.setHex(p.rimColor); this.rimLight.intensity = p.rimIntensity; }
       if (this.hemiLight) {
         this.hemiLight.color.setHex(p.hemiSky);
@@ -2779,7 +2848,6 @@
         this.hemiLight.intensity = p.hemiIntensity;
       }
       if (this.deskLamp) { this.deskLamp.color.setHex(p.deskColor); this.deskLamp.intensity = p.deskIntensity; }
-      if (this.deskLampSpill) { this.deskLampSpill.color.setHex(p.deskColor); this.deskLampSpill.intensity = p.spillIntensity ?? 0.4; }
       if (this.dustPoints && this.dustPoints.material) this.dustPoints.material.color.setHex(p.dustColor);
       if (this.volConeMat) this.volConeMat.color.setHex(p.coneColor);
       this.requestRender();
@@ -3035,6 +3103,16 @@
       }
       for (const cache of [this.feltGeoCache, this.contactShadowGeoCache]) {
         if (cache) Object.values(cache).forEach((g) => g?.dispose?.());
+      }
+      if (this.studioBackdrops) {
+        Object.values(this.studioBackdrops).forEach((t) => t?.dispose?.());
+      }
+      if (this.squareTextureSets) {
+        Object.values(this.squareTextureSets).forEach((set) => {
+          set?.map?.dispose?.();
+          set?.roughnessMap?.dispose?.();
+          set?.bumpMap?.dispose?.();
+        });
       }
       for (const geoKey of ['legalDotOuterGeo', 'legalDotInnerGeo', 'captureRingGeo', 'captureBracketGeo', 'shardGeo', 'puffGeo']) {
         if (this[geoKey]) this[geoKey].dispose();
