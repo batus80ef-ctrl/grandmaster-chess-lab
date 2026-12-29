@@ -1374,6 +1374,21 @@
             });
 
             if (group.children.length > 0) {
+              // Measure actual bottom base radius (y <= 0.08) so felt pad & contact shadow hug each piece cleanly
+              let baseR = 0;
+              group.traverse((m) => {
+                if (!m.isMesh || !m.geometry?.attributes?.position) return;
+                const pos = m.geometry.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                  if (pos.getY(i) <= 0.08) {
+                    const r = Math.hypot(pos.getX(i), pos.getZ(i));
+                    if (r > baseR) baseR = r;
+                  }
+                }
+              });
+              if (baseR > 0.12 && baseR < 0.48) {
+                group.userData.baseRadius = baseR;
+              }
               map[pieceKey] = group;
             }
           });
@@ -1388,6 +1403,16 @@
                 });
               });
             }
+            const segsFelt = this.isMobile ? 20 : 48;
+            Object.entries(map).forEach(([k, tpl]) => {
+              const rad = tpl.userData?.baseRadius;
+              if (rad) {
+                this.feltGeoCache[k]?.dispose?.();
+                this.contactShadowGeoCache[k]?.dispose?.();
+                this.feltGeoCache[k] = new THREE.CylinderGeometry(rad * 0.96, rad * 0.97, 0.012, segsFelt);
+                this.contactShadowGeoCache[k] = new THREE.PlaneGeometry(rad * 2.45, rad * 2.45);
+              }
+            });
             this.pieceGeoTemplates = map;
             this._usingGlbPieces = true;
             this._glbLoaded = true;
@@ -1675,13 +1700,13 @@
     }
 
     _initAtmosphereAndLights() {
-      // Warm natural study ambient fill
-      this.hemiLight = new THREE.HemisphereLight(0xffd8a8, 0x1c120c, 0.34);
+      // Warm natural study ambient fill (kept moderate to preserve sculpted piece relief)
+      this.hemiLight = new THREE.HemisphereLight(0xffd8a8, 0x1c120c, 0.26);
       this.scene.add(this.hemiLight);
 
-      // 1) Overhead Warm Study Key SpotLight with crisp soft shadows
-      this.spotLight = new THREE.SpotLight(0xffe3ba, 1.85, 40, Math.PI / 4.8, 0.90, 1.1);
-      this.spotLight.position.set(-1.4, 13.5, 1.2);
+      // 1) Overhead Warm Study Key SpotLight angled for crisp 3D relief & soft shadows
+      this.spotLight = new THREE.SpotLight(0xffe3ba, 1.50, 40, Math.PI / 4.8, 0.90, 1.1);
+      this.spotLight.position.set(-2.4, 13.5, 2.2);
       this.spotLight.castShadow = true;
       const shadowSize = this.isMobile ? 512 : 2048;
       this.spotLight.shadow.mapSize.set(shadowSize, shadowSize);
@@ -1694,7 +1719,7 @@
       this.scene.add(this.spotLight.target);
 
       // 2) Warm Parchment Directional Rim Light separating dark ebony silhouettes naturally
-      this.rimLight = new THREE.DirectionalLight(0xfff0db, 0.72);
+      this.rimLight = new THREE.DirectionalLight(0xfff0db, 0.88);
       this.rimLight.position.set(4.2, 6.2, -10.2);
       this.scene.add(this.rimLight);
 
@@ -1704,11 +1729,11 @@
       this.scene.add(this.wallWarmLight);
 
       if (!this.isMobile) {
-        this.warmFill = new THREE.PointLight(0xffc988, 0.32, 22);
+        this.warmFill = new THREE.PointLight(0xffc988, 0.26, 22);
         this.warmFill.position.set(6.8, 2.8, 6.8);
         this.scene.add(this.warmFill);
 
-        this.deskLamp = new THREE.SpotLight(0xffb85c, 2.2, 22, Math.PI / 3.6, 0.88, 1.2);
+        this.deskLamp = new THREE.SpotLight(0xffb85c, 1.65, 22, Math.PI / 3.6, 0.88, 1.2);
         this.deskLamp.position.set(-7.0, 4.6, 3.6);
         this.deskLamp.target.position.set(0.4, 0, -0.2);
         this.scene.add(this.deskLamp);
@@ -2641,23 +2666,23 @@
           wallVisible: true,
           lambriVisible: true,
           spotColor: 0xffe3ba,
-          spotIntensity: 1.85,
+          spotIntensity: 1.50,
           wallLightColor: 0xffb463,
           wallLightIntensity: 1.45,
           rimColor: 0xfff0db,
-          rimIntensity: 0.72,
+          rimIntensity: 0.88,
           hemiSky: 0xffd8a8,
           hemiGround: 0x1c120c,
-          hemiIntensity: 0.34,
+          hemiIntensity: 0.26,
           deskColor: 0xffb85c,
-          deskIntensity: 2.2,
-          spillIntensity: 0.55,
+          deskIntensity: 1.65,
+          spillIntensity: 0.42,
           dustColor: 0xffdc8a,
           coneColor: 0xffdfb0,
           lightSqColor: 0xffffff,
           darkSqColor: 0xffffff,
           ebonyColor: 0x1c130e,
-          whitePieceColor: 0xffffff,
+          whitePieceColor: 0xf5ebd8,
           blackPieceColor: 0xffffff,
           sqRoughness: 0.27
         },
@@ -2668,23 +2693,23 @@
           wallVisible: true,
           lambriVisible: false,
           spotColor: 0xf8fbff,
-          spotIntensity: 1.85,
+          spotIntensity: 1.52,
           wallLightColor: 0xdbeafe,
           wallLightIntensity: 1.15,
           rimColor: 0xe2e8f0,
-          rimIntensity: 0.72,
+          rimIntensity: 0.86,
           hemiSky: 0xe2e8f0,
           hemiGround: 0x252a31,
-          hemiIntensity: 0.65,
+          hemiIntensity: 0.44,
           deskColor: 0xe2e8f0,
-          deskIntensity: 0.7,
+          deskIntensity: 0.65,
           spillIntensity: 0.15,
           dustColor: 0xe2e8f0,
           coneColor: 0xe2e8f0,
           lightSqColor: 0xeaf0f6,
           darkSqColor: 0x5c6674,
           ebonyColor: 0x1f242c,
-          whitePieceColor: 0xf6f9fc,
+          whitePieceColor: 0xeef3f8,
           blackPieceColor: 0x9ca6b5,
           sqRoughness: 0.22
         },
@@ -2695,23 +2720,23 @@
           wallVisible: true,
           lambriVisible: false,
           spotColor: 0xfff8e6,
-          spotIntensity: 1.8,
+          spotIntensity: 1.48,
           wallLightColor: 0x86efac,
           wallLightIntensity: 0.9,
           rimColor: 0xf0fdf4,
-          rimIntensity: 0.74,
+          rimIntensity: 0.86,
           hemiSky: 0xeef5e8,
           hemiGround: 0x111a14,
-          hemiIntensity: 0.56,
+          hemiIntensity: 0.38,
           deskColor: 0xfef3c7,
-          deskIntensity: 1.35,
-          spillIntensity: 0.25,
+          deskIntensity: 1.15,
+          spillIntensity: 0.22,
           dustColor: 0xbbf7d0,
           coneColor: 0xdcfce7,
           lightSqColor: 0xf3f2da,
           darkSqColor: 0x4f8354,
           ebonyColor: 0x231a13,
-          whitePieceColor: 0xfbf5e4,
+          whitePieceColor: 0xf4ecd6,
           blackPieceColor: 0xe8e0d5,
           sqRoughness: 0.52
         }
@@ -2790,8 +2815,10 @@
       } else {
         this.whitePieceMat.color.setHex(base.w);
         this.blackPieceMat.color.setHex(base.b);
-        this.whitePieceMat.roughness = 0.28;
-        this.blackPieceMat.roughness = 0.25;
+        this.whitePieceMat.roughness = 0.34;
+        this.blackPieceMat.roughness = 0.27;
+        this.whitePieceMat.envMapIntensity = 0.55;
+        this.blackPieceMat.envMapIntensity = 0.90;
         this.whitePieceMat.metalness = 0.0;
         this.blackPieceMat.metalness = 0.0;
         if ('clearcoat' in this.whitePieceMat) {
